@@ -20,6 +20,8 @@ void main() {
         en.failureAuthEmailAlreadyInUse,
     const Failure.auth(AuthFailureReason.weakPassword):
         en.failureAuthWeakPassword,
+    const Failure.auth(AuthFailureReason.passwordDoesNotMeetRequirements):
+        en.failureAuthPasswordDoesNotMeetRequirements,
     const Failure.auth(AuthFailureReason.invalidEmail):
         en.failureAuthInvalidEmail,
     const Failure.auth(AuthFailureReason.userDisabled):
@@ -28,6 +30,14 @@ void main() {
         en.failureAuthTooManyRequests,
     const Failure.auth(AuthFailureReason.requiresRecentLogin):
         en.failureAuthRequiresRecentLogin,
+    const Failure.auth(AuthFailureReason.accountExistsWithDifferentCredential):
+        en.failureAuthAccountExistsWithDifferentCredential,
+    const Failure.auth(AuthFailureReason.userMismatch):
+        en.failureAuthUserMismatch,
+    const Failure.auth(AuthFailureReason.credentialAlreadyInUse):
+        en.failureAuthCredentialAlreadyInUse,
+    // Never shown: the Blocs drop a cancel (AUTH-11).
+    const Failure.auth(AuthFailureReason.cancelled): en.failureUnexpected,
     const Failure.auth(AuthFailureReason.unknown): en.failureUnexpected,
   };
 
@@ -37,7 +47,7 @@ void main() {
     });
   });
 
-  test('AUTH-5: every auth failure reason has a test case', () {
+  test('AUTH-5.1: every auth failure reason has a test case', () {
     for (final reason in AuthFailureReason.values) {
       expect(expectedEn, contains(Failure.auth(reason)));
     }

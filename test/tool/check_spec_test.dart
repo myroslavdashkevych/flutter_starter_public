@@ -13,10 +13,10 @@ const _favorites = '''
 ## Requirements
 
 - **FAV-1** A signed-in user can add a favorite.
-  - GIVEN a signed-in user WHEN the user taps the toggle THEN the character is a
-    favorite
+  - **FAV-1.1** GIVEN a signed-in user WHEN the user taps the toggle THEN the
+    character is a favorite
 - **FAV-2** A guest sees no toggles (CHR-1).
-  - WHEN a guest opens the list
+  - **FAV-2.1** WHEN a guest opens the list
     THEN no toggle is shown
 
 ## Dialogs
@@ -37,32 +37,27 @@ const _characters = '''
 # Characters
 
 - **CHR-1** The list loads.
-  - WHEN the list opens THEN characters are shown
+  - **CHR-1.1** WHEN the list opens THEN characters are shown
 
 Retired: none
 ''';
 
-/// The Flutter row is on line 7 and the Dart row on line 8. The row below the
-/// next heading is outside the section.
-const _techStack = '''
-# Tech Stack
-
-## 3. Verified toolchain
-
-| Tool | Version | Set by |
-|---|---|---|
-| Flutter | 3.50.0 | `.fvmrc` |
-| Dart | 3.14.0 | Flutter |
-
-## 4. Compatibility notes
-
-| Dart | 1.0.0 | outside the section |
-''';
-
 const _fixtureTest = 'test/fixture_test.dart';
-final _definition = RegExp(r'^- \*\*([A-Z]+-\d+)\*\* ', multiLine: true);
+final _definition = RegExp(r'^  - \*\*([A-Z]+-\d+\.\d+)\*\* ', multiLine: true);
 
-/// [files] plus a test file named by every requirement they define, so the
+/// The fixture favorites with FAV-2 at line 8 and FAV-2.1 at line 9.
+const _fav2 =
+    '- **FAV-2** A guest sees no toggles (CHR-1).\n'
+    '  - **FAV-2.1** WHEN a guest opens the list\n'
+    '    THEN no toggle is shown\n';
+const _fav1 =
+    '- **FAV-1** A signed-in user can add a favorite.\n'
+    '  - **FAV-1.1** GIVEN a signed-in user WHEN the user taps the toggle THEN '
+    'the\n'
+    '    character is a favorite\n';
+const _fav22 = '  - **FAV-2.2** WHEN a guest taps a tile THEN details open\n';
+
+/// [files] plus a test file named by every scenario they define, so the
 /// coverage rule passes unless a test replaces that file.
 Map<String, String> _withTests(Map<String, String> files) => {
   _fixtureTest: [
@@ -81,6 +76,16 @@ Map<String, String> _favoritesWith(String from, String to) {
   expect(_favorites, contains(from));
   return _project({_favPath: _favorites.replaceFirst(from, to)});
 }
+
+/// [_favoritesWith] for a change that breaks FAV-2 or its scenario, with
+/// tests of the other scenarios only.
+Map<String, String> _brokenFav2(String from, String to) => {
+  ..._favoritesWith(from, to),
+  _fixtureTest: "test('FAV-1.1, CHR-1.1: covered', () {});\n",
+};
+
+/// The favorites with [_fav22] after FAV-2.1.
+String _favoritesWithFav22() => _favorites.replaceFirst(_fav2, '$_fav2$_fav22');
 
 List<String> _rules(Map<String, String> files) =>
     checkFiles(files).map((violation) => violation.rule).toList();
@@ -115,25 +120,41 @@ void main() {
 
     test('rejects an ID without a sentence after it', () {
       _expectOnly(
-        _favoritesWith('**FAV-2** A guest', '**FAV-2**A guest'),
+        _brokenFav2('**FAV-2** A guest', '**FAV-2**A guest'),
         'format',
       );
     });
 
     test('rejects a lowercase ID and an ID without a hyphen', () {
-      _expectOnly(_favoritesWith('**FAV-2**', '**fav-2**'), 'format');
-      _expectOnly(_favoritesWith('**FAV-2**', '**FAV2**'), 'format');
+      _expectOnly(_brokenFav2('**FAV-2**', '**fav-2**'), 'format');
+      _expectOnly(_brokenFav2('**FAV-2**', '**FAV2**'), 'format');
     });
 
     test('rejects a number with a leading zero', () {
-      _expectOnly(_favoritesWith('**FAV-2**', '**FAV-02**'), 'format');
+      _expectOnly(_brokenFav2('**FAV-2**', '**FAV-02**'), 'format');
+    });
+
+    test('rejects a scenario without an ID', () {
+      _expectOnly(_brokenFav2('**FAV-2.1** WHEN', 'WHEN'), 'format');
+    });
+
+    test('rejects a scenario ID of another requirement', () {
+      expect(_rules(_brokenFav2('**FAV-2.1**', '**FAV-1.2**')), [
+        'format: FAV-1.2 is not a scenario of FAV-2',
+      ]);
+    });
+
+    test('rejects a scenario number with a leading zero', () {
+      _expectOnly(_brokenFav2('**FAV-2.1**', '**FAV-2.01**'), 'format');
     });
   });
 
   group('prefix', () {
     test('rejects a second prefix in one file', () {
-      final files = _favoritesWith('**FAV-2**', '**CHR-2**');
-      _expectOnly({...files, _chrPath: _characters}, 'prefix');
+      _expectOnly(
+        _project({_favPath: _favorites.replaceAll('FAV-2', 'CHR-2')}),
+        'prefix',
+      );
     });
 
     test('rejects a prefix used by two files', () {
@@ -149,9 +170,7 @@ void main() {
 
     test('rejects SCR as a requirement prefix', () {
       _expectOnly(
-        _project({
-          _chrPath: _characters.replaceFirst('**CHR-1**', '**SCR-2**'),
-        }),
+        _project({_chrPath: _characters.replaceAll('CHR-1', 'SCR-2')}),
         'prefix',
       );
     });
@@ -166,11 +185,39 @@ void main() {
       _expectOnly(
         _project({
           _chrPath: _characters.replaceFirst(
-            '  - WHEN the list opens THEN characters are shown\n',
+            '  - **CHR-1.1** WHEN the list opens THEN characters are shown\n',
             '',
           ),
         }),
         'scenario',
+      );
+    });
+
+    test('accepts GIVEN … THEN without WHEN', () {
+      _expectClean(
+        _project({
+          _chrPath: _characters.replaceFirst(
+            'WHEN the list opens THEN',
+            'GIVEN an open list THEN',
+          ),
+        }),
+      );
+    });
+
+    test('rejects a scenario that starts with neither WHEN nor GIVEN', () {
+      expect(
+        _rules(
+          _project({
+            _chrPath: _characters.replaceFirst(
+              'WHEN the list',
+              'When the list',
+            ),
+          }),
+        ),
+        [
+          'scenario: CHR-1.1 starts with WHEN or GIVEN and has a THEN, after '
+              'the WHEN when it has one',
+        ],
       );
     });
 
@@ -227,6 +274,16 @@ void main() {
       });
       _expectOnly(files, 'duplicate');
     });
+
+    test('rejects a scenario ID defined twice', () {
+      final files = _favoritesWith(
+        _fav2,
+        '$_fav2${_fav22.replaceFirst('2.2', '2.1')}',
+      );
+      expect(_rules(files), [
+        'duplicate: FAV-2.1 is already defined at $_favPath:9',
+      ]);
+    });
   });
 
   group('retired', () {
@@ -261,6 +318,33 @@ void main() {
       _expectOnly(_favoritesWith('Retired: none', 'Retired: FAV-2'), 'retired');
     });
 
+    test('accepts a retired scenario ID of a defined requirement', () {
+      _expectClean(_favoritesWith('Retired: none', 'Retired: FAV-2.2'));
+    });
+
+    test('rejects a retired scenario ID that is still defined', () {
+      expect(_rules(_favoritesWith('Retired: none', 'Retired: FAV-2.1')), [
+        startsWith('retired: FAV-2.1 is retired but defined at $_favPath:9'),
+      ]);
+    });
+
+    test('rejects a retired scenario ID of an undefined requirement', () {
+      expect(_rules(_favoritesWith('Retired: none', 'Retired: FAV-3.1')), [
+        'retired: FAV-3.1: its requirement FAV-3 is not defined; a retired '
+            'requirement retires its scenarios',
+      ]);
+    });
+
+    test('a retired requirement retires its scenarios', () {
+      final files = _favoritesWith(_fav2, '')
+        ..[_favPath] = _favorites
+            .replaceFirst(_fav2, '')
+            .replaceFirst('Retired: none', 'Retired: FAV-2');
+      expect(_rules({...files, 'README.md': 'See FAV-2.1.\n'}), [
+        'reference: FAV-2.1 is retired',
+      ]);
+    });
+
     test('rejects a retired ID of another prefix', () {
       _expectOnly(_favoritesWith('Retired: none', 'Retired: CHR-2'), 'retired');
     });
@@ -274,13 +358,7 @@ void main() {
 
   group('gap', () {
     test('rejects a removed requirement that was not retired', () {
-      final files = _favoritesWith(
-        '- **FAV-1** A signed-in user can add a favorite.\n'
-            '  - GIVEN a signed-in user WHEN the user taps the toggle THEN the '
-            'character is a\n'
-            '    favorite\n',
-        '',
-      );
+      final files = _favoritesWith(_fav1, '');
       expect(_rules(files), [
         'gap: FAV-1 is neither defined nor retired; a removed ID goes to the '
             'Retired line of its file',
@@ -291,14 +369,30 @@ void main() {
       _expectOnly(_favoritesWith('### SCR-1', '### SCR-2'), 'gap');
     });
 
+    test('rejects a missing scenario number', () {
+      final files = _favoritesWith(
+        _fav2,
+        '$_fav2${_fav22.replaceFirst('2.2', '2.3')}',
+      );
+      expect(_rules(files), [
+        'gap: FAV-2.2 is neither defined nor retired; a removed scenario ID '
+            'goes to the Retired line of its file',
+      ]);
+    });
+
+    test('accepts a removed scenario that was retired', () {
+      _expectClean(
+        _project({
+          _favPath: _favorites
+              .replaceFirst(_fav2, '$_fav2${_fav22.replaceFirst('2.2', '2.3')}')
+              .replaceFirst('Retired: none', 'Retired: FAV-2.2'),
+        }),
+      );
+    });
+
     test('accepts a removed requirement that was retired', () {
       _expectClean(
-        _favoritesWith(
-          '- **FAV-2** A guest sees no toggles (CHR-1).\n'
-              '  - WHEN a guest opens the list\n'
-              '    THEN no toggle is shown\n',
-          '',
-        ).map(
+        _favoritesWith(_fav2, '').map(
           (path, content) => MapEntry(
             path,
             path == _favPath
@@ -311,10 +405,7 @@ void main() {
   });
 
   group('removed', () {
-    const fav2 =
-        '- **FAV-2** A guest sees no toggles (CHR-1).\n'
-        '  - WHEN a guest opens the list\n'
-        '    THEN no toggle is shown\n';
+    const fav2 = _fav2;
     const scr1 =
         '### SCR-1 Favorites\n\n- Route: `/favorites`.\n- Design: pending\n\n';
     const retiredNone = 'Retired: none';
@@ -348,7 +439,8 @@ void main() {
       final files = _favoritesWith(
         '## Dialogs',
         '- **FAV-3** A user can share a favorite.\n'
-            '  - WHEN the user taps share THEN the share sheet opens\n\n'
+            '  - **FAV-3.1** WHEN the user taps share THEN the share sheet '
+            'opens\n\n'
             '## Dialogs',
       );
       expect(removed(_project(), files), isEmpty);
@@ -369,23 +461,40 @@ void main() {
       );
       expect(violations.map((violation) => violation.rule), [
         definedMessage('FAV-2'),
+        definedMessage('FAV-2.1'),
       ]);
-      expect(violations.single.path, _favPath);
-      expect(
-        violations.single.line,
-        files[_favPath]!.split('\n').indexOf(retiredNone) + 1,
-      );
+      for (final violation in violations) {
+        expect(violation.path, _favPath);
+        expect(
+          violation.line,
+          files[_favPath]!.split('\n').indexOf(retiredNone) + 1,
+        );
+      }
     });
 
     test('rejects a middle requirement removed without retiring it', () {
-      final files = _favoritesWith(
-        '- **FAV-1** A signed-in user can add a favorite.\n'
-            '  - GIVEN a signed-in user WHEN the user taps the toggle THEN the '
-            'character is a\n'
-            '    favorite\n',
-        '',
-      );
+      final files = _favoritesWith(_fav1, '');
       expect(removed(_project(), files), contains(definedMessage('FAV-1')));
+    });
+
+    test('rejects the highest scenario removed without retiring it', () {
+      final base = _project({_favPath: _favoritesWithFav22()});
+      expect(checkFiles(_project()), isEmpty, reason: 'gap alone misses it');
+
+      expect(removed(base, _project()), [definedMessage('FAV-2.2')]);
+    });
+
+    test('passes when a removed scenario is retired', () {
+      final base = _project({_favPath: _favoritesWithFav22()});
+      final files = _favoritesWith(retiredNone, 'Retired: FAV-2.2');
+
+      expect(removed(base, files), isEmpty);
+    });
+
+    test('rejects a retired scenario ID dropped from the Retired line', () {
+      final base = _favoritesWith(retiredNone, 'Retired: FAV-2.2');
+
+      expect(removed(base, _project()), [retiredMessage('FAV-2.2')]);
     });
 
     test('rejects a retired ID that is defined again', () {
@@ -456,12 +565,148 @@ void main() {
     });
   });
 
+  group('test count', () {
+    const extraTests =
+        "test('FAV-1.1: adds', () {});\n"
+        "test('FAV-1.1, FAV-2.1: both', () {});\n";
+
+    List<String> counted(
+      Map<String, String> base,
+      Map<String, String> files, {
+      List<String> records = const [],
+    }) => checkFiles(
+      files,
+      baseFiles: base,
+      baseName: 'develop',
+      testRecords: records,
+    ).map((violation) => violation.rule).toList();
+
+    test('passes when a test moves to another file', () {
+      expect(
+        counted(
+          _project({'test/a_test.dart': extraTests}),
+          _project({'test/b_test.dart': extraTests}),
+        ),
+        isEmpty,
+      );
+    });
+
+    test('rejects a removed test at its scenario', () {
+      final violations = checkFiles(
+        _project(),
+        baseFiles: _project({'test/a_test.dart': extraTests}),
+        baseName: 'develop',
+      );
+
+      expect(violations.map((violation) => violation.rule), [
+        'test count: FAV-1.1 is named by 1 test(s) in test/ and by 3 in '
+            'develop; record why under "Test changes" in change-plan.md, or '
+            'in a Test-change: trailer (doc/workflow.md, Changes)',
+        startsWith(
+          'test count: FAV-2.1 is named by 1 test(s) in test/ and by '
+          '2 in develop;',
+        ),
+      ]);
+      expect(violations.first.path, _favPath);
+      expect(violations.first.line, 6);
+    });
+
+    test('a record that names the scenario ID allows the drop', () {
+      expect(
+        counted(
+          _project({'test/a_test.dart': extraTests}),
+          _project(),
+          records: [
+            "- `test/a_test.dart`: 'FAV-1.1: adds' removed: a duplicate",
+            'FAV-2.1 has one test left',
+          ],
+        ),
+        isEmpty,
+      );
+    });
+
+    test('ignores a scenario that is no longer defined', () {
+      final files = _project({
+        _favPath: _favorites
+            .replaceFirst(_fav2, '')
+            .replaceFirst('Retired: none', 'Retired: FAV-2'),
+      });
+
+      expect(
+        counted(_project(), files),
+        isNot(contains(startsWith('test count:'))),
+      );
+    });
+
+    test('runs only with a base', () {
+      _expectClean(_project());
+    });
+  });
+
+  group('tests commit', () {
+    test('rejects a changed file of the tests commit', () {
+      final rules = checkFiles(
+        _project(),
+        testsCommitChanges: {'test/a_test.dart': 'abc1234'},
+      ).map((violation) => violation.rule);
+
+      expect(rules, [
+        'tests commit: test/a_test.dart belongs to the tests commit abc1234 '
+            'and changed since; record why under "Test changes" in '
+            'change-plan.md, or in a Test-change: trailer (doc/workflow.md, '
+            'Changes)',
+      ]);
+    });
+
+    test('a record that names the path allows the change', () {
+      expect(
+        checkFiles(
+          _project(),
+          testsCommitChanges: {'test/a_test.dart': 'abc1234'},
+          testRecords: ['- `test/a_test.dart`: the import of a moved helper'],
+        ),
+        isEmpty,
+      );
+    });
+  });
+
+  group('records', () {
+    test('isRecorded matches a whole ID, not a longer one', () {
+      expect(isRecorded('FAV-1.1', ['(FAV-1.1).']), isTrue);
+      expect(isRecorded('FAV-1.1', ['FAV-1.10 moved']), isFalse);
+      expect(isRecorded('FAV-1.1', ['XFAV-1.1 moved']), isFalse);
+      expect(isRecorded('FAV-1.1', ['FAV-1.1.2']), isFalse);
+    });
+
+    test('isRecorded matches a path and a name across line breaks', () {
+      expect(isRecorded('test/a_test.dart', ['`test/a_test.dart`:']), isTrue);
+      expect(isRecorded('a_test.dart', ['test/b_a_test.dart']), isFalse);
+      expect(
+        isRecorded('FAV-1.1: a long name', ["'FAV-1.1: a long\n    name'"]),
+        isTrue,
+      );
+    });
+
+    test('markdownSection reads up to the next heading of its level', () {
+      const plan =
+          '# Plan\n\n## Test changes\n\n- one\n\n### Detail\n\ntwo\n\n'
+          '## Not red\n\nthree\n';
+
+      expect(
+        markdownSection(plan, 'Test changes'),
+        '\n- one\n\n### Detail\n\ntwo\n',
+      );
+      expect(markdownSection(plan, 'Not red'), '\nthree\n');
+      expect(markdownSection(plan, 'Missing'), isNull);
+    });
+  });
+
   group('reference', () {
     test('accepts defined IDs and tokens of unknown prefixes', () {
       _expectClean(
         _project({
-          'README.md': 'See FAV-2, SCR-1 and CHR-1. UTF-8, SHA-256.\n',
-          'lib/a.dart': '/// Rule CHR-1.\n',
+          'README.md': 'See FAV-2, FAV-2.1, SCR-1 and CHR-1. UTF-8, SHA-256.\n',
+          'lib/a.dart': '/// Rule CHR-1.1.\n',
         }),
       );
     });
@@ -469,6 +714,12 @@ void main() {
     test('rejects an undefined ID', () {
       expect(_rules(_project({'CLAUDE.md': 'Like FAV-9.\n'})), [
         'reference: FAV-9 is not defined in doc/spec/behavior',
+      ]);
+    });
+
+    test('rejects an undefined scenario ID', () {
+      expect(_rules(_project({'CLAUDE.md': 'Like FAV-2.9.\n'})), [
+        'reference: FAV-2.9 is not defined in doc/spec/behavior',
       ]);
     });
 
@@ -481,18 +732,19 @@ void main() {
   });
 
   group('test name', () {
-    test('accepts "<ID>: <behavior>"', () {
+    test('accepts "<scenario ID>: <behavior>"', () {
       _expectClean(
         _project({
-          'test/a_test.dart': "test('FAV-2: guest sees no toggle', () {});\n",
+          'test/a_test.dart': "test('FAV-2.1: guest sees no toggle', () {});\n",
         }),
       );
     });
 
-    test('accepts several IDs separated by ", "', () {
+    test('accepts several scenario IDs separated by ", "', () {
       _expectClean(
         _project({
-          'test/a_test.dart': "test('FAV-1, FAV-2, CHR-1: toggles', () {});\n",
+          'test/a_test.dart':
+              "test('FAV-1.1, FAV-2.1, CHR-1.1: toggles', () {});\n",
         }),
       );
     });
@@ -501,9 +753,10 @@ void main() {
       _expectOnly(
         _project({
           'test/a_test.dart':
-              "test('FAV-1,FAV-2: x', () {});\n"
-              "test('FAV-1 FAV-2: x', () {});\n"
-              "test('FAV-1, toggles', () {});\n",
+              "test('FAV-1.1,FAV-2.1: x', () {});\n"
+              "test('FAV-1.1 FAV-2.1: x', () {});\n"
+              "test('FAV-1.1, toggles', () {});\n"
+              "test('FAV-1.1, FAV-2: x', () {});\n",
         }),
         'test name',
       );
@@ -513,10 +766,28 @@ void main() {
       _expectOnly(
         _project({
           'test/a_test.dart':
-              "test('FAV-2 guest sees no toggle', () {});\n"
-              'test("FAV-1 - adds", () {});\n',
+              "test('FAV-2.1 guest sees no toggle', () {});\n"
+              'test("FAV-1.1 - adds", () {});\n',
         }),
         'test name',
+      );
+    });
+
+    test('rejects a requirement ID in a test or group name', () {
+      expect(
+        _rules(
+          _project({
+            'test/a_test.dart':
+                "test('FAV-2: guest sees no toggle', () {});\n"
+                "group('FAV-1, FAV-2: toggles', () {});\n",
+          }),
+        ),
+        [
+          'test name: "FAV-2" is not a scenario ID; name the scenarios the '
+              "test checks ('FAV-2.1: …')",
+          'test name: "FAV-1" is not a scenario ID; name the scenarios the '
+              "test checks ('FAV-1.1: …')",
+        ],
       );
     });
 
@@ -527,42 +798,67 @@ void main() {
 
   group('coverage', () {
     const uncoveredFav2 =
-        "coverage: FAV-2 has no test named by it; add one ('FAV-2: …') or put "
-        'it on the Manual line';
+        "coverage: FAV-2.1 has no test named by it; add one ('FAV-2.1: …') or "
+        'put it or FAV-2 on the Manual line';
+    const fav2Untested = "test('FAV-1.1, CHR-1.1: covered', () {});\n";
 
     /// The fixture project with [tests] as its only test file.
     Map<String, String> withTests(String tests) =>
         _project({_fixtureTest: tests});
 
-    test('reports a requirement without a test at its definition', () {
-      final violations = checkFiles(
-        withTests("test('FAV-1, CHR-1: covered', () {});\n"),
-      );
+    test('reports a scenario without a test at its definition', () {
+      final violations = checkFiles(withTests(fav2Untested));
       expect(violations.map((violation) => violation.rule), [uncoveredFav2]);
       expect(violations.single.path, _favPath);
-      expect(violations.single.line, 8);
+      expect(violations.single.line, 9);
     });
 
     test('a group name with an ID list covers each ID', () {
-      _expectClean(withTests("group('FAV-1, FAV-2, CHR-1: all', () {});\n"));
+      _expectClean(
+        withTests("group('FAV-1.1, FAV-2.1, CHR-1.1: all', () {});\n"),
+      );
     });
 
     test('an ID inside a name or outside test/ does not cover', () {
       final files = withTests(
-        "test('FAV-1, CHR-1: covered', () {});\n"
-        "test('adds FAV-2: twice', () {});\n",
+        "${fav2Untested}test('adds FAV-2.1: twice', () {});\n",
       );
       expect(_rules(files), [uncoveredFav2]);
-      expect(_rules({...files, 'lib/a.dart': "const a = 'FAV-2: x';\n"}), [
+      expect(_rules({...files, 'lib/a.dart': "const a = 'FAV-2.1: x';\n"}), [
         uncoveredFav2,
       ]);
     });
 
-    test('a Manual entry covers', () {
+    test('a test named by the requirement does not cover its scenarios', () {
+      expect(
+        _rules(withTests("${fav2Untested}test('FAV-2: guest', () {});\n")),
+        containsAll([uncoveredFav2, startsWith('test name: "FAV-2"')]),
+      );
+    });
+
+    test('a requirement on the Manual line covers its scenarios', () {
       _expectClean({
         ..._favoritesWith('Retired: none', 'Manual: FAV-2\n\nRetired: none'),
-        _fixtureTest: "test('FAV-1, CHR-1: covered', () {});\n",
+        _fixtureTest: fav2Untested,
       });
+    });
+
+    test('a scenario on the Manual line covers that scenario only', () {
+      expect(
+        _rules({
+          ..._project({
+            _favPath: _favoritesWithFav22().replaceFirst(
+              'Retired: none',
+              'Manual: FAV-2.1\n\nRetired: none',
+            ),
+          }),
+          _fixtureTest: fav2Untested,
+        }),
+        [
+          "coverage: FAV-2.2 has no test named by it; add one ('FAV-2.2: …') "
+              'or put it or FAV-2 on the Manual line',
+        ],
+      );
     });
 
     test('a screen needs no test', () {
@@ -572,9 +868,9 @@ void main() {
   });
 
   group('manual', () {
-    const allTested = "test('FAV-1, FAV-2, CHR-1: covered', () {});\n";
-    const fav2Untested = "test('FAV-1, CHR-1: covered', () {});\n";
-    const chr1Tested = "test('CHR-1: covered', () {});\n";
+    const allTested = "test('FAV-1.1, FAV-2.1, CHR-1.1: covered', () {});\n";
+    const fav2Untested = "test('FAV-1.1, CHR-1.1: covered', () {});\n";
+    const chr1Tested = "test('CHR-1.1: covered', () {});\n";
 
     /// The fixture project with [manual] right before the Retired line of the
     /// favorites file, and [tests] as its only test file.
@@ -590,6 +886,16 @@ void main() {
     test('accepts IDs of the file right before the Retired line', () {
       _expectClean(withManual('Manual: FAV-2'));
       _expectClean(withManual('Manual: FAV-1, FAV-2', tests: chr1Tested));
+    });
+
+    test('accepts a scenario ID', () {
+      _expectClean(withManual('Manual: FAV-2.1'));
+    });
+
+    test('rejects a scenario ID next to its requirement', () {
+      expect(_rules(withManual('Manual: FAV-2, FAV-2.1')), [
+        'manual: FAV-2.1 is already covered by FAV-2 on this line',
+      ]);
     });
 
     test('rejects a second Manual line', () {
@@ -647,9 +953,16 @@ void main() {
       ]);
     });
 
-    test('rejects an ID that has a test', () {
+    test('rejects a requirement with a test of one of its scenarios', () {
       expect(_rules(withManual('Manual: FAV-2', tests: allTested)), [
         'manual: FAV-2 has a test at $_fixtureTest:1; remove it from the '
+            'Manual line',
+      ]);
+    });
+
+    test('rejects a scenario ID that has a test', () {
+      expect(_rules(withManual('Manual: FAV-2.1', tests: allTested)), [
+        'manual: FAV-2.1 has a test at $_fixtureTest:1; remove it from the '
             'Manual line',
       ]);
     });
@@ -774,162 +1087,6 @@ void main() {
     });
   });
 
-  group('toolchain', () {
-    const sdk = (flutter: '3.50.0', dart: '3.14.0');
-
-    List<String> warnings(String techStack, SdkVersions? used) => [
-      for (final warning in checkToolchain(techStack, used)) '$warning',
-    ];
-
-    test('is clean when the table names the running versions', () {
-      expect(checkToolchain(_techStack, sdk), isEmpty);
-    });
-
-    test('finds the section without a number in its heading', () {
-      final techStack = _techStack.replaceFirst('## 3. ', '## ');
-
-      expect(checkToolchain(techStack, sdk), isEmpty);
-    });
-
-    test('warns at the Flutter row when Flutter differs', () {
-      expect(warnings(_techStack, (flutter: '3.51.0', dart: '3.14.0')), [
-        'doc/spec/tech-stack.md:7: toolchain: the table lists Flutter 3.50.0, '
-            'this run uses 3.51.0: run the Verification on it and update the '
-            'table',
-      ]);
-    });
-
-    test('warns at the Dart row when Dart differs', () {
-      expect(warnings(_techStack, (flutter: '3.50.0', dart: '3.15.0')), [
-        startsWith(
-          'doc/spec/tech-stack.md:8: toolchain: the table lists '
-          'Dart 3.14.0, this run uses 3.15.0',
-        ),
-      ]);
-    });
-
-    test('reads rows only inside the section', () {
-      final techStack = _techStack.replaceFirst(
-        '| Dart | 3.14.0 | Flutter |\n',
-        '',
-      );
-
-      expect(warnings(techStack, sdk), [
-        'doc/spec/tech-stack.md:3: toolchain: no Dart row',
-      ]);
-    });
-
-    test('warns when the section is missing', () {
-      expect(warnings('# Tech Stack\n', sdk), [
-        'doc/spec/tech-stack.md:1: toolchain: no "Verified toolchain" section',
-      ]);
-    });
-
-    test('warns at both rows when both differ', () {
-      expect(warnings(_techStack, (flutter: '3.51.0', dart: '3.15.0')), [
-        startsWith(
-          'doc/spec/tech-stack.md:7: toolchain: the table lists '
-          'Flutter 3.50.0',
-        ),
-        startsWith(
-          'doc/spec/tech-stack.md:8: toolchain: the table lists '
-          'Dart 3.14.0',
-        ),
-      ]);
-    });
-
-    test('warns when the Flutter row is missing', () {
-      final techStack = _techStack.replaceFirst(
-        '| Flutter | 3.50.0 | `.fvmrc` |\n',
-        '',
-      );
-
-      expect(warnings(techStack, sdk), [
-        'doc/spec/tech-stack.md:3: toolchain: no Flutter row',
-      ]);
-    });
-
-    test('reads a file with CRLF line endings', () {
-      final techStack = _techStack.replaceAll('\n', '\r\n');
-
-      expect(warnings(techStack, (flutter: '3.51.0', dart: '3.14.0')), [
-        startsWith(
-          'doc/spec/tech-stack.md:7: toolchain: the table lists '
-          'Flutter 3.50.0, this run uses 3.51.0:',
-        ),
-      ]);
-    });
-
-    test('reads the rows of a section that ends the file', () {
-      final techStack = _techStack.substring(0, _techStack.indexOf('## 4. '));
-
-      expect(checkToolchain(techStack, sdk), isEmpty);
-    });
-
-    test('reads the rows below a subsection of the section', () {
-      final techStack = _techStack.replaceFirst(
-        '| Tool |',
-        '### Versions\n\n| Tool |',
-      );
-
-      expect(checkToolchain(techStack, sdk), isEmpty);
-    });
-
-    test('warns when the running versions are unknown', () {
-      expect(warnings(_techStack, null), [
-        startsWith(
-          'doc/spec/tech-stack.md:3: toolchain: the Flutter version '
-          'of this run is unknown',
-        ),
-      ]);
-    });
-
-    group('readSdkVersions', () {
-      late Directory sdkRoot;
-      late String dart;
-
-      setUp(() {
-        sdkRoot = Directory.systemTemp.createTempSync('flutter_sdk');
-        dart = '${sdkRoot.path}/bin/cache/dart-sdk/bin/dart';
-      });
-      tearDown(() => sdkRoot.deleteSync(recursive: true));
-
-      void writeVersionFile(String content) {
-        File('${sdkRoot.path}/bin/cache/flutter.version.json')
-          ..createSync(recursive: true)
-          ..writeAsStringSync(content);
-      }
-
-      test('reads the version file of the SDK of the Dart executable', () {
-        writeVersionFile(
-          '{"frameworkVersion": "3.50.0", "dartSdkVersion": "3.14.0", '
-          '"channel": "stable"}',
-        );
-
-        expect(readSdkVersions(dartExecutable: dart), (
-          flutter: '3.50.0',
-          dart: '3.14.0',
-        ));
-      });
-
-      test('returns null without a version file', () {
-        expect(readSdkVersions(dartExecutable: dart), isNull);
-      });
-
-      test('returns null for a malformed version file', () {
-        writeVersionFile('{"frameworkVersion": 3}');
-
-        expect(readSdkVersions(dartExecutable: dart), isNull);
-      });
-
-      test('returns null for a version file that is not JSON', () {
-        writeVersionFile('not json');
-
-        expect(readSdkVersions(dartExecutable: dart), isNull);
-      });
-    });
-  });
-
   group('isChecked', () {
     test('reads docs, README, CLAUDE and own Dart code', () {
       for (final path in [
@@ -939,7 +1096,7 @@ void main() {
         'doc/spec/behavior/characters.md',
         'lib/app/app.dart',
         'test/a_test.dart',
-        'tool/check_imports.dart',
+        'tool/check_architecture.dart',
       ]) {
         expect(isChecked(path), isTrue, reason: path);
       }
@@ -1026,70 +1183,6 @@ void main() {
       expect(out.toString(), contains('1 spec violation(s).'));
     });
 
-    test('prints a toolchain warning and still returns 0', () {
-      writeFiles(_project({'doc/spec/tech-stack.md': _techStack}));
-      final out = StringBuffer();
-
-      final code = run(
-        root,
-        out,
-        readSdk: () => (flutter: '3.51.0', dart: '3.14.0'),
-      );
-
-      expect(code, 0);
-      expect(
-        out.toString(),
-        contains(
-          'warning: doc/spec/tech-stack.md:7: toolchain: the table '
-          'lists Flutter 3.50.0, this run uses 3.51.0',
-        ),
-      );
-      expect(out.toString(), contains('No spec violations.'));
-    });
-
-    test('prints a toolchain warning as a GitHub annotation in CI', () {
-      writeFiles(_project({'doc/spec/tech-stack.md': _techStack}));
-      final out = StringBuffer();
-
-      run(
-        root,
-        out,
-        readSdk: () => (flutter: '3.51.0', dart: '3.14.0'),
-        githubActions: true,
-      );
-
-      expect(
-        out.toString(),
-        contains(
-          '::warning file=doc/spec/tech-stack.md,line=7::toolchain: '
-          'the table lists Flutter 3.50.0',
-        ),
-      );
-    });
-
-    test('escapes the message of a GitHub annotation', () {
-      writeFiles(_project({'doc/spec/tech-stack.md': _techStack}));
-      final out = StringBuffer();
-
-      run(
-        root,
-        out,
-        readSdk: () => (flutter: '3.51%\n0', dart: '3.14.0'),
-        githubActions: true,
-      );
-
-      expect(out.toString(), contains('this run uses 3.51%25%0A0:'));
-    });
-
-    test('skips the toolchain rule without a tech-stack file', () {
-      writeFiles(_project());
-      final out = StringBuffer();
-
-      run(root, out, readSdk: () => fail('the SDK was read'));
-
-      expect(out.toString(), isNot(contains('toolchain')));
-    });
-
     test('skips change folders', () {
       writeFiles(
         _project({'doc/change/2026-01-01-x/proposal.md': '**FAV-3** new\n'}),
@@ -1130,18 +1223,183 @@ void main() {
       });
 
       test('with a base, reports an ID removed since that revision', () {
-        writeFiles({
-          _favPath: _favorites.replaceFirst(
-            '- **FAV-2** A guest sees no toggles (CHR-1).\n'
-                '  - WHEN a guest opens the list\n'
-                '    THEN no toggle is shown\n',
-            '',
-          ),
-        });
+        writeFiles({_favPath: _favorites.replaceFirst(_fav2, '')});
         final out = StringBuffer();
 
         expect(run(root, out, base: 'base'), 1);
         expect(out.toString(), contains('removed: FAV-2 is defined in base'));
+      });
+
+      group('test count', () {
+        const extraPath = 'test/extra_test.dart';
+        const planPath = 'doc/change/2026-01-01-x/change-plan.md';
+        const plan =
+            '# Change plan\n\n## Test changes\n\n'
+            "- `$extraPath`: 'FAV-1.1: twice' removed: a duplicate\n";
+
+        setUp(() {
+          writeFiles({extraPath: "test('FAV-1.1: twice', () {});\n"});
+          git(['add', '.']);
+          git(['commit', '-q', '-m', 'test: add']);
+          git(['branch', 'with-extra']);
+          File('${root.path}/$extraPath').deleteSync();
+        });
+
+        test('reports a test removed since the base', () {
+          final out = StringBuffer();
+
+          expect(run(root, out, base: 'with-extra'), 1);
+          expect(
+            out.toString(),
+            contains(
+              'test count: FAV-1.1 is named by 1 test(s) in test/ and by 2 '
+              'in with-extra',
+            ),
+          );
+        });
+
+        test('a Test-change trailer allows it', () {
+          git(['add', '-A']);
+          git([
+            'commit',
+            '-q',
+            '-m',
+            'test: drop a duplicate',
+            '-m',
+            'Test-change: FAV-1.1 had the same test twice',
+          ]);
+
+          expect(run(root, StringBuffer(), base: 'with-extra'), 0);
+        });
+
+        test('the Test changes section of a change plan allows it', () {
+          writeFiles({planPath: plan});
+
+          expect(run(root, StringBuffer(), base: 'with-extra'), 0);
+        });
+
+        test('a change plan deleted since the base still allows it', () {
+          writeFiles({planPath: plan});
+          git(['add', '-A']);
+          git(['commit', '-q', '-m', 'test: drop a duplicate']);
+          git(['rm', '-q', '-r', 'doc/change']);
+          git(['commit', '-q', '-m', 'docs: delete the x change folder']);
+
+          expect(run(root, StringBuffer(), base: 'with-extra'), 0);
+        });
+
+        // CI checks a pull request on a merge commit into a newer base. Its
+        // doc/change/ equals the base's, so git log without --full-history
+        // skips the branch and its deletion.
+        test('a change plan deleted on a merged branch still allows it', () {
+          writeFiles({planPath: plan});
+          git(['add', '-A']);
+          git(['commit', '-q', '-m', 'test: drop a duplicate']);
+          git(['rm', '-q', '-r', 'doc/change']);
+          git(['commit', '-q', '-m', 'docs: delete the x change folder']);
+          git(['branch', 'change']);
+          git(['checkout', '-q', 'with-extra']);
+          writeFiles({'other.txt': 'another pull request\n'});
+          git(['add', '.']);
+          git(['commit', '-q', '-m', 'chore: another pull request']);
+          git(['branch', 'newer-base']);
+          git(['merge', '-q', '--no-ff', '--no-edit', 'change']);
+
+          expect(run(root, StringBuffer(), base: 'newer-base'), 0);
+        });
+      });
+
+      group('tests commit', () {
+        const testsPath = 'test/new_test.dart';
+
+        void commitTests(List<String> trailers) {
+          writeFiles({testsPath: "test('FAV-1.1: new', () {});\n"});
+          git(['add', '.']);
+          git([
+            'commit',
+            '-q',
+            '-m',
+            'test: add',
+            for (final trailer in trailers) ...['-m', trailer],
+          ]);
+          writeFiles({testsPath: "test('FAV-1.1: changed', () {});\n"});
+        }
+
+        test('reports a file of the tests commit changed since', () {
+          commitTests(['Change-step: tests']);
+          final out = StringBuffer();
+
+          expect(run(root, out, base: 'base'), 1);
+          expect(
+            out.toString(),
+            contains(
+              'test/new_test.dart:1: tests commit: test/new_test.dart belongs '
+              'to the tests commit',
+            ),
+          );
+        });
+
+        test('reports a file of the tests commit moved since', () {
+          writeFiles({testsPath: "test('FAV-1.1: new', () {});\n"});
+          git(['add', '.']);
+          git(['commit', '-q', '-m', 'test: add', '-m', 'Change-step: tests']);
+          git(['mv', testsPath, 'test/moved_test.dart']);
+          git(['commit', '-q', '-m', 'refactor: move a test']);
+          final out = StringBuffer();
+
+          expect(run(root, out, base: 'base'), 1);
+          expect(
+            out.toString(),
+            contains(
+              'tests commit: test/new_test.dart belongs to the tests commit',
+            ),
+          );
+        });
+
+        test('a Test-change trailer that names the path allows it', () {
+          commitTests(['Change-step: tests']);
+          git(['add', '.']);
+          git([
+            'commit',
+            '-q',
+            '-m',
+            'test: rename',
+            '-m',
+            'Test-change: test/new_test.dart: the name had a typo',
+          ]);
+
+          expect(run(root, StringBuffer(), base: 'base'), 0);
+        });
+
+        test('a change that came from the base needs no record', () {
+          const fixture = _fixtureTest;
+          final content = File('${root.path}/$fixture').readAsStringSync();
+          writeFiles({fixture: "${content}test('FAV-2.1: extra', () {});\n"});
+          git(['add', '.']);
+          git(['commit', '-q', '-m', 'test: add', '-m', 'Change-step: tests']);
+          git(['checkout', '-q', '-b', 'moved', 'base']);
+          writeFiles({
+            fixture: content.replaceFirst(
+              "'FAV-1.1: covered'",
+              "'FAV-1.1: covered again'",
+            ),
+          });
+          git(['commit', '-q', '-a', '-m', 'test: another pull request']);
+          git(['checkout', '-q', '-']);
+          git(['merge', '-q', '--no-edit', 'moved']);
+
+          expect(
+            File('${root.path}/$fixture').readAsStringSync(),
+            allOf(contains('covered again'), contains('FAV-2.1: extra')),
+          );
+          expect(run(root, StringBuffer(), base: 'moved'), 0);
+        });
+
+        test('a commit without the trailer freezes nothing', () {
+          commitTests(['Change-step: skeleton']);
+
+          expect(run(root, StringBuffer(), base: 'base'), 0);
+        });
       });
 
       test('returns 2 for an unknown base revision', () {

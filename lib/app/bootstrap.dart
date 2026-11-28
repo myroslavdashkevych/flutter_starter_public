@@ -1,9 +1,12 @@
+import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_starter/app/app.dart';
+import 'package:flutter_starter/app/app_check/app_check_activation.dart';
+import 'package:flutter_starter/app/auth/apple_credential_check.dart';
 import 'package:flutter_starter/app/config/app_config.dart';
 import 'package:flutter_starter/app/config/app_info.dart';
 import 'package:flutter_starter/app/config/firebase/firebase_options_dev.dart'
@@ -24,16 +27,19 @@ import 'package:flutter_starter/app/router/app_router.dart';
 import 'package:flutter_starter/data/_shared/base/data_source/expiring_cache.dart';
 import 'package:flutter_starter/data/_shared/data_source/hive/hive_init.dart';
 import 'package:flutter_starter/data/character/data_source/character_hive_data_source.dart';
-import 'package:flutter_starter/domain/_shared/service/crash_reporting/crash_reporting_service.dart';
+import 'package:flutter_starter/domain/use_case/analytics/set_analytics_collection_use_case.dart';
+import 'package:flutter_starter/domain/use_case/auth/check_apple_credential_use_case.dart';
+import 'package:flutter_starter/domain/use_case/auth/watch_apple_credential_revocations_use_case.dart';
 import 'package:flutter_starter/domain/use_case/auth/watch_auth_state_use_case.dart';
+import 'package:flutter_starter/domain/use_case/crash_reporting/record_error_use_case.dart';
+import 'package:flutter_starter/domain/use_case/crash_reporting/set_crash_reporting_collection_use_case.dart';
+import 'package:flutter_starter/domain/use_case/crash_reporting/set_crash_reporting_user_use_case.dart';
 import 'package:flutter_starter/domain/use_case/notification/initialize_notifications_use_case.dart';
 import 'package:flutter_starter/domain/use_case/notification/register_for_notifications_use_case.dart';
 import 'package:flutter_starter/domain/use_case/notification/show_foreground_notification_use_case.dart';
 import 'package:flutter_starter/domain/use_case/notification/watch_foreground_notifications_use_case.dart';
 import 'package:flutter_starter/domain/use_case/notification/watch_notification_registration_ids_use_case.dart';
 import 'package:flutter_starter/domain/use_case/notification/watch_opened_notifications_use_case.dart';
-import 'package:flutter_starter/domain/use_case/observability/set_crash_reporting_user_use_case.dart';
-import 'package:flutter_starter/domain/use_case/settings/set_usage_data_collection_use_case.dart';
 import 'package:flutter_starter/l10n/gen/app_localizations.dart';
 import 'package:flutter_starter/presentation/auth/bloc/auth_bloc.dart';
 import 'package:flutter_starter/presentation/settings/bloc/settings_bloc.dart';
@@ -51,6 +57,7 @@ Future<void> bootstrap() async {
       Flavor.prod => prod.DefaultFirebaseOptions.currentPlatform,
     },
   );
+  await activateAppCheck(config, FirebaseAppCheck.instance);
   configureDependencies(config);
   final settingsBloc = getIt<SettingsBloc>();
   await _setUpObservability(config, settingsBloc);
@@ -63,10 +70,25 @@ Future<void> bootstrap() async {
 
   await _setUpNotifications();
   final router = createAppRouter(getIt<AuthBloc>());
+  final messengerKey = GlobalKey<ScaffoldMessengerState>();
 
-  runApp(App(router: router, settingsBloc: settingsBloc));
+  runApp(
+    App(
+      router: router,
+      settingsBloc: settingsBloc,
+      scaffoldMessengerKey: messengerKey,
+    ),
+  );
 
   WidgetsBinding.instance.addPostFrameCallback((_) => _evictExpiredCaches());
+  WidgetsBinding.instance.addPostFrameCallback(
+    (_) => checkAppleCredential(
+      offeredProviders: config.signInProviders(defaultTargetPlatform),
+      check: getIt<CheckAppleCredentialUseCase>(),
+      watchRevocations: getIt<WatchAppleCredentialRevocationsUseCase>(),
+      messengerKey: messengerKey,
+    ),
+  );
   WidgetsBinding.instance.addPostFrameCallback(
     (_) => openTappedNotifications(
       watchOpened: getIt<WatchOpenedNotificationsUseCase>(),
@@ -110,9 +132,9 @@ Future<void> _setUpObservability(
   SettingsBloc settingsBloc,
 ) async {
   final talker = getIt<Talker>();
-  final crashReporting = getIt<CrashReportingService>();
-  talker.configure(observer: CrashReportingTalkerObserver(crashReporting));
-  installErrorHandlers(crashReporting: crashReporting, talker: talker);
+  final recordError = getIt<RecordErrorUseCase>();
+  talker.configure(observer: CrashReportingTalkerObserver(recordError));
+  installErrorHandlers(recordError: recordError, talker: talker);
   Bloc.observer = createBlocObserver(talker: talker, flavor: config.flavor);
 
   // Settings are loaded here because the first event needs the stored choice.
@@ -123,7 +145,8 @@ Future<void> _setUpObservability(
   await syncUsageDataCollection(
     settingsBloc: settingsBloc,
     collectionAllowed: config.flavor.collectsUsageData(isDebug: kDebugMode),
-    setUsageDataCollection: getIt<SetUsageDataCollectionUseCase>(),
+    setAnalyticsCollection: getIt<SetAnalyticsCollectionUseCase>(),
+    setCrashReportingCollection: getIt<SetCrashReportingCollectionUseCase>(),
   );
   syncCrashReportingUser(
     watchAuthState: getIt<WatchAuthStateUseCase>(),

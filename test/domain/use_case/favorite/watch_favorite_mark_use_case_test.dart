@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter_starter/domain/entity/app_user.dart';
 import 'package:flutter_starter/domain/entity/favorite_mark.dart';
+import 'package:flutter_starter/domain/entity/user.dart';
 import 'package:flutter_starter/domain/use_case/favorite/watch_favorite_mark_use_case.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -10,8 +10,8 @@ import '../../../helper/auth_fixture.dart';
 import '../../../helper/mock.dart';
 
 void main() {
-  const alice = AppUser(id: 'alice');
-  const bob = AppUser(id: 'bob');
+  const alice = User(id: 'alice');
+  const bob = User(id: 'bob');
 
   late TestAuthState auth;
   late MockFavoriteRepository repository;
@@ -48,7 +48,7 @@ void main() {
     return emitted;
   }
 
-  test('FAV-2: a guest gets no mark', () async {
+  test('FAV-2.1: a guest gets no mark', () async {
     auth.user = null;
 
     final emitted = await collect(() async {});
@@ -57,7 +57,7 @@ void main() {
     verifyNever(() => repository.watchIsFavorite(any(), any()));
   });
 
-  test('FAV-1: a user gets the mark of the character', () async {
+  test('FAV-1.1: a user gets the mark of the character', () async {
     final emitted = await collect(() async => markOf['alice']!.add(true));
 
     expect(emitted, [
@@ -66,7 +66,7 @@ void main() {
     ]);
   });
 
-  test('FAV-16: a user change hides the previous mark at once', () async {
+  test('FAV-16.2: a user change hides the previous mark at once', () async {
     final emitted = await collect(() async {
       markOf['alice']!.add(true);
       await pumpEventQueue();
@@ -88,7 +88,7 @@ void main() {
     verify(() => repository.watchIsFavorite('alice', 5)).called(1);
   });
 
-  test('FAV-2, FAV-16: after sign-out the mark is gone', () async {
+  test('FAV-16.1: after sign-out the mark is gone', () async {
     final emitted = await collect(() async {
       markOf['alice']!.add(true);
       await pumpEventQueue();

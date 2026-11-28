@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_starter/domain/_shared/wrapper/result/failure.dart';
-import 'package:flutter_starter/domain/entity/app_user.dart';
+import 'package:flutter_starter/domain/entity/user.dart';
 import 'package:flutter_starter/l10n/gen/app_localizations.dart';
 import 'package:flutter_starter/presentation/_shared/l10n/app_localizations_delegate.dart';
 import 'package:flutter_starter/presentation/favorite_list/bloc/favorite_list_bloc.dart';
@@ -32,9 +32,13 @@ void main() {
     favorites = FakeFavoriteRepository();
   });
 
-  Widget app(Widget child, {ThemeData? theme}) => MaterialApp(
+  Widget app(
+    Widget child, {
+    ThemeData? theme,
+    Locale locale = const Locale('en'),
+  }) => MaterialApp(
     theme: theme,
-    locale: const Locale('en'),
+    locale: locale,
     localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: BlocProvider(create: (_) => buildBloc(), child: child),
@@ -49,7 +53,11 @@ void main() {
       selected.clear();
     });
 
-    Future<void> pumpPage(WidgetTester tester, {ThemeData? theme}) async {
+    Future<void> pumpPage(
+      WidgetTester tester, {
+      ThemeData? theme,
+      Locale locale = const Locale('en'),
+    }) async {
       await tester.pumpWidget(
         app(
           FavoriteListPage(
@@ -61,19 +69,20 @@ void main() {
             ),
           ),
           theme: theme,
+          locale: locale,
         ),
       );
       await tester.pumpAndSettle();
     }
 
-    testAccessibility((tester, theme) async {
+    testAccessibility((tester, theme, locale) async {
       favorites = FakeFavoriteRepository([testCharacter(2), testCharacter(1)]);
-      await pumpPage(tester, theme: theme);
+      await pumpPage(tester, theme: theme, locale: locale);
     });
 
-    testWidgets('FAV-6: a guest is asked to sign in', (tester) async {
+    testWidgets('FAV-6.1: a guest is asked to sign in', (tester) async {
       when(authRepository.authStateChanges)
-          .thenAnswer((_) => Stream<AppUser?>.value(null));
+          .thenAnswer((_) => Stream<User?>.value(null));
       await pumpPage(tester);
 
       expect(find.text(guestMessage), findsOneWidget);
@@ -83,11 +92,11 @@ void main() {
       expect(signInTaps, 1);
     });
 
-    testWidgets('FAV-12: an unknown auth state shows a progress indicator', (
+    testWidgets('FAV-12.1: an unknown auth state shows a progress indicator', (
       tester,
     ) async {
       when(authRepository.authStateChanges)
-          .thenAnswer((_) => const Stream<AppUser?>.empty());
+          .thenAnswer((_) => const Stream<User?>.empty());
       await tester.pumpWidget(
         app(
           FavoriteListPage(
@@ -103,29 +112,33 @@ void main() {
       expect(find.text(guestMessage), findsNothing);
     });
 
-    testWidgets('FAV-13: no favorites shows the hint', (tester) async {
+    testWidgets('FAV-13.1: no favorites shows the hint', (tester) async {
       await pumpPage(tester);
 
       expect(find.textContaining('No favorites yet'), findsOneWidget);
       expect(find.text(guestMessage), findsNothing);
     });
 
-    testWidgets('FAV-5, FAV-14: lists the characters in order and opens one', (
-      tester,
-    ) async {
-      favorites = FakeFavoriteRepository([testCharacter(2), testCharacter(1)]);
-      await pumpPage(tester);
+    testWidgets(
+      'FAV-5.1, FAV-14.1: lists the characters in order and opens one',
+      (tester) async {
+        favorites = FakeFavoriteRepository([
+          testCharacter(2),
+          testCharacter(1),
+        ]);
+        await pumpPage(tester);
 
-      final first = tester.getTopLeft(find.text('Character 2'));
-      final second = tester.getTopLeft(find.text('Character 1'));
-      expect(first.dy, lessThan(second.dy));
+        final first = tester.getTopLeft(find.text('Character 2'));
+        final second = tester.getTopLeft(find.text('Character 1'));
+        expect(first.dy, lessThan(second.dy));
 
-      await tester.tap(find.text('Character 1'));
+        await tester.tap(find.text('Character 1'));
 
-      expect(selected, [1]);
-    });
+        expect(selected, [1]);
+      },
+    );
 
-    testWidgets('FAV-15: removing a favorite takes it off the list at once', (
+    testWidgets('FAV-15.1: removing a favorite takes it off the list at once', (
       tester,
     ) async {
       favorites = FakeFavoriteRepository([testCharacter(2), testCharacter(1)]);
@@ -140,7 +153,7 @@ void main() {
       expect(find.byIcon(Icons.favorite), findsOneWidget);
     });
 
-    testWidgets('FAV-13: removing the last favorite shows the hint', (
+    testWidgets('FAV-13.2: removing the last favorite shows the hint', (
       tester,
     ) async {
       favorites = FakeFavoriteRepository([testCharacter(1)]);
@@ -170,7 +183,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('FAV-10: removes the favorite and reports it once', (
+    testWidgets('FAV-10.2: removes the favorite and reports it once', (
       tester,
     ) async {
       favorites = FakeFavoriteRepository([testCharacter(1)]);

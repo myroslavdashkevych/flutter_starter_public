@@ -33,7 +33,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('OBS-3: a push reports the new screen', (tester) async {
+  testWidgets('OBS-3.1: a push reports the new screen', (tester) async {
     await pumpNavigator(tester);
 
     unawaited(navigator().push(page('second')));
@@ -43,7 +43,7 @@ void main() {
     expect(observer.currentName, 'second');
   });
 
-  testWidgets('OBS-3: a pop reports the screen returned to', (tester) async {
+  testWidgets('OBS-3.2: a pop reports the screen returned to', (tester) async {
     await pumpNavigator(tester);
     unawaited(navigator().push(page('second')));
     await tester.pumpAndSettle();
@@ -56,7 +56,7 @@ void main() {
     expect(observer.currentName, 'first');
   });
 
-  testWidgets('OBS-3: a replace reports the new screen', (tester) async {
+  testWidgets('OBS-3.1: a replace reports the new screen', (tester) async {
     await pumpNavigator(tester);
     screens.clear();
 
@@ -67,7 +67,7 @@ void main() {
     expect(observer.currentName, 'other');
   });
 
-  testWidgets('OBS-4: a dialog reports nothing, opened or closed', (
+  testWidgets('OBS-4.1: a dialog reports nothing, opened or closed', (
     tester,
   ) async {
     await pumpNavigator(tester);
@@ -89,7 +89,7 @@ void main() {
     expect(observer.currentName, 'first');
   });
 
-  testWidgets('OBS-4: a bottom sheet reports nothing', (tester) async {
+  testWidgets('OBS-4.1: a bottom sheet reports nothing', (tester) async {
     await pumpNavigator(tester);
     screens.clear();
 

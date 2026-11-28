@@ -21,7 +21,7 @@ class SignUpBloc extends Bloc<SignUpEvent, SignUpState> {
     Emitter<SignUpState> emit,
   ) async {
     final emailError = validateEmail(event.email);
-    final passwordError = validatePassword(event.password);
+    final passwordError = validateNewPassword(event.password);
     final confirmationError = validateConfirmation(
       event.password,
       event.confirmation,
@@ -43,6 +43,7 @@ class SignUpBloc extends Bloc<SignUpEvent, SignUpState> {
     final result = await _signUp((
       email: event.email,
       password: event.password,
+      languageCode: event.languageCode,
     ));
     emit(switch (result) {
       Ok() => const SignUpState(isSuccess: true),

@@ -9,18 +9,20 @@ import 'package:flutter_starter/app/link/open_link.dart';
 import 'package:flutter_starter/app/router/screen_view_observer.dart';
 import 'package:flutter_starter/domain/_shared/wrapper/result/result.dart';
 import 'package:flutter_starter/domain/entity/character.dart';
+import 'package:flutter_starter/domain/use_case/analytics/track_screen_view_use_case.dart';
 import 'package:flutter_starter/domain/use_case/notification/request_notification_permission_use_case.dart';
 import 'package:flutter_starter/domain/use_case/notification/should_ask_notification_permission_use_case.dart';
-import 'package:flutter_starter/domain/use_case/observability/track_screen_view_use_case.dart';
 import 'package:flutter_starter/presentation/_shared/component/favorite_toggle/bloc/favorite_toggle_bloc.dart';
 import 'package:flutter_starter/presentation/_shared/component/favorite_toggle/bloc/favorite_toggle_event.dart';
 import 'package:flutter_starter/presentation/_shared/component/favorite_toggle/widget/favorite_toggle.dart';
-import 'package:flutter_starter/presentation/_shared/l10n/l10n_extension.dart';
+import 'package:flutter_starter/presentation/_shared/l10n/build_context_l10n.dart';
 import 'package:flutter_starter/presentation/_shared/widget/dialog/notification_permission_dialog.dart';
 import 'package:flutter_starter/presentation/auth/bloc/reset_password_bloc.dart';
 import 'package:flutter_starter/presentation/auth/bloc/sign_in_bloc.dart';
+import 'package:flutter_starter/presentation/auth/bloc/sign_in_method_bloc.dart';
 import 'package:flutter_starter/presentation/auth/bloc/sign_up_bloc.dart';
 import 'package:flutter_starter/presentation/auth/page/reset_password_page.dart';
+import 'package:flutter_starter/presentation/auth/page/sign_in_method_page.dart';
 import 'package:flutter_starter/presentation/auth/page/sign_in_page.dart';
 import 'package:flutter_starter/presentation/auth/page/sign_up_page.dart';
 import 'package:flutter_starter/presentation/character_detail/bloc/character_detail_bloc.dart';
@@ -45,16 +47,17 @@ part 'routes.g.dart';
 
 /// Route names, reported as analytics screen names. They carry no ids.
 abstract final class _ScreenNames {
-  static const signIn = 'sign_in';
-  static const signUp = 'sign_up';
-  static const resetPassword = 'reset_password';
-  static const characterList = 'character_list';
-  static const characterDetail = 'character_detail';
-  static const profile = 'profile';
-  static const favoriteList = 'favorite_list';
-  static const favoriteDetail = 'favorite_detail';
-  static const settings = 'settings';
-  static const logs = 'logs';
+  static const _signIn = 'sign_in';
+  static const _signUp = 'sign_up';
+  static const _resetPassword = 'reset_password';
+  static const _characterList = 'character_list';
+  static const _characterDetail = 'character_detail';
+  static const _profile = 'profile';
+  static const _favoriteList = 'favorite_list';
+  static const _favoriteDetail = 'favorite_detail';
+  static const _signInMethod = 'sign_in_method';
+  static const _settings = 'settings';
+  static const _logs = 'logs';
 }
 
 String? _lastScreen;
@@ -103,9 +106,9 @@ Future<void> _askForNotificationPermission(BuildContext context) async {
 /// Asks about notifications when the opened character loads, not after a failure or
 /// a retry (NTF-1). A widget, so the flag survives a rebuild of the route.
 class _AskOnFirstLoad extends StatefulWidget {
-  const _AskOnFirstLoad({required this.child});
+  const _AskOnFirstLoad({required this._child});
 
-  final Widget child;
+  final Widget _child;
 
   @override
   State<_AskOnFirstLoad> createState() => _AskOnFirstLoadState();
@@ -125,17 +128,25 @@ class _AskOnFirstLoadState extends State<_AskOnFirstLoad> {
             unawaited(_askForNotificationPermission(context));
           }
         },
-        child: widget.child,
+        child: widget._child,
       );
 }
 
-Widget _favoriteToggle(Character character) => BlocProvider(
-  create: (_) =>
-      getIt<FavoriteToggleBloc>()..add(FavoriteToggleStarted(character.id)),
-  child: FavoriteToggle(character: character),
-);
+/// The favorite toggle of one character, with a Bloc of its own.
+class _FavoriteToggleProvider extends StatelessWidget {
+  const _FavoriteToggleProvider(this._character);
 
-@TypedGoRoute<SignInRoute>(path: '/sign-in', name: _ScreenNames.signIn)
+  final Character _character;
+
+  @override
+  Widget build(BuildContext context) => BlocProvider(
+    create: (_) =>
+        getIt<FavoriteToggleBloc>()..add(FavoriteToggleStarted(_character.id)),
+    child: FavoriteToggle(character: _character),
+  );
+}
+
+@TypedGoRoute<SignInRoute>(path: '/sign-in', name: _ScreenNames._signIn)
 class SignInRoute extends GoRouteData with $SignInRoute {
   const SignInRoute();
 
@@ -143,6 +154,9 @@ class SignInRoute extends GoRouteData with $SignInRoute {
   Widget build(BuildContext context, GoRouterState state) => BlocProvider(
     create: (_) => getIt<SignInBloc>(),
     child: SignInPage(
+      providerMethods: getIt<AppConfig>().signInProviders(
+        Theme.of(context).platform,
+      ),
       onSignUp: () => const SignUpRoute().push<void>(context),
       onResetPassword: () => const ResetPasswordRoute().push<void>(context),
       onSuccess: () => const ProfileRoute().go(context),
@@ -150,7 +164,7 @@ class SignInRoute extends GoRouteData with $SignInRoute {
   );
 }
 
-@TypedGoRoute<SignUpRoute>(path: '/sign-up', name: _ScreenNames.signUp)
+@TypedGoRoute<SignUpRoute>(path: '/sign-up', name: _ScreenNames._signUp)
 class SignUpRoute extends GoRouteData with $SignUpRoute {
   const SignUpRoute();
 
@@ -166,7 +180,7 @@ class SignUpRoute extends GoRouteData with $SignUpRoute {
 
 @TypedGoRoute<ResetPasswordRoute>(
   path: '/reset-password',
-  name: _ScreenNames.resetPassword,
+  name: _ScreenNames._resetPassword,
 )
 class ResetPasswordRoute extends GoRouteData with $ResetPasswordRoute {
   const ResetPasswordRoute();
@@ -184,11 +198,11 @@ class ResetPasswordRoute extends GoRouteData with $ResetPasswordRoute {
       routes: [
         TypedGoRoute<CharacterListRoute>(
           path: '/character-list',
-          name: _ScreenNames.characterList,
+          name: _ScreenNames._characterList,
           routes: [
             TypedGoRoute<CharacterDetailRoute>(
               path: ':id',
-              name: _ScreenNames.characterDetail,
+              name: _ScreenNames._characterDetail,
             ),
           ],
         ),
@@ -198,17 +212,21 @@ class ResetPasswordRoute extends GoRouteData with $ResetPasswordRoute {
       routes: [
         TypedGoRoute<ProfileRoute>(
           path: '/profile',
-          name: _ScreenNames.profile,
+          name: _ScreenNames._profile,
           routes: [
             TypedGoRoute<FavoriteListRoute>(
               path: 'favorite-list',
-              name: _ScreenNames.favoriteList,
+              name: _ScreenNames._favoriteList,
               routes: [
                 TypedGoRoute<FavoriteDetailRoute>(
                   path: ':id',
-                  name: _ScreenNames.favoriteDetail,
+                  name: _ScreenNames._favoriteDetail,
                 ),
               ],
+            ),
+            TypedGoRoute<SignInMethodRoute>(
+              path: 'sign-in-method',
+              name: _ScreenNames._signInMethod,
             ),
           ],
         ),
@@ -218,9 +236,9 @@ class ResetPasswordRoute extends GoRouteData with $ResetPasswordRoute {
       routes: [
         TypedGoRoute<SettingsRoute>(
           path: '/settings',
-          name: _ScreenNames.settings,
+          name: _ScreenNames._settings,
           routes: [
-            TypedGoRoute<LogsRoute>(path: 'logs', name: _ScreenNames.logs),
+            TypedGoRoute<LogsRoute>(path: 'logs', name: _ScreenNames._logs),
           ],
         ),
       ],
@@ -279,7 +297,7 @@ class CharacterListRoute extends GoRouteData with $CharacterListRoute {
         getIt<CharacterListBloc>()..add(const CharacterListLoadRequested()),
     child: CharacterListPage(
       onCharacterSelected: (id) => CharacterDetailRoute(id: id).go(context),
-      favoriteToggleBuilder: _favoriteToggle,
+      favoriteToggleBuilder: _FavoriteToggleProvider.new,
     ),
   );
 }
@@ -295,7 +313,7 @@ class CharacterDetailRoute extends GoRouteData with $CharacterDetailRoute {
     child: _AskOnFirstLoad(
       child: CharacterDetailPage(
         id: id,
-        favoriteToggleBuilder: _favoriteToggle,
+        favoriteToggleBuilder: _FavoriteToggleProvider.new,
       ),
     ),
   );
@@ -308,8 +326,26 @@ class ProfileRoute extends GoRouteData with $ProfileRoute {
   Widget build(BuildContext context, GoRouterState state) => BlocProvider(
     create: (_) => getIt<ProfileBloc>(),
     child: ProfilePage(
+      providerMethods: getIt<AppConfig>().signInProviders(
+        Theme.of(context).platform,
+      ),
       onSignIn: () => const SignInRoute().push<void>(context),
       onFavorites: () => const FavoriteListRoute().go(context),
+      onSignInMethods: () => const SignInMethodRoute().go(context),
+    ),
+  );
+}
+
+class SignInMethodRoute extends GoRouteData with $SignInMethodRoute {
+  const SignInMethodRoute();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) => BlocProvider(
+    create: (_) => getIt<SignInMethodBloc>(),
+    child: SignInMethodPage(
+      providerMethods: getIt<AppConfig>().signInProviders(
+        Theme.of(context).platform,
+      ),
     ),
   );
 }
@@ -323,7 +359,7 @@ class FavoriteListRoute extends GoRouteData with $FavoriteListRoute {
     child: FavoriteListPage(
       onSignIn: () => const SignInRoute().push<void>(context),
       onCharacterSelected: (id) => FavoriteDetailRoute(id: id).go(context),
-      favoriteToggleBuilder: _favoriteToggle,
+      favoriteToggleBuilder: _FavoriteToggleProvider.new,
     ),
   );
 }
@@ -339,7 +375,7 @@ class FavoriteDetailRoute extends GoRouteData with $FavoriteDetailRoute {
     child: _AskOnFirstLoad(
       child: CharacterDetailPage(
         id: id,
-        favoriteToggleBuilder: _favoriteToggle,
+        favoriteToggleBuilder: _FavoriteToggleProvider.new,
         notFoundActionBuilder: (_) => BlocProvider(
           create: (_) => getIt<FavoriteListBloc>(),
           child: RemoveFavoriteButton(id: id, onRemoved: () => context.pop()),

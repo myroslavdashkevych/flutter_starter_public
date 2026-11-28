@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_starter/domain/_shared/wrapper/result/failure.dart';
 import 'package:flutter_starter/domain/_shared/wrapper/result/result.dart';
-import 'package:flutter_starter/domain/entity/app_user.dart';
 import 'package:flutter_starter/domain/entity/character.dart';
+import 'package:flutter_starter/domain/entity/user.dart';
 import 'package:flutter_starter/presentation/favorite_list/bloc/favorite_list_bloc.dart';
 import 'package:flutter_starter/presentation/favorite_list/bloc/favorite_list_event.dart';
 import 'package:flutter_starter/presentation/favorite_list/bloc/favorite_list_state.dart';
@@ -55,16 +55,19 @@ void main() {
 
   tearDown(() => auth.close());
 
-  test('FAV-12: starts with an unknown auth state and no characters', () async {
-    final bloc = build();
-    addTearDown(bloc.close);
+  test(
+    'FAV-12.1: starts with an unknown auth state and no characters',
+    () async {
+      final bloc = build();
+      addTearDown(bloc.close);
 
-    expect(bloc.state.authStatus, FavoriteListAuthStatus.unknown);
-    expect(bloc.state.characters, isNull);
-  });
+      expect(bloc.state.authStatus, FavoriteListAuthStatus.unknown);
+      expect(bloc.state.characters, isNull);
+    },
+  );
 
   blocTest<FavoriteListBloc, FavoriteListState>(
-    'FAV-5: a user sees the characters in the repository order',
+    'FAV-5.1: a user sees the characters in the repository order',
     build: build,
     wait: Duration.zero,
     verify: (bloc) {
@@ -74,7 +77,7 @@ void main() {
   );
 
   blocTest<FavoriteListBloc, FavoriteListState>(
-    'FAV-6: a guest gets the guest state',
+    'FAV-6.1: a guest gets the guest state',
     setUp: () => auth.user = null,
     build: build,
     wait: Duration.zero,
@@ -84,7 +87,7 @@ void main() {
     },
   );
 
-  test('FAV-12, FAV-16: a user change shows the progress state, then the new '
+  test('FAV-16.2: a user change shows the progress state, then the new '
       "user's favorites", () async {
     final otherUsers = StreamController<List<Character>>.broadcast();
     addTearDown(otherUsers.close);
@@ -95,7 +98,7 @@ void main() {
     await pumpEventQueue();
     expect(bloc.state.characters, [testCharacter(1)]);
 
-    auth.set(const AppUser(id: 'other'));
+    auth.set(const User(id: 'other'));
     await pumpEventQueue();
     expect(bloc.state.authStatus, FavoriteListAuthStatus.signedIn);
     expect(bloc.state.characters, isNull);
@@ -106,7 +109,7 @@ void main() {
   });
 
   blocTest<FavoriteListBloc, FavoriteListState>(
-    'FAV-16: after sign-out no favorites are shown',
+    'FAV-16.1: after sign-out no favorites are shown',
     build: build,
     act: (_) async {
       await pumpEventQueue();
@@ -130,7 +133,7 @@ void main() {
   });
 
   blocTest<FavoriteListBloc, FavoriteListState>(
-    'FAV-3: removing an character elsewhere updates the list',
+    'FAV-3.1: removing an character elsewhere updates the list',
     build: build,
     act: (_) async {
       await pumpEventQueue();
@@ -141,7 +144,7 @@ void main() {
   );
 
   blocTest<FavoriteListBloc, FavoriteListState>(
-    'FAV-15: remove takes the character out by its id',
+    'FAV-15.1: remove takes the character out by its id',
     build: build,
     act: (bloc) async {
       await pumpEventQueue();
@@ -152,7 +155,7 @@ void main() {
   );
 
   blocTest<FavoriteListBloc, FavoriteListState>(
-    'FAV-4: a failed remove keeps the character and reports the failure',
+    'FAV-4.1: a failed remove keeps the character and reports the failure',
     build: () {
       favorites.toggleFailure = const Failure.cache();
       return build();

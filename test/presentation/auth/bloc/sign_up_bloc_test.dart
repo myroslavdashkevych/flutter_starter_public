@@ -1,10 +1,11 @@
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter_starter/domain/_shared/service/analytics/analytics_event.dart';
 import 'package:flutter_starter/domain/_shared/wrapper/result/failure.dart';
 import 'package:flutter_starter/domain/_shared/wrapper/result/result.dart';
-import 'package:flutter_starter/domain/entity/app_user.dart';
+import 'package:flutter_starter/domain/entity/analytics_event.dart';
+import 'package:flutter_starter/domain/entity/sign_in_method.dart';
+import 'package:flutter_starter/domain/entity/user.dart';
 import 'package:flutter_starter/domain/use_case/auth/sign_up_use_case.dart';
 import 'package:flutter_starter/presentation/auth/bloc/auth_field_error.dart';
 import 'package:flutter_starter/presentation/auth/bloc/sign_up_bloc.dart';
@@ -14,7 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../helper/auth_fixture.dart';
-import '../../../helper/fake_analytics_service.dart';
+import '../../../helper/fake_analytics_repository.dart';
 import '../../../helper/mock.dart';
 
 void main() {
@@ -24,6 +25,7 @@ void main() {
     email: email,
     password: password,
     confirmation: password,
+    languageCode: 'uk',
   );
   const failure = Failure.auth(AuthFailureReason.emailAlreadyInUse);
 
@@ -32,13 +34,15 @@ void main() {
   setUp(() => repository = MockAuthRepository());
 
   blocTest<SignUpBloc, SignUpState>(
-    'AUTH-3: a different confirmation is rejected',
-    build: () => SignUpBloc(SignUpUseCase(repository, FakeAnalyticsService())),
+    'AUTH-3.1: a different confirmation is rejected',
+    build: () =>
+        SignUpBloc(SignUpUseCase(repository, FakeAnalyticsRepository())),
     act: (bloc) => bloc.add(
       const SignUpSubmitted(
         email: email,
         password: password,
         confirmation: 'secret2',
+        languageCode: 'en',
       ),
     ),
     expect: () => [
@@ -48,15 +52,22 @@ void main() {
       () => repository.signUp(
         email: any(named: 'email'),
         password: any(named: 'password'),
+        languageCode: any(named: 'languageCode'),
       ),
     ),
   );
 
   blocTest<SignUpBloc, SignUpState>(
-    'AUTH-1, AUTH-2: an empty email and a short password are rejected',
-    build: () => SignUpBloc(SignUpUseCase(repository, FakeAnalyticsService())),
+    'AUTH-1.1, AUTH-2.1: an empty email and a short password are rejected',
+    build: () =>
+        SignUpBloc(SignUpUseCase(repository, FakeAnalyticsRepository())),
     act: (bloc) => bloc.add(
-      const SignUpSubmitted(email: '', password: '123', confirmation: '123'),
+      const SignUpSubmitted(
+        email: '',
+        password: '123',
+        confirmation: '123',
+        languageCode: 'en',
+      ),
     ),
     expect: () => [
       const SignUpState(
@@ -64,15 +75,28 @@ void main() {
         passwordError: AuthFieldError.passwordTooShort,
       ),
     ],
+    verify: (_) => verifyNever(
+      () => repository.signUp(
+        email: any(named: 'email'),
+        password: any(named: 'password'),
+        languageCode: any(named: 'languageCode'),
+      ),
+    ),
   );
 
   blocTest<SignUpBloc, SignUpState>(
-    'AUTH-4: success goes through submitting',
+    'AUTH-4.3: success goes through submitting',
     setUp: () {
-      when(() => repository.signUp(email: email, password: password))
-          .thenAnswer((_) async => const Ok(testUser));
+      when(
+        () => repository.signUp(
+          email: email,
+          password: password,
+          languageCode: 'uk',
+        ),
+      ).thenAnswer((_) async => const Ok(testUser));
     },
-    build: () => SignUpBloc(SignUpUseCase(repository, FakeAnalyticsService())),
+    build: () =>
+        SignUpBloc(SignUpUseCase(repository, FakeAnalyticsRepository())),
     act: (bloc) => bloc.add(submitted),
     expect: () => [
       const SignUpState(isSubmitting: true),
@@ -80,14 +104,20 @@ void main() {
     ],
   );
 
-  final response = Completer<Result<AppUser>>();
+  final response = Completer<Result<User>>();
   blocTest<SignUpBloc, SignUpState>(
-    'AUTH-4: a repeated submit while one runs starts no second request',
+    'AUTH-4.5: a repeated submit while one runs starts no second request',
     setUp: () {
-      when(() => repository.signUp(email: email, password: password))
-          .thenAnswer((_) => response.future);
+      when(
+        () => repository.signUp(
+          email: email,
+          password: password,
+          languageCode: 'uk',
+        ),
+      ).thenAnswer((_) => response.future);
     },
-    build: () => SignUpBloc(SignUpUseCase(repository, FakeAnalyticsService())),
+    build: () =>
+        SignUpBloc(SignUpUseCase(repository, FakeAnalyticsRepository())),
     act: (bloc) async {
       bloc.add(submitted);
       await pumpEventQueue();
@@ -99,18 +129,28 @@ void main() {
       const SignUpState(isSubmitting: true),
       const SignUpState(isSuccess: true),
     ],
-    verify: (_) =>
-        verify(() => repository.signUp(email: email, password: password))
-            .called(1),
+    verify: (_) => verify(
+      () => repository.signUp(
+        email: email,
+        password: password,
+        languageCode: 'uk',
+      ),
+    ).called(1),
   );
 
   blocTest<SignUpBloc, SignUpState>(
-    'AUTH-5: a failure is shown',
+    'AUTH-6.3: an email that has an account shows email already in use',
     setUp: () {
-      when(() => repository.signUp(email: email, password: password))
-          .thenAnswer((_) async => const Err(failure));
+      when(
+        () => repository.signUp(
+          email: email,
+          password: password,
+          languageCode: 'uk',
+        ),
+      ).thenAnswer((_) async => const Err(failure));
     },
-    build: () => SignUpBloc(SignUpUseCase(repository, FakeAnalyticsService())),
+    build: () =>
+        SignUpBloc(SignUpUseCase(repository, FakeAnalyticsRepository())),
     act: (bloc) => bloc.add(submitted),
     expect: () => [
       const SignUpState(isSubmitting: true),
@@ -118,37 +158,73 @@ void main() {
     ],
   );
 
-  test('OBS-7: the submit event shows neither password', () {
+  const policyFailure = Failure.auth(
+    AuthFailureReason.passwordDoesNotMeetRequirements,
+  );
+  blocTest<SignUpBloc, SignUpState>(
+    'AUTH-5.3: a password policy failure is shown',
+    setUp: () {
+      when(
+        () => repository.signUp(
+          email: email,
+          password: password,
+          languageCode: 'uk',
+        ),
+      ).thenAnswer((_) async => const Err(policyFailure));
+    },
+    build: () =>
+        SignUpBloc(SignUpUseCase(repository, FakeAnalyticsRepository())),
+    act: (bloc) => bloc.add(submitted),
+    expect: () => [
+      const SignUpState(isSubmitting: true),
+      const SignUpState(failure: policyFailure),
+    ],
+  );
+
+  test('OBS-7.1: the submit event shows neither password', () {
     const event = SignUpSubmitted(
       email: email,
       password: password,
       confirmation: 'other-secret',
+      languageCode: 'en',
     );
 
     expect(event.toString(), isNot(contains(password)));
     expect(event.toString(), isNot(contains('other-secret')));
   });
 
-  group('AUTH-8: analytics', () {
-    late FakeAnalyticsService analytics;
+  group('analytics', () {
+    late FakeAnalyticsRepository analytics;
 
-    setUp(() => analytics = FakeAnalyticsService());
+    setUp(() => analytics = FakeAnalyticsRepository());
 
-    test('a success logs the event with the method', () async {
-      when(() => repository.signUp(email: email, password: password))
-          .thenAnswer((_) async => const Ok(testUser));
+    test('AUTH-8.2: a success logs the event with the method', () async {
+      when(
+        () => repository.signUp(
+          email: email,
+          password: password,
+          languageCode: 'uk',
+        ),
+      ).thenAnswer((_) async => const Ok(testUser));
       final bloc = SignUpBloc(SignUpUseCase(repository, analytics));
       addTearDown(bloc.close);
 
       bloc.add(submitted);
       await pumpEventQueue();
 
-      expect(analytics.events, [const AnalyticsEvent.signedUp()]);
+      expect(analytics.events, [
+        const AnalyticsEvent.signedUp(method: SignInMethod.password),
+      ]);
     });
 
-    test('a failure logs nothing', () async {
-      when(() => repository.signUp(email: email, password: password))
-          .thenAnswer((_) async => const Err(failure));
+    test('AUTH-8.6: a failure logs nothing', () async {
+      when(
+        () => repository.signUp(
+          email: email,
+          password: password,
+          languageCode: 'uk',
+        ),
+      ).thenAnswer((_) async => const Err(failure));
       final bloc = SignUpBloc(SignUpUseCase(repository, analytics));
       addTearDown(bloc.close);
 

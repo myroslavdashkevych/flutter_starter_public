@@ -105,7 +105,7 @@ void main() {
   });
 
   test(
-    'OBS-6: a request is written to Talker, with and without bodies',
+    'OBS-6.1, OBS-6.3: a request is written to Talker, with and without bodies',
     () async {
       // The log screen shows the Talker history. Bodies are logged in dev only.
       for (final logBodies in [true, false]) {

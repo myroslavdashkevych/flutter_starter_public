@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_starter/domain/_shared/wrapper/result/failure.dart';
 import 'package:flutter_starter/domain/_shared/wrapper/result/result.dart';
-import 'package:flutter_starter/domain/entity/app_settings.dart';
+import 'package:flutter_starter/domain/entity/settings.dart';
 import 'package:flutter_starter/domain/use_case/settings/load_settings_use_case.dart';
 import 'package:flutter_starter/domain/use_case/settings/save_settings_use_case.dart';
 import 'package:flutter_starter/presentation/settings/bloc/settings_bloc.dart';
@@ -17,9 +17,9 @@ import '../../../helper/mock.dart';
 void main() {
   late MockSettingsRepository repository;
 
-  const dark = AppSettings(themePreference: ThemePreference.dark);
-  const light = AppSettings(themePreference: ThemePreference.light);
-  const uk = AppSettings(localePreference: LocalePreference.uk);
+  const dark = Settings(themePreference: ThemePreference.dark);
+  const light = Settings(themePreference: ThemePreference.light);
+  const uk = Settings(localePreference: LocalePreference.uk);
 
   setUpAll(registerFallbackValues);
 
@@ -52,10 +52,10 @@ void main() {
   );
 
   blocTest<SettingsBloc, SettingsState>(
-    'SET-4: stored settings equal to the defaults still count as loaded',
+    'SET-4.1: stored settings equal to the defaults still count as loaded',
     build: () {
       when(() => repository.load())
-          .thenAnswer((_) async => const Ok(AppSettings()));
+          .thenAnswer((_) async => const Ok(Settings()));
       return SettingsBloc(
         LoadSettingsUseCase(repository),
         SaveSettingsUseCase(repository),
@@ -66,7 +66,7 @@ void main() {
   );
 
   blocTest<SettingsBloc, SettingsState>(
-    'SET-1: a theme change applies and saves the preference',
+    'SET-1.2: a theme change applies and saves the preference',
     build: () => SettingsBloc(
       LoadSettingsUseCase(repository),
       SaveSettingsUseCase(repository),
@@ -77,7 +77,7 @@ void main() {
   );
 
   blocTest<SettingsBloc, SettingsState>(
-    'SET-2: a locale change applies and saves the preference',
+    'SET-2.1: a locale change applies and saves the preference',
     build: () => SettingsBloc(
       LoadSettingsUseCase(repository),
       SaveSettingsUseCase(repository),
@@ -88,22 +88,22 @@ void main() {
   );
 
   blocTest<SettingsBloc, SettingsState>(
-    'SET-6: a usage data sharing change applies and saves the choice',
+    'a usage data sharing change applies and saves the choice',
     build: () => SettingsBloc(
       LoadSettingsUseCase(repository),
       SaveSettingsUseCase(repository),
     ),
     act: (bloc) => bloc.add(const SettingsUsageDataSharingChanged(false)),
     expect: () => [
-      const SettingsState(settings: AppSettings(usageDataSharing: false)),
+      const SettingsState(settings: Settings(usageDataSharing: false)),
     ],
-    verify: (_) => verify(
-      () => repository.save(const AppSettings(usageDataSharing: false)),
-    ).called(1),
+    verify: (_) =>
+        verify(() => repository.save(const Settings(usageDataSharing: false)))
+            .called(1),
   );
 
   blocTest<SettingsBloc, SettingsState>(
-    'SET-5: keeps the new value and reports a failed save',
+    'SET-5.1: keeps the new value and reports a failed save',
     build: () {
       when(() => repository.save(any()))
           .thenAnswer((_) async => const Err(Failure.cache()));
@@ -120,7 +120,7 @@ void main() {
   );
 
   blocTest<SettingsBloc, SettingsState>(
-    'SET-5: a new change clears the previous failure',
+    'a new change clears the previous failure',
     build: () => SettingsBloc(
       LoadSettingsUseCase(repository),
       SaveSettingsUseCase(repository),
@@ -131,12 +131,12 @@ void main() {
   );
 
   test(
-    'SET-12: quick changes are saved in order, the last one stored',
+    'SET-12.1: quick changes are saved in order, the last one stored',
     () async {
       final firstSave = Completer<Result<void>>();
-      final saved = <AppSettings>[];
+      final saved = <Settings>[];
       when(() => repository.save(any())).thenAnswer((invocation) {
-        final settings = invocation.positionalArguments.single as AppSettings;
+        final settings = invocation.positionalArguments.single as Settings;
         saved.add(settings);
         return settings == dark
             ? firstSave.future

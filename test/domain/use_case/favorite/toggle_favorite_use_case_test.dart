@@ -1,25 +1,25 @@
-import 'package:flutter_starter/domain/_shared/service/analytics/analytics_event.dart';
 import 'package:flutter_starter/domain/_shared/wrapper/result/failure.dart';
 import 'package:flutter_starter/domain/_shared/wrapper/result/result.dart';
+import 'package:flutter_starter/domain/entity/analytics_event.dart';
 import 'package:flutter_starter/domain/use_case/favorite/toggle_favorite_use_case.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../helper/auth_fixture.dart';
 import '../../../helper/character_fixture.dart';
-import '../../../helper/fake_analytics_service.dart';
+import '../../../helper/fake_analytics_repository.dart';
 import '../../../helper/mock.dart';
 
 void main() {
   late TestAuthState auth;
   late MockFavoriteRepository repository;
-  late FakeAnalyticsService analytics;
+  late FakeAnalyticsRepository analytics;
   late ToggleFavoriteUseCase useCase;
 
   setUp(() {
     auth = TestAuthState(testUser);
     repository = MockFavoriteRepository();
-    analytics = FakeAnalyticsService();
+    analytics = FakeAnalyticsRepository();
     useCase = ToggleFavoriteUseCase(auth.repository(), repository, analytics);
   });
 
@@ -47,7 +47,7 @@ void main() {
     );
   });
 
-  test('FAV-2: a guest cannot change favorites', () async {
+  test('a guest cannot change favorites', () async {
     auth.user = null;
 
     final result = await useCase((character: testCharacter(1)));
@@ -64,7 +64,7 @@ void main() {
     expect(analytics.events, isEmpty);
   });
 
-  test('FAV-11: adding logs add_to_wishlist', () async {
+  test('FAV-11.1: adding logs add_to_wishlist', () async {
     when(() => repository.toggle(testUser.id, testCharacter(1)))
         .thenAnswer((_) async => const Ok(true));
 
@@ -75,7 +75,7 @@ void main() {
     ]);
   });
 
-  test('FAV-11: removing logs remove_from_wishlist', () async {
+  test('FAV-11.2: removing logs remove_from_wishlist', () async {
     when(() => repository.toggle(testUser.id, testCharacter(1)))
         .thenAnswer((_) async => const Ok(false));
 
@@ -86,7 +86,7 @@ void main() {
     ]);
   });
 
-  test('FAV-11: a failure logs nothing', () async {
+  test('FAV-11.3: a failure logs nothing', () async {
     when(() => repository.toggle(testUser.id, testCharacter(1)))
         .thenAnswer((_) async => const Err(Failure.cache()));
 

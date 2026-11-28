@@ -1,7 +1,9 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_starter/domain/entity/character.dart';
-import 'package:flutter_starter/presentation/_shared/l10n/l10n_extension.dart';
-import 'package:flutter_starter/presentation/_shared/theme/const/app_spacing.dart';
+import 'package:flutter_starter/presentation/_shared/l10n/build_context_l10n.dart';
+import 'package:flutter_starter/presentation/_shared/theme/build_context_page_padding.dart';
+import 'package:flutter_starter/presentation/_shared/widget/state/loading_view.dart';
+import 'package:flutter_starter/presentation/_shared/widget/state/message_view.dart';
 import 'package:flutter_starter/presentation/_shared/widget/tile/character_tile.dart';
 import 'package:flutter_starter/presentation/favorite_list/bloc/favorite_list_bloc.dart';
 import 'package:flutter_starter/presentation/favorite_list/bloc/favorite_list_state.dart';
@@ -21,17 +23,25 @@ class FavoriteListPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.favoriteListTitle)),
+      appBar: AppBar(title: Text(l10n.favoriteListTitle)),
       body: BlocBuilder<FavoriteListBloc, FavoriteListState>(
         builder: (context, state) {
           final characters = state.characters;
           return switch (state.authStatus) {
-            FavoriteListAuthStatus.guest => _GuestView(onSignIn: onSignIn),
+            FavoriteListAuthStatus.guest => MessageView(
+              text: l10n.favoriteListGuestMessage,
+              action: FilledButton(
+                onPressed: onSignIn,
+                child: Text(l10n.profileSignIn),
+              ),
+            ),
             FavoriteListAuthStatus.signedIn when characters != null =>
               characters.isEmpty
-                  ? const _EmptyView()
+                  ? MessageView.empty(text: l10n.favoriteListEmpty)
                   : ListView.builder(
+                      padding: context.pagePadding(),
                       itemCount: characters.length,
                       itemBuilder: (context, index) {
                         final character = characters[index];
@@ -45,50 +55,9 @@ class FavoriteListPage extends StatelessWidget {
                         );
                       },
                     ),
-            _ => const Center(child: CircularProgressIndicator()),
+            _ => const LoadingView(),
           };
         },
-      ),
-    );
-  }
-}
-
-class _GuestView extends StatelessWidget {
-  const _GuestView({required this.onSignIn});
-
-  final VoidCallback onSignIn;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.content),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: AppSpacing.item,
-          children: [
-            Text(l10n.favoriteListGuestMessage, textAlign: TextAlign.center),
-            FilledButton(onPressed: onSignIn, child: Text(l10n.profileSignIn)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _EmptyView extends StatelessWidget {
-  const _EmptyView();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.emptyState),
-        child: Text(
-          context.l10n.favoriteListEmpty,
-          textAlign: TextAlign.center,
-        ),
       ),
     );
   }

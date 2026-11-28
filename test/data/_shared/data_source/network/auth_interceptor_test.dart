@@ -37,7 +37,7 @@ void main() {
           token = 'new';
           return token;
         });
-    when(() => tokenProvider.onUnauthorized()).thenAnswer((_) async {});
+    when(() => tokenProvider.endSession()).thenAnswer((_) async {});
   });
 
   test('adds the bearer header to a request', () async {
@@ -64,6 +64,38 @@ void main() {
     expect(adapter.requests.single.headers, isNot(contains('authorization')));
   });
 
+  test('a failed token read fails the request without sending it', () async {
+    acceptOnly('old');
+    final error = StateError('no token');
+    when(() => tokenProvider.getToken()).thenThrow(error);
+
+    await expectLater(
+      dio.get<void>('/test'),
+      throwsA(isA<DioException>().having((e) => e.error, 'error', error)),
+    );
+
+    expect(adapter.requests, isEmpty);
+  });
+
+  test('a failed refresh after a 401 passes the 401 on and keeps the user '
+      'signed in', () async {
+    acceptOnly(null);
+    final error = StateError('refresh failed');
+    when(() => tokenProvider.getToken(forceRefresh: true)).thenThrow(error);
+
+    await expectLater(
+      dio.get<void>('/test'),
+      throwsA(
+        isA<DioException>()
+            .having((e) => e.response?.statusCode, 'statusCode', 401)
+            .having((e) => e.error, 'error', error),
+      ),
+    );
+
+    expect(adapter.requests, hasLength(1));
+    verifyNever(() => tokenProvider.endSession());
+  });
+
   test('refreshes once on 401 and retries with the new token', () async {
     acceptOnly('new');
 
@@ -73,7 +105,7 @@ void main() {
     expect(adapter.requests, hasLength(2));
     expect(adapter.requests.last.headers['authorization'], 'Bearer new');
     verify(() => tokenProvider.getToken(forceRefresh: true)).called(1);
-    verifyNever(() => tokenProvider.onUnauthorized());
+    verifyNever(() => tokenProvider.endSession());
   });
 
   test('signs out on the second 401', () async {
@@ -92,7 +124,7 @@ void main() {
 
     expect(adapter.requests, hasLength(2));
     verify(() => tokenProvider.getToken(forceRefresh: true)).called(1);
-    verify(() => tokenProvider.onUnauthorized()).called(1);
+    verify(() => tokenProvider.endSession()).called(1);
   });
 
   test('signs out when a refresh returns no token', () async {
@@ -103,7 +135,7 @@ void main() {
     await expectLater(dio.get<void>('/test'), throwsA(isA<DioException>()));
 
     expect(adapter.requests, hasLength(1));
-    verify(() => tokenProvider.onUnauthorized()).called(1);
+    verify(() => tokenProvider.endSession()).called(1);
   });
 
   test('parallel 401 responses refresh the token only once', () async {
@@ -117,7 +149,7 @@ void main() {
 
     expect(responses.map((r) => r.statusCode), everyElement(200));
     verify(() => tokenProvider.getToken(forceRefresh: true)).called(1);
-    verifyNever(() => tokenProvider.onUnauthorized());
+    verifyNever(() => tokenProvider.endSession());
   });
 
   test('passes errors other than 401 through without a refresh', () async {

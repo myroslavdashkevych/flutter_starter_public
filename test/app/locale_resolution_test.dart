@@ -11,25 +11,28 @@ void main() {
     expect(supported.first, const Locale('en'));
   });
 
-  test('SET-3: returns the first device locale with a supported language', () {
-    expect(
-      resolveDeviceLocale(const [
-        Locale('de'),
-        Locale('uk', 'UA'),
-        Locale('en'),
-      ], supported),
-      const Locale('uk'),
-    );
-  });
+  test(
+    'SET-3.1: returns the first device locale with a supported language',
+    () {
+      expect(
+        resolveDeviceLocale(const [
+          Locale('de'),
+          Locale('uk', 'UA'),
+          Locale('en'),
+        ], supported),
+        const Locale('uk'),
+      );
+    },
+  );
 
-  test('SET-3: falls back to English for unsupported languages', () {
+  test('SET-3.2: falls back to English for unsupported languages', () {
     expect(
       resolveDeviceLocale(const [Locale('de'), Locale('fr')], supported),
       const Locale('en'),
     );
   });
 
-  test('falls back to English without device locales', () {
+  test('SET-3.3: falls back to English without device locales', () {
     expect(resolveDeviceLocale(null, supported), const Locale('en'));
     expect(resolveDeviceLocale(const [], supported), const Locale('en'));
   });

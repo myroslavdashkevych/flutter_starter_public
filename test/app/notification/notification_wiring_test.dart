@@ -53,7 +53,7 @@ void main() {
       '/character-list/1',
       '/character-list/1?source=push',
     ]) {
-      test('NTF-6: accepts $route', () {
+      test('NTF-6.1: accepts $route', () {
         expect(isOpenableRoute(router, route), isTrue);
       });
     }
@@ -68,7 +68,7 @@ void main() {
       'myapp://character-list/1',
       ':not a uri',
     ]) {
-      test('NTF-7: rejects "$route"', () {
+      test('NTF-7.1, NTF-7.2: rejects "$route"', () {
         expect(isOpenableRoute(router, route), isFalse);
       });
     }
@@ -97,7 +97,7 @@ void main() {
 
     tearDown(() => opened.close());
 
-    testWidgets('NTF-6: a tap with a valid route opens that screen', (
+    testWidgets('NTF-6.1: a tap with a valid route opens that screen', (
       tester,
     ) async {
       await start(tester);
@@ -108,17 +108,18 @@ void main() {
       expect(find.text('character 1'), findsOneWidget);
     });
 
-    testWidgets('NTF-6: the launch message arriving at once opens its screen', (
-      tester,
-    ) async {
-      opened.add(const NotificationMessage(route: '/character-list/2'));
-      await start(tester);
-      await tester.pumpAndSettle();
+    testWidgets(
+      'NTF-6.2: the launch message arriving at once opens its screen',
+      (tester) async {
+        opened.add(const NotificationMessage(route: '/character-list/2'));
+        await start(tester);
+        await tester.pumpAndSettle();
 
-      expect(find.text('character 2'), findsOneWidget);
-    });
+        expect(find.text('character 2'), findsOneWidget);
+      },
+    );
 
-    testWidgets('NTF-7: an invalid route is ignored', (tester) async {
+    testWidgets('NTF-7.1: an invalid route is ignored', (tester) async {
       await start(tester);
 
       opened.add(const NotificationMessage(route: '/unknown'));
@@ -127,7 +128,7 @@ void main() {
       expect(find.text('characters'), findsOneWidget);
     });
 
-    testWidgets('a tap without a route stays on the current screen', (
+    testWidgets('NTF-7.3: a tap without a route stays on the current screen', (
       tester,
     ) async {
       await start(tester);
@@ -177,7 +178,7 @@ void main() {
       await registrationIds.close();
     });
 
-    test('NTF-4: initializes with the channel name and registers', () {
+    test('initializes with the channel name and registers', () {
       verifyInOrder([
         () => repository.initialize(channelName: 'General'),
         repository.registrationIdChanges,
@@ -195,7 +196,7 @@ void main() {
       );
     });
 
-    test('NTF-4: shows a foreground message with text', () async {
+    test('NTF-4.1: shows a foreground message with text', () async {
       const message = NotificationMessage(
         title: 'T',
         route: '/character-list/1',

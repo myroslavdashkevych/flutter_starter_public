@@ -1,8 +1,9 @@
 # Implementation: observability
 
-**Code:** `app/observability`, `shared/logging`, `domain/_shared/service`,
-`domain/use_case/observability`,
-`domain/use_case/settings/set_usage_data_collection_use_case.dart`, `data/_shared/service`,
+**Code:** `app/observability`, `shared/logging`, `domain/entity/analytics_event.dart`,
+`domain/repository/analytics_repository.dart`,
+`domain/repository/crash_reporting_repository.dart`, `domain/use_case/analytics`,
+`domain/use_case/crash_reporting`, `data/analytics`, `data/crash_reporting`,
 `app/router/screen_view_observer.dart`, `app/bootstrap.dart`.
 Behavior: [behavior/observability.md](../behavior/observability.md).
 
@@ -19,26 +20,27 @@ How logs, crash reports, analytics and usage data collection work. The rules the
 ## Crash reporting
 
 - `FlutterError.onError` and `PlatformDispatcher.instance.onError`, installed from
-  `bootstrap.dart`, report fatal errors through `CrashReportingService` directly: error
-  reporting is infrastructure, like DI ([architecture.md](../architecture.md), Data flow).
+  `bootstrap.dart`, report fatal errors through `RecordErrorUseCase` (OBS-1).
 - `syncCrashReportingUser` in `app/observability` follows `WatchAuthStateUseCase` and sets
-  the user id of crash reports through `SetCrashReportingUserUseCase` (OBS-2).
-- `CrashReportingTalkerObserver` in `app` forwards `talker.handle` as non-fatal reports. It
-  does not forward `talker.error` or other logs, because `TalkerBlocObserver` logs a Bloc
-  handler error with `talker.error` and Bloc then rethrows it to
-  `PlatformDispatcher.onError`, which already reports it.
+  the user id of crash reports through `SetCrashReportingUserUseCase` (OBS-2), only when the
+  id changes: the auth stream also emits on token refreshes and method changes
+  ([auth.md](auth.md), Data).
+- `CrashReportingTalkerObserver` in `app` forwards `talker.handle` as non-fatal reports
+  through `RecordErrorUseCase`. It does not forward `talker.error` or other logs, because
+  `TalkerBlocObserver` logs a Bloc handler error with `talker.error` and Bloc then rethrows it
+  to `PlatformDispatcher.onError`, which already reports it.
 
 ## Usage data collection
 
-- `AnalyticsService` and `CrashReportingService` both have `setCollectionEnabled`, which
-  `SetUsageDataCollectionUseCase` calls together. `syncUsageDataCollection` in
-  `app/observability`, started from `bootstrap.dart`, calls that use case with
+- `SetAnalyticsCollectionUseCase` and `SetCrashReportingCollectionUseCase` call
+  `setCollectionEnabled` of their repositories. `syncUsageDataCollection` in
+  `app/observability`, started from `bootstrap.dart`, calls both with
   `Flavor.collectsUsageData` AND the "Share usage data" setting, at startup and on every
   change of the setting. The rule wins: always on in the `dev` flavor; in `prod` only in
   non-debug builds.
 - The native SDKs collect by default until that call on the very first launch; later
   launches start with the stored value, which the SDKs persist.
-- Crashlytics applies `false` only from the next run, so `FirebaseCrashReportingService`
+- Crashlytics applies `false` only from the next run, so `CrashReportingFirebaseDataSource`
   drops errors itself while collection is off and deletes the reports stored on the device.
   What this means for users and for the privacy policy:
   [guide/store-release.md](../../guide/store-release.md), Switching to opt-in.
@@ -47,7 +49,7 @@ How logs, crash reports, analytics and usage data collection work. The rules the
 
 - `ScreenViewObserver` (`app/router`) is attached to the root navigator and to every shell
   branch navigator, each with its own instance. It sends `screen_view` through
-  `TrackScreenViewUseCase` and `AnalyticsService`, so tests never reach Firebase, with the
+  `TrackScreenViewUseCase` and `AnalyticsRepository`, so tests never reach Firebase, with the
   route's `name` ([security.md](../security.md), Personal data). Only `PageRoute`s count: dialogs, bottom sheets and popups do not. It reports
   `didPush`, `didReplace` and, on `didPop`, the screen returned to.
   `FirebaseAnalyticsObserver` is not used.

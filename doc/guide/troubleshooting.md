@@ -16,6 +16,8 @@ before a change is done ([workflow.md](../workflow.md), Verification).
 | The build broke without any change in the repository | A new Flutter stable release arrived, since `.fvmrc` tracks `stable`. Adapt the code or packages to it, or pin an exact version in a project created from the template | [setup.md](setup.md), FVM |
 | Android: the build fails at `processDevDebugGoogleServices` with `No matching client found for package name` | The Firebase configs do not match the applicationId: regenerate them with `flutterfire configure` | [new-project.md](new-project.md), Connect your own Firebase projects |
 | iOS: the build fails in a FlutterFire build phase | Install the FlutterFire CLI: every iOS build calls it | [setup.md](setup.md), Firebase |
+| Android: "Continue with Google" shows the account chooser, but after choosing an account nothing happens (the app sees a cancel), or `google_sign_in` reports `serverClientId must be provided` | Add the SHA-1 of the key that signed this build to the flavor's Firebase Android app and regenerate `google-services.json`, so it holds the web client | [setup.md](setup.md), Google sign-in |
+| iOS: Google sign-in fails at once or crashes with a missing client ID or URL scheme | Set `GOOGLE_CLIENT_ID` and `GOOGLE_REVERSED_CLIENT_ID` for the flavor's build configurations | [setup.md](setup.md), Google sign-in |
 | iOS shows an old launch screen; Android 12 skips the splash when started from the IDE | Reinstall the app on iOS; launch from the app icon on Android | [setup.md](setup.md), Native splash |
 | None of the above | A clean rebuild (below) | — |
 

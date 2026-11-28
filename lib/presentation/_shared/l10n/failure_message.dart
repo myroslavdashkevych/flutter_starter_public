@@ -13,11 +13,20 @@ extension FailureMessage on Failure {
         l10n.failureAuthInvalidCredentials,
       AuthFailureReason.emailAlreadyInUse => l10n.failureAuthEmailAlreadyInUse,
       AuthFailureReason.weakPassword => l10n.failureAuthWeakPassword,
+      AuthFailureReason.passwordDoesNotMeetRequirements =>
+        l10n.failureAuthPasswordDoesNotMeetRequirements,
       AuthFailureReason.invalidEmail => l10n.failureAuthInvalidEmail,
       AuthFailureReason.userDisabled => l10n.failureAuthUserDisabled,
       AuthFailureReason.tooManyRequests => l10n.failureAuthTooManyRequests,
       AuthFailureReason.requiresRecentLogin =>
         l10n.failureAuthRequiresRecentLogin,
+      AuthFailureReason.accountExistsWithDifferentCredential =>
+        l10n.failureAuthAccountExistsWithDifferentCredential,
+      AuthFailureReason.userMismatch => l10n.failureAuthUserMismatch,
+      AuthFailureReason.credentialAlreadyInUse =>
+        l10n.failureAuthCredentialAlreadyInUse,
+      // The Blocs drop a cancel, so it is never shown (AUTH-11).
+      AuthFailureReason.cancelled ||
       AuthFailureReason.unknown => l10n.failureUnexpected,
     },
   };

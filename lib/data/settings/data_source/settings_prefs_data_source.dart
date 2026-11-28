@@ -7,23 +7,23 @@ class SettingsPrefsDataSource {
 
   final SharedPreferencesAsync _preferences;
 
-  static const themeKey = 'settings.theme';
-  static const localeKey = 'settings.locale';
-  static const usageDataSharingKey = 'settings.usage_data_sharing';
+  static const _themeKey = 'settings.theme';
+  static const _localeKey = 'settings.locale';
+  static const _usageDataSharingKey = 'settings.usage_data_sharing';
 
-  Future<String?> readTheme() => _preferences.getString(themeKey);
+  Future<String?> readTheme() => _preferences.getString(_themeKey);
 
-  Future<String?> readLocale() => _preferences.getString(localeKey);
+  Future<String?> readLocale() => _preferences.getString(_localeKey);
 
   Future<bool?> readUsageDataSharing() =>
-      _preferences.getBool(usageDataSharingKey);
+      _preferences.getBool(_usageDataSharingKey);
 
   Future<void> writeTheme(String value) =>
-      _preferences.setString(themeKey, value);
+      _preferences.setString(_themeKey, value);
 
   Future<void> writeLocale(String value) =>
-      _preferences.setString(localeKey, value);
+      _preferences.setString(_localeKey, value);
 
   Future<void> writeUsageDataSharing(bool value) =>
-      _preferences.setBool(usageDataSharingKey, value);
+      _preferences.setBool(_usageDataSharingKey, value);
 }

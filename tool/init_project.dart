@@ -376,7 +376,9 @@ fvm dart run build_runner build
 fvm flutter gen-l10n
 fvm dart format lib test tool
 fvm flutter analyze
-fvm dart run tool/check_imports.dart
+fvm dart run tool/check_architecture.dart
+fvm dart run tool/check_naming.dart
+fvm dart run tool/check_test_lint.dart
 fvm flutter test
 fvm flutter run --flavor dev --dart-define-from-file=config/dev.json
 

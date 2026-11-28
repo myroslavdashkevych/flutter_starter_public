@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter_starter/domain/entity/app_user.dart';
 import 'package:flutter_starter/domain/entity/character.dart';
+import 'package:flutter_starter/domain/entity/user.dart';
 import 'package:flutter_starter/domain/entity/user_favorites.dart';
 import 'package:flutter_starter/domain/use_case/favorite/watch_favorites_use_case.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,8 +12,8 @@ import '../../../helper/character_fixture.dart';
 import '../../../helper/mock.dart';
 
 void main() {
-  const alice = AppUser(id: 'alice');
-  const bob = AppUser(id: 'bob');
+  const alice = User(id: 'alice');
+  const bob = User(id: 'bob');
 
   late TestAuthState auth;
   late MockFavoriteRepository repository;
@@ -50,7 +50,7 @@ void main() {
     return emitted;
   }
 
-  test('FAV-6: a guest gets the guest state', () async {
+  test('FAV-6.1: a guest gets the guest state', () async {
     auth.user = null;
 
     final emitted = await collect(() async {});
@@ -59,14 +59,14 @@ void main() {
     verifyNever(() => repository.watchAll(any()));
   });
 
-  test('FAV-12: favorites not read yet are unknown', () async {
+  test('FAV-12.1: favorites not read yet are unknown', () async {
     final emitted = await collect(() async {});
 
     expect(emitted, [const UserFavorites.signedIn()]);
   });
 
   test(
-    "FAV-5: a user gets their favorites in the repository's order",
+    "FAV-5.1: a user gets their favorites in the repository's order",
     () async {
       final emitted = await collect(
         () async =>
@@ -82,25 +82,28 @@ void main() {
     },
   );
 
-  test('FAV-16: a user change hides the previous favorites at once', () async {
-    final emitted = await collect(() async {
-      favoritesOf['alice']!.add([testCharacter(1)]);
-      await pumpEventQueue();
-      auth.set(bob);
-      await pumpEventQueue();
-      favoritesOf['alice']!.add([testCharacter(1), testCharacter(3)]);
-      favoritesOf['bob']!.add([testCharacter(2)]);
-    });
+  test(
+    'FAV-16.2: a user change hides the previous favorites at once',
+    () async {
+      final emitted = await collect(() async {
+        favoritesOf['alice']!.add([testCharacter(1)]);
+        await pumpEventQueue();
+        auth.set(bob);
+        await pumpEventQueue();
+        favoritesOf['alice']!.add([testCharacter(1), testCharacter(3)]);
+        favoritesOf['bob']!.add([testCharacter(2)]);
+      });
 
-    expect(emitted, [
-      const UserFavorites.signedIn(),
-      UserFavorites.signedIn(characters: [testCharacter(1)]),
-      const UserFavorites.signedIn(),
-      UserFavorites.signedIn(characters: [testCharacter(2)]),
-    ]);
-  });
+      expect(emitted, [
+        const UserFavorites.signedIn(),
+        UserFavorites.signedIn(characters: [testCharacter(1)]),
+        const UserFavorites.signedIn(),
+        UserFavorites.signedIn(characters: [testCharacter(2)]),
+      ]);
+    },
+  );
 
-  test('FAV-16: after sign-out no favorites are shown', () async {
+  test('FAV-16.1: after sign-out no favorites are shown', () async {
     final emitted = await collect(() async {
       favoritesOf['alice']!.add([testCharacter(1)]);
       await pumpEventQueue();
@@ -113,7 +116,7 @@ void main() {
     expect(favoritesOf['alice']!.hasListener, isFalse);
   });
 
-  test("FAV-16: signing in again shows that user's favorites", () async {
+  test("FAV-16.3: signing in again shows that user's favorites", () async {
     final emitted = await collect(() async {
       auth.set(null);
       await pumpEventQueue();

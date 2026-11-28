@@ -5,7 +5,7 @@ verified with, compatibility notes (why a version is held back or what an upgrad
 deferred and excluded packages.
 
 **Not here:** version constraints (`pubspec.yaml`) and resolved versions (`pubspec.lock`); how
-a dependency change is approved (`CLAUDE.md`, Working rules for this project); which layer may
+a dependency change is approved (`CLAUDE.md`, Safety); which layer may
 import a package ([architecture.md](architecture.md), External packages).
 
 ## 1. Runtime dependencies
@@ -31,10 +31,12 @@ import a package ([architecture.md](architecture.md), External packages).
 | `talker_bloc_logger` | Bloc logging |
 | `talker_dio_logger` | HTTP logging |
 | `firebase_core` | Firebase |
-| `firebase_auth` | Authentication |
+| `firebase_auth` | Authentication: email and password, Google (with `google_sign_in`) and Apple |
+| `google_sign_in` | Google ID token for Firebase Auth on Android and iOS |
 | `firebase_crashlytics` | Crash reporting |
 | `firebase_analytics` | Analytics |
 | `firebase_messaging` | Push notifications |
+| `firebase_app_check` | Attests Firebase requests (App Check); off by default |
 | `flutter_local_notifications` | Foreground notifications on Android |
 | `material_ui` | Material widgets, theme and Material localizations, moved out of the Flutter SDK |
 | `cached_network_image_ce` | Cached network images (Hive-backed) |
@@ -59,6 +61,7 @@ SDK packages: `flutter`, `flutter_localizations`.
 | `go_router_builder` | Typed routes generator |
 | `mocktail` | Mocks without codegen |
 | `bloc_test` | Bloc tests |
+| `fake_async` | Fake time in unit and Bloc tests (debounces) |
 | `flutter_native_splash` | Native splash generator, dev-only: it writes platform files once and the app has no runtime dependency on it |
 | `flutter_launcher_icons` | Launcher icons per flavor, dev-only: it writes platform files and the app has no runtime dependency on it |
 
@@ -66,21 +69,21 @@ SDK packages: `flutter_test`.
 
 ## 3. Verified toolchain
 
-Verified on 2026-11-18: every step of [doc/workflow.md](../workflow.md), Verification, passed
+Verified on 2026-11-26: every step of [doc/workflow.md](../workflow.md), Verification, passed
 on this Flutter version. The Verification does not build the app, so the Android and iOS
 rows are what the repository and the developer's machine set on that date, not a build made
 on it. The compatibility notes below and the version-dependent values in
 [guide/setup.md](../guide/setup.md) hold for this toolchain.
 
 `.fvmrc` tracks `stable` ([guide/setup.md](../guide/setup.md), FVM), so a newer Flutter may
-already be in use; `tool/check_spec.dart` reports it ([doc/workflow.md](../workflow.md),
-Requirements). Update the table in the change that runs the Verification on a new
+already be in use; `tool/check_setup.dart` warns about it ([guide/ci.md](../guide/ci.md),
+Workflow). Update the table in the change that runs the Verification on a new
 Flutter version or changes a row. Dependabot updates none of these
-versions ([guide/setup.md](../guide/setup.md), Dependabot).
+versions ([guide/ci.md](../guide/ci.md), Dependabot).
 
 | Tool | Version | Set by |
 |---|---|---|
-| Flutter | 3.50.0 | `.fvmrc` (`stable`) |
+| Flutter | 3.50.1 | `.fvmrc` (`stable`) |
 | Dart | 3.14.0 | Flutter |
 | FVM | 4.3.1 | the developer's machine |
 | Gradle | 9.5.0 | `android/gradle/wrapper/gradle-wrapper.properties` |
@@ -105,21 +108,23 @@ Platform levels (`minSdk`, `compileSdk`, `targetSdk`, iOS deployment target):
   `build_runner` 2.16.1, `freezed` 4.0.3, analyzer 14.1.0). `build_runner` 2.17.1 moved to
   `build` 5, which `injectable_generator` (up to 3.1.3) does not support; 2.17.0 is retracted.
   Revisit when `injectable_generator` is upgraded.
-  If `pub get` cannot resolve, stop and report the conflict to the user; do not
-  change versions or add overrides without approval.
 - **material_ui** replaces `package:flutter/material.dart`, which the verified Flutter version
   reports as deprecated.
   Every `MaterialApp`, in the app and in tests, takes `appLocalizationsDelegates`
   (`presentation/_shared/l10n`): the translations of both libraries, because
   `material_ui` widgets do not read those of the legacy one. `talker_flutter`
   (`TalkerScreen`) still builds legacy widgets, so it keeps the legacy translations and
-  the legacy default theme; `cached_network_image_ce` and `hive_ce_flutter` only import
-  the legacy library. `MaterialUiCompatibilityBridge` is not used: it is deprecated itself.
+  the legacy default theme; `cached_network_image_ce` only imports the legacy library, and
+  `hive_ce_flutter` imports both. `MaterialUiCompatibilityBridge` is not used: it is deprecated itself.
   Drop the legacy translations from `appLocalizationsDelegates` when `talker_flutter` has
   migrated.
 - **freezed 4 breaking change:** the class rules are in
   [architecture.md](architecture.md), Entities and DTOs.
-- **FlutterFire packages** are released together. Upgrade all five at once.
+- **FlutterFire packages** are released together. Upgrade all six at once.
+- **firebase_app_check 0.5** takes provider objects in `activate(providerAndroid:,
+  providerApple:)`; the `androidProvider` and `appleProvider` enums were removed in 0.5.0
+  (package changelog), while Firebase's Flutter guide and most examples online still use
+  them. The default Apple provider is DeviceCheck, so App Attest is passed explicitly.
 - **Kotlin Gradle Plugin warning:** the Android build warns that `firebase_analytics`,
   `firebase_auth`, `firebase_core` and `firebase_crashlytics` apply the Kotlin Gradle Plugin.
   Flutter says future versions will fail such builds, and `.fvmrc` tracks `stable`, so this
@@ -137,18 +142,38 @@ Platform levels (`minSdk`, `compileSdk`, `targetSdk`, iOS deployment target):
   If this blocks upgrades of other dev packages, remove it from `pubspec.yaml` and run the
   generator globally (`fvm dart pub global activate flutter_launcher_icons`). The generated
   icons are committed, so a permanent dependency is not needed.
+- **google_sign_in 7** rewrote the API: `GoogleSignIn.instance` is a singleton,
+  `initialize()` is awaited before any other call, authentication (`authenticate()`) and
+  authorization (scopes, `authorizationClient`) are separate, and
+  `GoogleSignInAccount.authentication.idToken` is synchronous. Most examples online use the
+  6.x API. A configuration error on Android can look like a user cancel:
+  [guide/troubleshooting.md](../guide/troubleshooting.md), By symptom.
+- **Sign in with Apple** runs on iOS only ([product.md](product.md), Non-goals). It is not
+  verified on a device: it needs an Apple Developer Program membership. Its code, including
+  the cancel codes ([implementation/auth.md](implementation/auth.md), Data), follows the
+  `firebase_auth` 7.1.0 source and docs (checked 2026-11-19) and is covered by tests with
+  mocks; the credential state check talks to Apple through the app's own channel, not
+  `firebase_auth`. What is left to check on a device:
+  [implementation/auth.md](implementation/auth.md), Device checks.
 - **flutter_local_notifications** requires Android core library desugaring even
   when scheduled notifications are not used (package README). It is enabled in
   `android/app/build.gradle.kts` (`desugar_jdk_libs` version from the package README).
 
 ## 5. Deferred
 
-- `google_sign_in` (7.x) together with Sign in with Apple. Apple App Store rules
-  require offering Sign in with Apple when Google sign-in is offered on iOS.
 - `connectivity_plus`, only if an offline banner is needed.
 
 ## 6. Intentionally not included
 
 - **`hive_ce_generator` (^1.12.0):** Hive stores JSON strings produced by DTOs
   ([architecture.md](architecture.md), Local storage), so no type adapters are generated.
-  Add it back only with user approval if Hive adapters are ever needed.
+  Add it back if Hive adapters are ever needed.
+- **`sign_in_with_apple`:** `firebase_auth` signs in with Apple by itself
+  (`AppleAuthProvider`) and revokes the token, with no nonce code of our own. The package's
+  Android flow needs an own server that sends Apple's callback back to the app. Trigger: a
+  project needs control over the native Apple dialog, or adds an own backend.
+- **`firebase_ui_auth`:** its widgets call `FirebaseAuth` from the UI, which the layer rules
+  forbid ([architecture.md](architecture.md), Import rules), and bring their own texts and
+  styles instead of the ARB files and the theme.
+- **`flutter_svg`:** the Google "G" is a PNG ([implementation/auth.md](implementation/auth.md),
+  Sign-in buttons), so no SVG renderer is needed.

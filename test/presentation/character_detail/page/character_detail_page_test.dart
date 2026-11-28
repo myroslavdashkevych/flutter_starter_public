@@ -1,10 +1,10 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_starter/domain/_shared/wrapper/result/failure.dart';
 import 'package:flutter_starter/domain/_shared/wrapper/result/result.dart';
-import 'package:flutter_starter/domain/entity/app_user.dart';
 import 'package:flutter_starter/domain/entity/character.dart';
+import 'package:flutter_starter/domain/entity/user.dart';
+import 'package:flutter_starter/domain/use_case/analytics/track_character_opened_use_case.dart';
 import 'package:flutter_starter/domain/use_case/character/get_character_detail_use_case.dart';
-import 'package:flutter_starter/domain/use_case/character/track_character_opened_use_case.dart';
 import 'package:flutter_starter/l10n/gen/app_localizations.dart';
 import 'package:flutter_starter/presentation/_shared/l10n/app_localizations_delegate.dart';
 import 'package:flutter_starter/presentation/character_detail/bloc/character_detail_bloc.dart';
@@ -18,7 +18,7 @@ import 'package:mocktail/mocktail.dart';
 import '../../../helper/accessibility.dart';
 import '../../../helper/auth_fixture.dart';
 import '../../../helper/character_fixture.dart';
-import '../../../helper/fake_analytics_service.dart';
+import '../../../helper/fake_analytics_repository.dart';
 import '../../../helper/fake_favorite_repository.dart';
 import '../../../helper/mock.dart';
 
@@ -31,11 +31,12 @@ void main() {
     Widget Function(Character character)? toggleBuilder,
     WidgetBuilder? notFoundActionBuilder,
     ThemeData? theme,
+    Locale locale = const Locale('en'),
   }) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: theme,
-        locale: const Locale('en'),
+        locale: locale,
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: BlocProvider.value(
@@ -56,7 +57,7 @@ void main() {
     repository = MockCharacterRepository();
     bloc = CharacterDetailBloc(
       GetCharacterDetailUseCase(repository),
-      TrackCharacterOpenedUseCase(FakeAnalyticsService()),
+      TrackCharacterOpenedUseCase(FakeAnalyticsRepository()),
     );
   });
 
@@ -76,7 +77,7 @@ void main() {
     expect(find.text('Details'), findsOneWidget);
   });
 
-  testWidgets('CHR-14: shows all the fields', (tester) async {
+  testWidgets('CHR-14.1: shows all the fields', (tester) async {
     tester.view.physicalSize = const Size(800, 2000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -94,7 +95,7 @@ void main() {
     expect(find.text('2'), findsOneWidget);
   });
 
-  testWidgets('CHR-15: shows the failure and retries', (tester) async {
+  testWidgets('CHR-15.1: shows the failure and retries', (tester) async {
     when(() => repository.getById(1))
         .thenAnswer((_) async => const Err(Failure.notFound()));
     await load(tester);
@@ -116,7 +117,7 @@ void main() {
     Widget action(BuildContext _) => const Text('Remove action');
 
     testWidgets(
-      'FAV-10: a missing character shows the action instead of a retry',
+      'FAV-10.1: a missing character shows the action instead of a retry',
       (tester) async {
         when(() => repository.getById(1))
             .thenAnswer((_) async => const Err(Failure.notFound()));
@@ -129,7 +130,7 @@ void main() {
       },
     );
 
-    testWidgets('FAV-10: other failures keep the retry', (tester) async {
+    testWidgets('FAV-10.3: other failures keep the retry', (tester) async {
       when(() => repository.getById(1))
           .thenAnswer((_) async => const Err(Failure.network()));
       await load(tester);
@@ -144,7 +145,7 @@ void main() {
     final toggle = find.byType(IconButton);
 
     // Like Firebase, every listener gets its own stream with the current user.
-    Future<void> pumpLoaded(WidgetTester tester, AppUser? user) async {
+    Future<void> pumpLoaded(WidgetTester tester, User? user) async {
       final authRepository = MockAuthRepository();
       when(authRepository.authStateChanges)
           .thenAnswer((_) => Stream.value(user));
@@ -161,13 +162,13 @@ void main() {
       await tester.pump();
     }
 
-    testWidgets('FAV-2: is hidden from a guest', (tester) async {
+    testWidgets('FAV-2.1: is hidden from a guest', (tester) async {
       await pumpLoaded(tester, null);
 
       expect(toggle, findsNothing);
     });
 
-    testWidgets('FAV-1: is shown to a signed-in user and flips', (
+    testWidgets('FAV-1.1, FAV-1.2: is shown to a signed-in user and flips', (
       tester,
     ) async {
       await pumpLoaded(tester, testUser);
@@ -195,7 +196,7 @@ void main() {
     });
   });
 
-  testAccessibility((tester, theme) async {
+  testAccessibility((tester, theme, locale) async {
     when(() => repository.getById(1))
         .thenAnswer((_) async => Ok(testCharacter(1)));
     await load(tester);
@@ -206,6 +207,7 @@ void main() {
         FakeFavoriteRepository(),
       ),
       theme: theme,
+      locale: locale,
     );
     await tester.pump();
   });

@@ -18,17 +18,34 @@ becomes an ADR in `doc/decision/`.
 
 ## Steps
 
-With several pull requests, start each step with the one that lands it: `(PR 1)`.
+With several pull requests, start each step with the one that lands it: `(PR 1)`. The steps
+of every pull request end with "Write the pull request description"; the last pull request
+ends with the three steps below. A pull request with requirements in its delta implements
+them in the three steps of [doc/workflow.md](../../workflow.md), Changes: skeleton, tests,
+implementation.
 
 1. <step> → verify: <check>
 2. <step> → verify: <check>
+3. Delete this change folder → verify: `doc/change/` no longer holds it
+4. Commit the deletion on its own (`docs: delete the <slug> change folder`)
+5. Write the pull request description: the proposal and the steps this pull request covers
 
-## Tests mapped to requirements
+## Tests mapped to scenarios
 
-| Requirement | Test (name starts with the ID), or `Manual` and why no test is possible |
+| Scenario | Test (name starts with the ID), or `Manual` and why no test is possible |
 |---|---|
-| <PREFIX>-n | `test/<path>_test.dart`: `'<PREFIX>-n: <behavior>'` |
-| <PREFIX>-m | `Manual`: <why an automated test is not possible> |
+| <PREFIX>-n.1 | `test/<path>_test.dart`: `'<PREFIX>-n.1: <behavior>'` |
+| <PREFIX>-m.1 | `Manual`: <why an automated test is not possible> |
+
+## Test changes
+
+- `<test file>`: `'<test name>'` <removed, or changed after the tests commit>: <why>; "None"
+  if nothing
+
+## Not red
+
+- `<test file>`: `'<test name>'`: <why it cannot fail before its code exists>; "None" if
+  nothing
 
 ## Before review
 
@@ -43,14 +60,13 @@ With several pull requests, start each step with the one that lands it: `(PR 1)`
       ([doc/workflow.md](../../workflow.md), Rule placement)
 - [ ] Every text the change adds or edits meets [doc/workflow.md](../../workflow.md), Writing
 - [ ] Design references updated (`doc/design/`, screen entries)
-- [ ] Every requirement in the delta has a test named by its ID that asserts every THEN of its
-      scenarios, or is on the `Manual` line of its behavior file
+- [ ] Every scenario in the delta has a test named by its ID that asserts its THEN, or it or
+      its requirement is on the `Manual` line of its behavior file
 
 ## Before merge
 
 - [ ] change-reviewer report: no open `blocker` or `should fix` findings
-- [ ] Proposal content copied into the PR description, with the steps this pull request covers
-- [ ] Last pull request of the change: this change folder deleted
+- [ ] Every step of this pull request done
 
 ## Deviations from the approved plan
 

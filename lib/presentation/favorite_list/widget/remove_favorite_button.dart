@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_starter/presentation/_shared/l10n/build_context_l10n.dart';
 import 'package:flutter_starter/presentation/_shared/l10n/failure_message.dart';
-import 'package:flutter_starter/presentation/_shared/l10n/l10n_extension.dart';
+import 'package:flutter_starter/presentation/_shared/widget/snack_bar/scaffold_messenger_state_message.dart';
 import 'package:flutter_starter/presentation/favorite_list/bloc/favorite_list_bloc.dart';
 import 'package:flutter_starter/presentation/favorite_list/bloc/favorite_list_event.dart';
 import 'package:flutter_starter/presentation/favorite_list/bloc/favorite_list_state.dart';
@@ -32,11 +33,8 @@ class RemoveFavoriteButton extends StatelessWidget {
               current.removeFailure != null &&
               previous.removeFailure != current.removeFailure,
           listener: (context, state) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(state.removeFailure!.message(context.l10n)),
-              ),
-            );
+            ScaffoldMessenger.of(context)
+                .showMessage(state.removeFailure!.message(context.l10n));
           },
         ),
       ],

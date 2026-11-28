@@ -18,7 +18,7 @@ void main() {
   });
 
   test(
-    'NTF-2: "Allow" leads to the system request and sets the flag',
+    'NTF-2.1: "Allow" leads to the system request and sets the flag',
     () async {
       await useCase((agreed: true));
 
@@ -28,7 +28,7 @@ void main() {
   );
 
   test(
-    'NTF-2, NTF-3: "Not now" sets the flag without the system request',
+    'NTF-2.2, NTF-3.1: "Not now" sets the flag without the system request',
     () async {
       await useCase((agreed: false));
 

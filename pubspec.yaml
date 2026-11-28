@@ -1,5 +1,5 @@
 name: flutter_starter
-description: "Flutter starter for small and medium mobile apps, built for developers working with AI agents."
+description: "Flutter starter for small and medium mobile apps, prepared for store release: Clean Architecture, spec-driven and test-first development with AI agents in Claude Code."
 publish_to: 'none' # An app, never published to pub.dev
 
 # Version: <major>.<minor>.<patch>+<build>. Change it once, right before a release.
@@ -65,12 +65,16 @@ dependencies:
   talker_bloc_logger: ^5.2.0            # Logs Bloc events and state changes
   talker_dio_logger: ^5.2.0             # Logs HTTP requests without auth headers
 
-  # --- Firebase (FlutterFire is released together; upgrade all five at once) ---
+  # --- Firebase (FlutterFire is released together; upgrade all six at once) ---
   firebase_core: ^5.2.0                 # Firebase initialization
-  firebase_auth: ^7.1.0                 # Email and password sign-in
+  firebase_auth: ^7.1.0                 # Email, Google and Apple sign-in
   firebase_crashlytics: ^6.1.0          # Crash reporting
   firebase_analytics: ^13.1.0           # Usage analytics
   firebase_messaging: ^17.1.0           # Push notifications
+  firebase_app_check: ^0.5.2            # Attests Firebase requests; off until APP_CHECK_ENABLED
+
+  # --- Sign-in providers ---
+  google_sign_in: ^7.2.0                # Google ID token for Firebase Auth (Apple needs no package)
 
   # --- Notifications ---
   flutter_local_notifications: ^23.0.2  # Shows foreground pushes on Android
@@ -89,6 +93,7 @@ dev_dependencies:
     sdk: flutter
   mocktail: ^1.0.5                      # Mocks without code generation
   bloc_test: ^10.0.0                    # Bloc state transition tests
+  fake_async: ^1.3.3                    # Fake time for debounces in unit and Bloc tests
 
   # --- Lints (fvm flutter analyze) ---
   flutter_lints: ^6.0.0                 # Base lints, extended in analysis_options
@@ -113,6 +118,10 @@ dev_dependencies:
 flutter:
   generate: true # Localizations from lib/l10n/arb: fvm flutter gen-l10n
   uses-material-design: true
+
+  # The Google "G" of the sign-in button, from Google's sign-in branding assets.
+  assets:
+    - assets/image/auth/
 
   # Families named in AppFont (lib/presentation/_shared/theme/const/app_font.dart).
   # SIL Open Font License 1.1, see OFL.txt in each folder.

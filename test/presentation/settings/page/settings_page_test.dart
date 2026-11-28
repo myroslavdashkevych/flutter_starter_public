@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_starter/domain/_shared/wrapper/result/result.dart';
-import 'package:flutter_starter/domain/entity/app_settings.dart';
+import 'package:flutter_starter/domain/entity/settings.dart';
 import 'package:flutter_starter/domain/repository/settings_repository.dart';
 import 'package:flutter_starter/domain/use_case/settings/load_settings_use_case.dart';
 import 'package:flutter_starter/domain/use_case/settings/save_settings_use_case.dart';
@@ -16,10 +16,10 @@ import '../../../helper/accessibility.dart';
 
 class _FakeSettingsRepository implements SettingsRepository {
   @override
-  Future<Result<AppSettings>> load() async => const Ok(AppSettings());
+  Future<Result<Settings>> load() async => const Ok(Settings());
 
   @override
-  Future<Result<void>> save(AppSettings settings) async => const Ok(null);
+  Future<Result<void>> save(Settings settings) async => const Ok(null);
 }
 
 void main() {
@@ -33,11 +33,12 @@ void main() {
     VoidCallback? onLogs,
     VoidCallback? onTestCrash,
     ThemeData? theme,
+    Locale locale = const Locale('en'),
   }) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: theme,
-        locale: const Locale('en'),
+        locale: locale,
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: BlocProvider(
@@ -72,9 +73,11 @@ void main() {
   double topOf(WidgetTester tester, String text) =>
       tester.getTopLeft(find.text(text)).dy;
 
-  testAccessibility((tester, theme) => pumpPage(tester, theme: theme));
+  testAccessibility(
+    (tester, theme, locale) => pumpPage(tester, theme: theme, locale: locale),
+  );
 
-  testWidgets('groups the entries into sections', (tester) async {
+  testWidgets('SET-11.1: groups the entries into sections', (tester) async {
     tester.view.physicalSize = const Size(2400, 9000);
     addTearDown(tester.view.reset);
     await pumpPage(tester, onLogs: () {}, onTestCrash: () {});
@@ -95,7 +98,7 @@ void main() {
     expect(order, [...order]..sort());
   });
 
-  testWidgets('SET-11: hides the dev entries without their callbacks', (
+  testWidgets('SET-11.2: hides the dev entries without their callbacks', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(2400, 9000);
@@ -106,7 +109,7 @@ void main() {
     expect(find.text('Test crash'), findsNothing);
   });
 
-  testWidgets('SET-6: the switch shows the setting and changes it', (
+  testWidgets('SET-6.1: the switch shows the setting and changes it', (
     tester,
   ) async {
     await pumpPage(tester);
@@ -123,7 +126,7 @@ void main() {
     expect(tester.widget<SwitchListTile>(tile).value, isFalse);
   });
 
-  testWidgets('SET-9: opens the privacy policy without a message', (
+  testWidgets('SET-9.1: opens the privacy policy without a message', (
     tester,
   ) async {
     final opened = <Uri>[];
@@ -141,7 +144,7 @@ void main() {
     expect(find.text(failureMessage), findsNothing);
   });
 
-  testWidgets('SET-9: copies the link from the message when opening fails', (
+  testWidgets('SET-9.3: copies the link from the message when opening fails', (
     tester,
   ) async {
     String? copied;

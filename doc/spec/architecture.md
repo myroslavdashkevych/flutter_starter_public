@@ -20,22 +20,33 @@ project's own decisions ([ADRs](../decision/)).
    depends on nothing but pure Dart.
 2. **The UI reaches the domain only through use cases.** Use cases combine business areas;
    each area has one repository, shared by any number of use cases.
-3. **`app` is the only top-level folder that knows everything.** It wires DI, routing and
+3. **`app` is the only top-level folder that knows every layer.** It wires DI, routing and
    bootstrap.
 4. **Shared code respects layer rules.** Code shared inside a layer lives in that layer's
    `_shared/` folder, so the layer's rules apply to it.
 5. **Promote on second use.** Code moves to `_shared/` only when a second consumer needs it.
+   A consumer is a feature or an area, `app`, or code in the same `_shared/`; the files of one
+   feature or area are one consumer, and a widget that `app` passes to features through a
+   builder counts once for each of them (the favorite toggle). Before writing an extension,
+   search `lib/` for extensions on the same type (`on Failure`); before writing a helper,
+   search `shared/utils/` and the `_shared/` of its layer; before writing a widget, search
+   `presentation/_shared/widget/` and `presentation/_shared/component/`. A dialog, a
+   SnackBar, a form field, or a loading, empty, message or failure view uses the shared one
+   and adds to it only what the new place needs. One found in another feature or area is the
+   first use, and the new code promotes it instead of repeating it. Generated `…Patterns`
+   extensions of freezed do not count. Checked in review.
 6. **One public type per file.** A file that declares public classes, enums, mixins or
    typedefs declares the one named after the file (PascalCase of the file name); its other
    public types are only its sealed variants or enums its fields use. Extensions are exempt
    from the name rule. Every public type and extension name is unique in `lib/`. The one
    exception is `app/router/routes.dart`: go_router_builder needs the route tree in one file.
+   Checked by `tool/check_naming.dart`.
 7. **Interfaces by default.** A type that others implement (a port or a base class) is an
    `abstract interface class`: a contract with no code. An `abstract class` is used only where
    a library requires it (freezed classes, injectable `@module` classes, retrofit clients) or
-   where the class holds code its subclasses share. `tool/check_imports.dart` checks the
-   folders of ports and base classes in `domain` (`repository/`, `_shared/service/`,
-   `_shared/base/`) and `data/_shared/base/`; the rest is checked in review.
+   where the class holds code its subclasses share. `tool/check_architecture.dart` checks the
+   folders of ports and base classes in `domain` (`repository/`, `_shared/base/`) and
+   `data/_shared/base/`; the rest is checked in review.
 
 ## Terms
 
@@ -44,16 +55,15 @@ Each term has one meaning in these docs and in the code.
 - **Layer**: `domain`, `data` or `presentation`.
 - **Top-level folder**: a folder directly under `lib/`: the three layers, `shared`, `l10n` and
   `app`. Import rules are set per top-level folder.
-- **Business area** (area): a part of the app's data with one repository contract
+- **Business area** (area): a part of the app's data, or an external system the app sends
+  data to (`analytics`, `crash_reporting`), with one repository contract
   (`domain/repository/<area>_repository.dart`) and one `data/<area>/` folder. `spec/implementation/`
-  also has files for cross-cutting parts that are not business areas (`network`,
-  `observability`).
+  also has files for cross-cutting parts that are not business areas (`network`, and
+  `observability`, which also covers the `analytics` and `crash_reporting` areas).
 - **Feature**: a user flow in `presentation/<feature>/`.
 - **Port**: an `abstract interface class` that its consumer declares and another layer or
-  area implements: repository contracts, services, `TokenProvider`.
-- **Repository**: the port that gives access to the data of one business area.
-- **Service**: a port in `domain/_shared/service/` for a cross-cutting side effect that belongs
-  to no area and returns no data. Its implementation is in `data/_shared/service/`.
+  area implements: repository contracts and `TokenProvider`.
+- **Repository**: the port that gives access to one business area.
 - **Base class**: an `abstract interface class` in `<layer>/_shared/base/` (`domain` or `data`)
   that other classes of its layer implement (`UseCase`, `StreamUseCase`, `ExpiringCache`). It
   is not a port: no other layer implements it.
@@ -81,14 +91,18 @@ lib/
     link/                       # opens a web page with url_launcher, with fallbacks
     observability/              # error handlers, Talker and Bloc observers, crash report user id, usage data sync
     notification/               # FCM background handler, wiring of subscriptions and taps
+    auth/                       # triggers of the Apple credential check
+    app_check/                  # App Check activation from the flavor config
   shared/                       # cross-layer only
     logging/                    # Talker factory and helpers
     utils/                      # pure Dart extensions and helpers; Clock
   domain/                       # layout: Inside domain
   data/
-    _shared/                    # base/, data_source/ (network/, hive/, prefs/), service/
-    auth/                       # one folder per business area; layout: Inside a data area
+    _shared/                    # base/, data_source/ (network/, hive/, prefs/)
+    analytics/                  # one folder per business area; layout: Inside a data area
+    auth/
     character/
+    crash_reporting/
     favorite/
     settings/
     notification/
@@ -106,7 +120,7 @@ lib/
     gen/                        # generated AppLocalizations
 
 test/                           # mirrors lib/ (code-style.md, Files and types); not every file has a test
-tool/                           # import and spec checkers (CI), new project init script, review diff tool
+tool/                           # code, spec and setup checkers with their shared src/, red-first check and their Dart lexer (CI), new project init script, review diff tool
 config/                         # non-secret runtime config per flavor
 ```
 
@@ -121,32 +135,25 @@ of its repository contract and of its use case group. No other folder exists.
 _shared/                 # what describes the data of no business area, by role
   base/<subject>/        # base classes: use_case/ (UseCase, StreamUseCase)
   wrapper/<subject>/     # generic wrappers: result/ (Result, Failure), pagination/ (Paginated)
-  service/<subject>/     # ports for side effects: analytics/, crash_reporting/
 entity/                  # freezed classes, no JSON: the entities of the business areas
 repository/              # <area>_repository.dart: repository contracts
 use_case/                # one group folder per business area, one use case per file
-  <area>/                # auth/, character/, favorite/, notification/, settings/
-  observability/         # use cases that reach only services and serve no business area
+  <area>/                # analytics/, auth/, character/, crash_reporting/, favorite/, notification/, settings/
 ```
 
-- **`_shared`** has three roles, each with one folder per subject: `base` (classes that other
-  domain classes implement), `wrapper` (generic types that wrap values of any area) and
-  `service`. A service folder holds the port and the types it takes; its implementation is in
-  the folder of the same name in `data/_shared/service/`. Nothing in `_shared` belongs to an
-  area: an area's entity goes to `entity/`, a use case to its group. `AuthFailureReason` stays
-  in `failure.dart` as part of `Failure`.
+- **`_shared`** has two roles, each with one folder per subject: `base` (classes that other
+  domain classes implement) and `wrapper` (generic types that wrap values of any area). Nothing
+  in `_shared` belongs to an area: an area's entity goes to `entity/`, a use case to its group.
+  `AuthFailureReason` stays in `failure.dart` as part of `Failure`.
 - **A use case group** is the area of the use case's result: the area whose data it returns or
   changes. A use case that combines areas goes to the area of its result
-  (`auth/delete_account_use_case.dart` also clears the favorites). A use case that reaches only
-  services goes to the area of the requirement it implements
-  (`character/track_search_use_case.dart`, CHR-17), or to `observability/` when that is no
-  area (OBS). Any Bloc may call a use case of any group.
-- **A repository** reads, stores and returns the entities of one area. Each has its own area in
-  `data`.
-- **A service** is a port for a cross-cutting side effect that returns no data: sending an
-  analytics event, recording a crash. Analytics events are an `AnalyticsEvent` sealed class
-  that names what happened in business terms; the event names and parameters sent to Firebase
-  are set only by `FirebaseAnalyticsService`.
+  (`auth/delete_account_use_case.dart` also clears the favorites). Any Bloc may call a use case
+  of any group.
+- **A repository** reads, stores and returns the entities of its area, or sends data to the
+  area's external system (an analytics event, an error). Each has its own area in `data`.
+  Analytics events are an `AnalyticsEvent` sealed class that names what happened in business
+  terms; the event names and parameters sent to Firebase are set only by
+  `mapper/analytics_event_mapper.dart` in `data/analytics`.
 - **An entity** belongs to the area whose data it describes, or, when only a use case builds
   it, to that use case's area; the name says which (`user_favorites.dart`).
 
@@ -159,13 +166,15 @@ One area, one repository. Only these files and folders exist (names:
 <area>_repository_impl.dart   # implements domain/repository/<area>_repository.dart
 data_source/                  # data sources, their exceptions and DI modules, one of each per type
 model/                        # DTOs only: freezed + json
-mapper/                       # DTO or SDK type -> entity
+mapper/                       # DTO or SDK type -> entity; entity -> SDK call arguments
 ```
 
 - **Data source types**, a closed list: `api` (retrofit client), `hive`, `prefs`
   (`SharedPreferencesAsync`), `fcm` (`FirebaseMessaging`), `notif`
-  (`flutter_local_notifications`), `firebase` (`FirebaseAuth`). A new type is added here and
-  to `_dataSourceTypes` in `tool/check_imports.dart`.
+  (`flutter_local_notifications`), `firebase` (a Firebase SDK without a type of its own:
+  `FirebaseAuth`, `FirebaseAnalytics`, `FirebaseCrashlytics`), `google` (`GoogleSignIn`),
+  `apple` (Apple's AuthenticationServices, through the app's own platform channel on iOS). A
+  new type is added here and to `_dataSourceTypes` in `tool/check_architecture.dart`.
 - A repository reaches an SDK, a client or storage only through its data sources. A data
   source translates the SDK exceptions the repository must tell apart into its own exception,
   so the repository imports no SDK.
@@ -174,18 +183,16 @@ mapper/                       # DTO or SDK type -> entity
   by the data source of the area that owns the SDK: `AuthFirebaseDataSource` implements
   `TokenProvider`, bound in `auth_firebase_module.dart`.
 
-`data/_shared` has only three folders, by role like `domain/_shared`:
+`data/_shared` has only two folders, by role like `domain/_shared`:
 
 - `base/<subject>/`: base classes of the data layer, in a folder named after the classes that
   implement them (`base/data_source/expiring_cache.dart`).
 - `data_source/`: what the data sources of all areas share, one folder per technology
   (`network/`, `hive/`, `prefs/`). It has no data source of its own, so the naming rules of an
   area's `data_source/` do not apply to it.
-- `service/`: one folder per service, named like its folder in `domain/_shared/service/`,
-  holding the implementation and the DI module of its SDK.
 
-The checker enforces the three folder names, that `base/` declares no plain `abstract class`,
-and the `service/` layout; the layout of `data_source/` is checked in review.
+The checker enforces the two folder names and that `base/` declares no plain
+`abstract class`; the layout of `data_source/` is checked in review.
 
 ### Inside a feature (`presentation/<feature>/`)
 
@@ -201,22 +208,22 @@ error enums, which the states carry and the widgets read (`auth/bloc/auth_field_
 ### Inside `presentation/_shared`
 
 ```
-theme/                  # AppTheme light/dark (Material 3), AppColorExtension (extra color roles)
-  const/                # design constants: app_color.dart (AppColor), app_font.dart (AppFont), app_spacing.dart (AppSpacing)
+theme/                  # AppTheme light/dark (Material 3), AppColorExtension (extra color roles), page scroll padding (context.pagePadding)
+  const/                # design constants: app_color.dart (AppColor), app_font.dart (AppFont), app_spacing.dart (AppSpacing), app_size.dart (AppSize)
 l10n/                   # context.l10n extension, failure -> message mapping, appLocalizationsDelegates
 component/<subject>/    # components, by what they do: favorite_toggle/
-widget/<type>/          # plain widgets, by widget type: dialog/, image/, state/, tile/
+widget/<type>/          # plain widgets, by widget type: button/, dialog/, field/, image/, snack_bar/, state/, tile/
 ```
 
 A folder is created with its first file.
 
-- **A component** is used by several features and has a Bloc or a page of its own. It has the
-  layout of a feature (`bloc/`, `page/`, `widget/`) but no route: `app` builds the route of a
-  shared page. Its Bloc is a factory (Dependency injection), so every place that shows the
-  component gets its own instance. State that several features must see together never goes
-  through a component: each Bloc follows the same domain repository stream, as the favorite
-  toggle does. Shared UI state that belongs to no domain area is not decided yet: ask before
-  choosing.
+- **A component** has two or more consumers (Principles) and a Bloc or a page of its own. It
+  has the layout of a feature (`bloc/`, `page/`, `widget/`) but no route: `app` builds the
+  route of a shared page. Its Bloc is a factory (Dependency injection), so every place that
+  shows the component gets its own instance. State that several features must see together
+  never goes through a component: each Bloc follows the same domain repository stream, as
+  the favorite toggle does. Shared UI state that belongs to no domain area is not decided
+  yet: ask before choosing.
 - **A plain widget** has no Bloc. When a widget gets one, it moves to `component/`.
 - A widget of an area that has no feature of its own and is shown only by `app` lives here too
   (the notification permission dialog in `widget/dialog/`), so removing the area does not
@@ -224,9 +231,11 @@ A folder is created with its first file.
 
 ## Import rules
 
-Enforced by `tool/check_imports.dart` in CI. Its checks of code, here and in every other
-section that names it, read the source as text and skip only lines that start with `//`, so
-a trailing or block comment can mislead them.
+Enforced by `tool/check_architecture.dart` in CI. The code checkers
+(`tool/check_architecture.dart`, `tool/check_naming.dart`, `tool/check_test_lint.dart`) read
+Dart code apart from its strings and comments (`tool/dart_source.dart`): a string or a comment
+neither hides a violation nor fakes one. A check that reads a string literal (the URI of an
+import, a route path) takes it only where it starts in code.
 
 ### Between top-level folders
 
@@ -237,7 +246,7 @@ a trailing or block comment can mislead them.
 | `data/**` | `shared/`, from `domain` only its own contract, entities and wrappers (Inside data), `data/_shared`, its own packages | `presentation`, `app`, `l10n`, presentation packages, Flutter UI |
 | `presentation/**` | `shared/`, from `domain` only use cases (Bloc files), entities and wrappers (Inside presentation), `presentation/_shared`, `l10n`, its own packages | `data`, `app`, data packages |
 | `l10n/` | `flutter`, `flutter_localizations`, `intl` | everything else |
-| `app/` | everything | — |
+| `app/` | `shared/`, `presentation/**`, `l10n/`, any package; `domain/**` and `data/**` within the limits in the next column | `domain/repository/`, `domain/_shared/base/` (Inside domain, below); `data/**` outside `app/di/` and `app/bootstrap.dart` (`_appDataWiring` in `tool/check_architecture.dart`) |
 
 `main.dart` counts as `app`. Files outside these folders are rejected.
 
@@ -249,7 +258,7 @@ a trailing or block comment can mislead them.
   `cupertino_ui`), so they never see a `BuildContext`.
 - Widgets import Material from `package:material_ui/material_ui.dart`, never from the
   deprecated `package:flutter/material.dart` ([tech-stack.md](tech-stack.md), Compatibility
-  notes). `flutter analyze` reports the old import; the import checker does not.
+  notes). `flutter analyze` reports the old import; `tool/check_architecture.dart` does not.
 - `getIt`, `GetIt` and `GetItHelper` appear only in `app/`. The checker searches for the names,
   because `injectable.dart` re-exports `GetItHelper`.
 
@@ -259,15 +268,13 @@ a trailing or block comment can mislead them.
   of `domain/use_case`, `*_bloc.dart` in `presentation`.
 - No `use_case` folder under `presentation/`.
 - `domain` has only the folders of Inside `domain`; a data area only the files and folders of
-  Inside a data area. A use case group is an area with a contract in `domain/repository/`, or
-  `observability` (`_serviceUseCaseGroups` in `tool/check_imports.dart`).
+  Inside a data area. A use case group is an area with a contract in `domain/repository/`.
 
 ### Inside domain
 
 | Folder | May import from `domain` |
 |---|---|
 | `_shared/base/` | `_shared/base/`, `_shared/wrapper/` |
-| `_shared/service/` | `_shared/service/` |
 | `_shared/wrapper/` | `_shared/wrapper/` |
 | `entity/` | `entity/` |
 | `repository/` | `entity/`, `_shared/wrapper/`; never another contract |
@@ -277,10 +284,8 @@ Who imports a part of `domain` from outside it:
 
 - `_shared/wrapper/` and `entity/`: every layer.
 - `_shared/base/`: only use cases.
-- `_shared/service/`: only use cases, `data/_shared/service` and `app`. `app` imports only
-  `crash_reporting_service.dart` (`_appServicePorts` in `tool/check_imports.dart`), to report
-  errors; analytics from `app` goes through a use case (`TrackScreenViewUseCase`). Generated DI
-  code (`injection.config.dart`) is exempt.
+- `repository/`: only use cases and the data area of each contract (Inside data). Generated
+  DI code (`injection.config.dart`) is exempt.
 - `use_case/`: only Bloc files and `app`.
 
 Areas are combined only in use cases: a use case may use the contracts of any area, a contract
@@ -291,7 +296,7 @@ repository call, and a use case supplies the current user (`WatchFavoritesUseCas
 ### Inside data
 
 - `data/<area>` imports from `domain` only `repository/<area>_repository.dart`, `entity/` and
-  `_shared/wrapper/`. `data/_shared/service` may also import `domain/_shared/service/`.
+  `_shared/wrapper/`.
 - A repository implementation imports no external package other than `injectable`, `talker`,
   `stream_transform`, `meta` and `collection`.
 - Areas do not import each other: `data/character` never imports `data/auth`.
@@ -318,7 +323,7 @@ repository call, and a use case supplies the current user (`WatchFavoritesUseCas
 ### External packages
 
 - **Allow list** for `shared`, `domain` and `l10n` (`_allowedPackages` in
-  `tool/check_imports.dart`). `shared`: `injectable`, `talker`, `meta`, `collection`.
+  `tool/check_architecture.dart`). `shared`: `injectable`, `talker`, `meta`, `collection`.
   `domain`: `freezed_annotation`, `meta`, `collection`, `stream_transform`, and from
   `injectable` only `package:injectable/injectable.dart`.
 - **Package ownership** for `data` and `presentation`: each package belongs to one of them,
@@ -328,7 +333,7 @@ repository call, and a use case supplies the current user (`WatchFavoritesUseCas
     `freezed_annotation`, `injectable`, `stream_transform`, `meta`, `collection`.
   - `_knownOwners` fixes the owner in advance, so a first import in the wrong layer fails too.
     Data: `dio`, `http`, `retrofit`, `hive_ce`, `hive_ce_flutter`, `shared_preferences`,
-    `sqflite`, `drift`, `firebase_*`. Presentation: `flutter_bloc`, `bloc`,
+    `sqflite`, `drift`, `firebase_*`, `google_sign_in*`. Presentation: `flutter_bloc`, `bloc`,
     `bloc_concurrency`, `material_ui`, `cupertino_ui`.
 
 Deciding the layer of a new package:
@@ -343,17 +348,16 @@ Deciding the layer of a new package:
 ## Data flow
 
 ```
-Page -> Bloc -> UseCase -> Repository (domain, abstract)    UseCase -> Service (domain, abstract)
-                                ^                                         ^
-               RepositoryImpl (data) -> <area>_api_data_source (retrofit)  Firebase<X>Service (data/_shared/service)
+Page -> Bloc -> UseCase -> Repository (domain, abstract)
+                                ^
+               RepositoryImpl (data) -> <area>_api_data_source (retrofit)
                                      -> <area>_hive_data_source, <area>_prefs_data_source, …
 ```
 
 - A Bloc calls only use cases, also when a use case only passes the call to a repository
   (`SignOutUseCase`).
-- `app` calls use cases for business actions and reaches repositories and services directly
-  only for DI, bootstrap, cache eviction and error reporting
-  (`CrashReportingService.recordError` in the error handlers and the Talker observer).
+- `app` calls use cases for business actions, error reporting included (Logging and errors);
+  where it may reach `data`: Import rules, Between top-level folders.
 - A use case holds the logic: combining repositories, business rules and validation, analytics
   events. The format of form input (empty, email format, length, matching fields) is validated
   in the Bloc.
@@ -388,6 +392,11 @@ with two variants: `Ok(value)` and `Err(failure)`.
   its other sources. A data source translates the SDK exceptions the repository must tell
   apart into its own exception type (`AuthFirebaseException` with its `Failure`).
 - Each error is logged once, where it is converted, and never swallowed silently.
+- The analytics and crash reporting repositories return `Result<void>`: a failure is logged
+  once in the repository and becomes `UnexpectedFailure`. A use case whose only action is that
+  call (`TrackSearchUseCase`, `RecordErrorUseCase`) returns the repository's result; a use
+  case that sends an event after another action (`SignInUseCase`) ignores it, so analytics
+  never fails that action.
 - A failure becomes a user message only in `presentation/_shared/l10n`.
 
 ## Entities and DTOs
@@ -396,7 +405,7 @@ with two variants: `Ok(value)` and `Err(failure)`.
 |---|---|---|---|
 | Entity | `domain/entity` | freezed | No |
 | DTO | `data/<area>/model` | freezed + json_serializable | Yes |
-| Mapper | `data/<area>/mapper` | extension `toEntity()` / `fromEntity()` | — |
+| Mapper | `data/<area>/mapper` | extension `toEntity()` / `fromEntity()`, or `to<Sdk>()` (`toFirebase()`) | — |
 
 freezed 4: classes are `sealed` or `abstract`; constructor parameters have no `final`.
 
@@ -421,11 +430,10 @@ details of a specific API stay in `data`.
   - `shared/logging/logging_module.dart`: Talker;
   - `data/_shared/data_source/hive/hive_module.dart`: Hive;
     `data/_shared/data_source/prefs/prefs_module.dart`: `SharedPreferencesAsync`;
-  - `data/_shared/service/analytics/firebase_analytics_module.dart`: Analytics;
-    `data/_shared/service/crash_reporting/firebase_crashlytics_module.dart`: Crashlytics;
   - `data/<area>/data_source/<area>_<type>_module.dart`: an SDK that one area uses
-    (`FirebaseAuth` in `data/auth`; `FirebaseMessaging` and the local notifications plugin in
-    `data/notification`, one module each);
+    (`FirebaseAuth` and `GoogleSignIn` in `data/auth`; `FirebaseMessaging` and the local
+    notifications plugin in `data/notification`, one module each; `FirebaseAnalytics` in
+    `data/analytics`; `FirebaseCrashlytics` in `data/crash_reporting`);
   - `app/di/config_module/`: everything that needs the flavor config (Dio clients, the
     character cache TTL, the usage data default).
 - `getIt.init` receives the flavor name as the environment. No registration uses
@@ -435,7 +443,10 @@ details of a specific API stay in `data`.
 
 "Bloc" is the class, "flutter_bloc" the library.
 
-- Every state holder in `presentation` is a `Bloc`; `Cubit` is not used.
+- Every state holder in `presentation` is a `Bloc`; `Cubit` is not used. The one exception
+  is view state of one widget that no other widget and no Bloc reads (a text controller,
+  whether a password is shown): it lives in that widget's `State`. State that a Bloc event,
+  a loading or error display, or another widget depends on stays in the Bloc.
 - Events are a sealed class per Bloc with `final` subclasses and `const` constructors, without
   freezed. Events carry data only, never callbacks. Tests match an event with
   `isA<E>().having(...)`.
@@ -462,9 +473,9 @@ details of a specific API stay in `data`.
   (`FavoriteToggleStarted(characterId)` in the route builder).
 - A handler cancelled by its transformer or by `close()` emits nothing more, so handlers need
   no `isClosed` checks.
-- Checked by `tool/check_imports.dart` in all of `lib/`: no `Cubit` class and no
+- Checked by `tool/check_architecture.dart` in all of `lib/`: no `Cubit` class and no
   `*_cubit.dart` file, a `transformer:` on every `on<E>`, no `listen` or `StreamSubscription`
-  in `*_bloc.dart` (a text check, Import rules). The rest is checked in review.
+  in `*_bloc.dart` (how it reads code: Import rules). The rest is checked in review.
 
 ## Routing
 
@@ -547,7 +558,7 @@ lost, can it be fetched again?** Yes: a cache. No: user data. When unsure: user 
 | DTO change | Bump `schemaVersion`; old records are ignored, then evicted | Stay backward compatible (`@JsonKey(defaultValue: ...)`) or ship a migration; an unreadable record is skipped, logged and kept |
 
 - Every cache is listed in `_evictExpiredCaches` in `app/bootstrap.dart`, which runs
-  `evictExpired()` after the first frame. `tool/check_imports.dart` rejects a class in `data`
+  `evictExpired()` after the first frame. `tool/check_architecture.dart` rejects a class in `data`
   that implements `ExpiringCache` and is missing from that list. Freshness is a separate,
   much shorter TTL in the repository; `maxAge` only limits how long stale data can still be
   shown offline.
@@ -561,16 +572,17 @@ lost, can it be fetched again?** Yes: a cache. No: user data. When unsure: user 
 - Times are stored and sent in UTC: `build.yaml` sets json_serializable's `date_time_utc`, so
   every `DateTime` in a DTO, also inside a collection, is written with a `Z` suffix. Local
   time is only for display, in `presentation`.
-- Checked by `tool/check_imports.dart`: no `DateTime.now` or `DateTime.timestamp` outside
-  `Clock` (a text check, Import rules).
+- Checked by `tool/check_architecture.dart`: no `DateTime.now` or `DateTime.timestamp` outside
+  `Clock` (how it reads code: Import rules).
 
 ## Logging and errors
 
 - One `Talker` instance from `shared/logging`, registered in DI.
-- Crash reporting and analytics sit behind the `CrashReportingService` and `AnalyticsService`
-  ports; `FirebaseCrashlytics` and `FirebaseAnalytics` are used only by their implementations
-  in `data/_shared/service`, so tests never reach them.
-- Fatal errors reach crash reporting through the port; each error is reported once.
+- Crash reporting and analytics sit behind `CrashReportingRepository` and
+  `AnalyticsRepository`; `FirebaseCrashlytics` and `FirebaseAnalytics` are used only by the
+  data sources of `data/crash_reporting` and `data/analytics`, so tests never reach them.
+- Errors reach crash reporting through `RecordErrorUseCase`, which the error handlers and the
+  Talker observer in `app` call; each error is reported once.
 - What logs, crash reports and analytics may hold, and when usage data is collected:
   [security.md](security.md), Logs and reports; Personal data; Usage data consent.
 - Error handlers, observers and how collection is switched:
@@ -586,11 +598,14 @@ lost, can it be fetched again?** Yes: a cache. No: user data. When unsure: user 
 
 | Layer | What to test | Tools |
 |---|---|---|
-| domain | every use case, entity logic | `test`, mocktail, fakes of repositories and services |
-| data | repositories (mapping, caching, failures), mappers, interceptors, data sources, reading stored records of the current format | mocktail, Dio mock adapter |
+| domain | every use case that sends an analytics event, every other use case that does more than pass its parameters to one repository method and return its result (one that only does that is covered by the Bloc and app tests that build it), entity logic | `test`, mocktail, fakes of repositories |
+| data | repositories (mapping, caching, failures), mappers, interceptors, the code data sources add to their SDK (exception translation, mapping, platform checks; a member that only returns an SDK call or stream needs no test), reading stored records of the current format | mocktail, Dio mock adapter |
 | presentation | Blocs: each state transition and the concurrency policy of each handler (a repeated event while one runs, or two events in quick succession); widget tests for critical flows (sign-in validation, list states) | bloc_test, `flutter_test` widget tests |
 
-- A Bloc test builds the real use cases over mocked or fake repositories and services, so it
+- Timers, debounces and delays run on fake time: `fakeAsync` in unit and Bloc tests,
+  `tester.pump(duration)` in widget tests. A test never waits in real time.
+
+- A Bloc test builds the real use cases over mocked or fake repositories, so it
   also checks what the use case sends. A requirement about an analytics event has a use case
   test that the event is sent and a Bloc test that it is sent only when the requirement says
   so.
@@ -599,20 +614,38 @@ lost, can it be fetched again?** Yes: a cache. No: user data. When unsure: user 
 - Firebase is never called in tests; it sits behind repositories and ports.
 - Each screen's page test calls `testAccessibility` (`test/helper/accessibility.dart`), which
   checks ACC-1 to ACC-4 ([behavior/accessibility.md](behavior/accessibility.md)) in the
-  screen's main state. `tool/check_imports.dart` checks that every `*_page.dart` in
-  `lib/presentation/` has its page test at the mirrored path and that it calls
-  `testAccessibility` (a text check, Import rules).
-- Test names carry requirement IDs ([doc/workflow.md](../workflow.md), Requirements); test file
-  paths: [code-style.md](code-style.md), Files and types.
+  screen's main state, ACC-4 once per supported locale. `tool/check_test_lint.dart` checks that
+  every `*_page.dart` in `lib/presentation/` has its page test at the mirrored path and that
+  it calls `testAccessibility` (how it reads code: Import rules).
+- Test names carry scenario IDs ([doc/workflow.md](../workflow.md), Requirements); test file
+  paths: [code-style.md](code-style.md), Files and types. A new test named by a scenario ID
+  fails before its code exists ([doc/workflow.md](../workflow.md), Changes, red first).
+- Every `test` and `testWidgets` asserts: it calls `expect`, `expectLater`, a verify
+  function of mocktail or a helper whose name starts with `expect` or `_expect`; every
+  `blocTest` passes `expect:`, `verify:` or `errors:`. No `skip:` on a `test`, `testWidgets`
+  or `group` (the `skip:` of `blocTest` skips states) and no `// ignore` comment: a test
+  that cannot pass is fixed, or removed with a record ([doc/workflow.md](../workflow.md),
+  Changes).
+  `tool/check_test_lint.dart` checks it in `test/`.
 
 ### Repository tools
 
-Tests of `tool/`, with `flutter_test`: every import checker rule; every spec linter rule
-(format through coverage and manual), its toolchain warning with SDK version files on a temp
-folder, and its `--base` runs on a temp git repository; init
-script renames on fixtures and argument validation; review diff tool arguments, the never-read
-matcher (the policy's patterns, every glob form and near misses) and output on a temp git
-repository with a secret fixture.
+Tests of `tool/`, with `flutter_test`, cover:
+
+- the architecture, naming and test lint checkers: every rule, with code in strings and
+  comments, and their shared `tool/src/project.dart`;
+- the spec linter: every rule (format through coverage and manual), and its `--base` runs on
+  a temp git repository, test counts and the tests commit included, also across a deleted
+  change folder;
+- the setup checker: both warnings, the toolchain one with SDK version files on a temp
+  folder;
+- the Dart lexer: raw strings, triple quotes, interpolations with nested quotes, line and
+  block comments;
+- the red-first tool: the list on a temp git repository, a moved test file included, and the
+  check on reporter output;
+- the init script: renames on fixtures and argument validation;
+- the review diff tool: arguments, the never-read matcher (the policy's patterns, every glob
+  form and near misses) and output on a temp git repository with a secret fixture.
 
 ## Adding a feature
 

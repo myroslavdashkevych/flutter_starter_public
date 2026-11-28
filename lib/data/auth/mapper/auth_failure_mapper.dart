@@ -13,9 +13,19 @@ AuthFailureReason _reasonFromCode(String code) => switch (code) {
   'user-not-found' => AuthFailureReason.invalidCredentials,
   'email-already-in-use' => AuthFailureReason.emailAlreadyInUse,
   'weak-password' => AuthFailureReason.weakPassword,
+  'password-does-not-meet-requirements' =>
+    AuthFailureReason.passwordDoesNotMeetRequirements,
   'invalid-email' => AuthFailureReason.invalidEmail,
   'user-disabled' => AuthFailureReason.userDisabled,
   'too-many-requests' => AuthFailureReason.tooManyRequests,
   'requires-recent-login' => AuthFailureReason.requiresRecentLogin,
+  'account-exists-with-different-credential' =>
+    AuthFailureReason.accountExistsWithDifferentCredential,
+  'user-mismatch' => AuthFailureReason.userMismatch,
+  'credential-already-in-use' => AuthFailureReason.credentialAlreadyInUse,
+  // The Apple dialog closed, on iOS, the only platform that offers Apple
+  // (AUTH-9). Not checked on a device yet (doc/spec/tech-stack.md,
+  // Compatibility notes).
+  'canceled' => AuthFailureReason.cancelled,
   _ => AuthFailureReason.unknown,
 };

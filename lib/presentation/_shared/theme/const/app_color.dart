@@ -12,4 +12,11 @@ abstract final class AppColor {
 
   /// Seed of the warning role (`AppColorExtension.warning`).
   static const Color warningSeed = Color(0xFFF9A825);
+
+  /// The "Continue with Google" button, Google's "Light" theme in both app
+  /// themes. Fixed brand values, not seeds: Google's sign-in branding
+  /// guidelines set them (doc/spec/implementation/auth.md, Sign-in buttons).
+  static const Color googleButton = Color(0xFFFFFFFF);
+  static const Color onGoogleButton = Color(0xFF1F1F1F);
+  static const Color googleButtonOutline = Color(0xFF747775);
 }

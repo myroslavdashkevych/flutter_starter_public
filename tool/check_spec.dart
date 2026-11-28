@@ -1,63 +1,89 @@
 // Checks the spec conventions from doc/workflow.md (Requirements, Screens,
 // Links). Every violation starts with the name of its rule:
-// - format: a requirement is `- **<PREFIX>-<n>** <sentence>`, n is 1 or more
-//   without leading zeros;
+// - format: a requirement is `- **<PREFIX>-<n>** <sentence>`; every item
+//   nested in it is a scenario `  - **<PREFIX>-<n>.<m>** <text>` with the ID
+//   of that requirement; n and m are 1 or more without leading zeros;
 // - prefix: one prefix per behavior file, no prefix in two files, SCR is
 //   reserved for screens;
-// - scenario: every requirement has a nested `WHEN … THEN …` item;
+// - scenario: every requirement has a nested scenario; its text starts with
+//   WHEN or GIVEN and has a THEN, after the WHEN when it has one;
 // - screen: a screen is `### SCR-<n> <title>` with a `Design:` line;
-// - duplicate: no ID is defined twice;
+// - duplicate: no ID, scenario IDs included, is defined twice;
 // - retired: each behavior file ends with one `Retired:` line (`none`, or IDs
 //   of its prefix, SCR, or a prefix that no behavior file uses any more), and a
-//   retired ID is not defined;
+//   retired ID is not defined; a retired requirement retires its scenarios, and
+//   a retired scenario ID of a current prefix needs its requirement defined;
 // - gap: per prefix and for SCR, defined plus retired IDs are exactly 1..max,
-//   so a removed requirement cannot free its number;
-// - removed (only with --base): every ID defined in the base revision is
-//   still defined or retired, and every ID retired there is still retired,
-//   so removing the highest ID cannot free its number either; a prefix that
-//   no behavior file uses any more is skipped;
-// - reference: every ID mention names a defined ID; a retired ID appears only
-//   on a Retired line;
-// - test name: a test name that starts with an ID has the form
-//   `<ID>: <behavior>` or `<ID>, <ID>: <behavior>`;
-// - coverage: every requirement (not SCR) starts a test or group name in
-//   test/ (alone or in an ID list), or is on the Manual line of its file;
+//   and so are the scenario numbers of each requirement, so a removed
+//   requirement or scenario cannot free its number;
+// - removed (only with --base): every ID defined in the base revision,
+//   scenario IDs included, is still defined or retired, and every ID retired
+//   there is still retired, so removing the highest ID cannot free its number
+//   either; a prefix that no behavior file uses any more is skipped;
+// - test count (only with --base): no scenario defined now is named by fewer
+//   tests in test/ than in the base revision (counted as for coverage: string
+//   literals that start with an ID list), unless a record (below) names its
+//   ID, so a test is never removed silently;
+// - tests commit (only with --base): no file of a commit with the trailer
+//   `Change-step: tests` since the base has changed since in a commit of the
+//   branch (not one that the base has, such as another pull request merged
+//   into it) or in the working tree, unless a record names its path, so a
+//   test is never fitted to the code;
+// - reference: every ID mention names a defined requirement, scenario or
+//   screen; a retired ID appears only on a Retired line;
+// - test name: a test or group name that starts with an ID has the form
+//   `<scenario ID>: <behavior>` or `<scenario ID>, <scenario ID>: <behavior>`;
+//   a requirement ID without a scenario number is rejected;
+// - coverage: every scenario starts a test or group name in test/ (alone or
+//   in an ID list), or it or its requirement is on the Manual line of its file;
 // - manual: at most one `Manual: <IDs>` line per behavior file, right before
-//   the Retired line, with defined IDs of its prefix, each listed once and
-//   without a test named by it;
+//   the Retired line, with defined requirement or scenario IDs of its prefix,
+//   each listed once, a scenario not next to its requirement, and without a
+//   test named by it (for a requirement: by any of its scenarios);
 // - decision: every `.md` in doc/decision/ is `_template.md` or
 //   `ADR-<nnn>-<slug>.md` directly in it; its first line is
 //   `# <ID>: <text>` with the ID of its file name; no ID is in two files;
-// - link: relative Markdown links point to an existing file and heading;
-// - toolchain (a warning: it never changes the exit code): the Flutter and
-//   Dart rows of the Verified toolchain table in doc/spec/tech-stack.md name
-//   the versions of the Flutter SDK this check runs on. `.fvmrc` tracks
-//   `stable`, so a new release must show up without failing every run.
+// - link: relative Markdown links point to an existing file and heading.
+// The warnings about the project setup are in tool/check_setup.dart.
 //
 // Prefixes are read from doc/spec/behavior, so nothing here names an area.
 // Limitation: once no behavior file uses a prefix, mentions of it are not
 // recognized (doc/guide/new-project.md, Replace the spec).
 // Add new rules here with a unit test.
 //
+// A record is the "Test changes" section of a change plan in doc/change/ (also
+// of one deleted since the base, as it was before its deletion), or a
+// `Test-change:` trailer of a commit since the base (doc/workflow.md,
+// Changes).
+//
 // Usage: fvm dart run tool/check_spec.dart [--base <rev>]
-// With --base, the behavior files of <rev> are read through git (only
-// doc/spec/behavior/*.md). Exit codes: 0 clean, 1 violations, 2 usage or
-// git error. Warnings are printed as `warning: ...`, or as GitHub annotations
-// when GITHUB_ACTIONS is `true`.
+// With --base, git gives the behavior files of <rev>, the lines of its test
+// files that may hold a test name, the commits since <rev> and the change
+// plans they deleted. Exit codes: 0 clean, 1 violations, 2 usage or git
+// error.
 import 'dart:convert';
 import 'dart:io';
 
 import 'review_diff.dart' show isNeverRead;
+import 'src/project.dart' show Violation;
 
 const _behaviorDir = 'doc/spec/behavior/';
 const _screenPrefix = 'SCR';
 const _decisionDir = 'doc/decision/';
 const _decisionTemplate = 'doc/decision/_template.md';
-const _techStackPath = 'doc/spec/tech-stack.md';
-const _toolchainHeading = 'Verified toolchain';
+const _changeDir = 'doc/change/';
+const _changePlanName = 'change-plan.md';
+const _recordHint =
+    'record why under "Test changes" in change-plan.md, or in a '
+    'Test-change: trailer (doc/workflow.md, Changes)';
 
 /// These files contain made-up IDs on purpose.
-const _ownFiles = {'tool/check_spec.dart', 'test/tool/check_spec_test.dart'};
+const _ownFiles = {
+  'tool/check_spec.dart',
+  'test/tool/check_spec_test.dart',
+  'tool/red_first.dart',
+  'test/tool/red_first_test.dart',
+};
 const _dartDirs = ['lib/', 'test/', 'tool/'];
 const _generatedSuffixes = [
   '.g.dart',
@@ -81,8 +107,13 @@ final _retiredLine = RegExp(r'^Retired:');
 final _retiredValue = RegExp(r'^Retired: (\S.*)$');
 final _manualLine = RegExp(r'^Manual:');
 final _manualValue = RegExp(r'^Manual: (\S.*)$');
-final _idToken = RegExp(r'^([A-Z]+)-([1-9]\d*)$');
+
+/// A requirement, scenario or screen ID; group 3 is the scenario number.
+final _idToken = RegExp(r'^([A-Z]+)-([1-9]\d*)(?:\.([1-9]\d*))?$');
 final _scenarioItem = RegExp(r'^  - (.*)$');
+
+/// The text of a scenario item: its ID in bold, then the scenario.
+final _scenarioId = RegExp(r'^\*\*([A-Z]+)-(\d+)\.(\d+)\*\* +(\S.*)$');
 final _continuation = RegExp(r'^    \S');
 final _designLine = RegExp(r'^(?:- )?Design: \S');
 final _when = RegExp(r'\bWHEN\b');
@@ -102,25 +133,15 @@ final _newline = RegExp(r'\r?\n');
 final _scheme = RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*:');
 final _headingLink = RegExp(r'\[([^\]]*)\]\([^)]*\)');
 final _slugDrop = RegExp(r'[^\p{L}\p{N}\p{M}\- _]', unicode: true);
-final _headingNumber = RegExp(r'^\d+\. +');
 final _hashes = RegExp(r'^#+');
 
-/// A row of the Verified toolchain table that the toolchain rule compares.
-final _toolchainRow = RegExp(r'^\| *(Flutter|Dart) *\| *([^|]*?) *\|');
+/// The change plan of a change folder; the template is not one.
+final _changePlan = RegExp(r'^doc/change/(?!_template/)[^/]+/change-plan\.md$');
+final _whitespace = RegExp(r'\s+');
 
-/// The Flutter and Dart versions of a Flutter SDK.
-typedef SdkVersions = ({String flutter, String dart});
-
-class Violation {
-  const Violation(this.path, this.line, this.rule);
-
-  final String path;
-  final int line;
-  final String rule;
-
-  @override
-  String toString() => '$path:$line: $rule';
-}
+/// Separates the names in git output: NUL with `-z`, and the line breaks
+/// that `log` adds between commits.
+final _nameSeparator = RegExp('[\\x00\\n]');
 
 /// Whether the project scan reads the file at [path] (relative to the root).
 /// Never-read files (`isNeverRead` in tool/review_diff.dart) are never read.
@@ -149,13 +170,18 @@ class GitException implements Exception {
 /// Checks [files] (path to content) as one project. [exists] and [read]
 /// resolve link targets that are not in [files]; by default only [files] and
 /// their folders exist. With [baseFiles] (the files of a base revision named
-/// [baseName]), the removed rule also runs.
+/// [baseName]: behavior files, and test files or the lines of them that may
+/// hold a test name), the removed and test count rules also run.
+/// [testRecords] are the texts of the records; [testsCommitChanges] maps each
+/// file of a tests commit changed since to that commit.
 List<Violation> checkFiles(
   Map<String, String> files, {
   bool Function(String path)? exists,
   String? Function(String path)? read,
   Map<String, String>? baseFiles,
   String baseName = 'the base',
+  List<String> testRecords = const [],
+  Map<String, String> testsCommitChanges = const {},
 }) {
   exists ??= (path) =>
       path.isEmpty ||
@@ -174,7 +200,9 @@ List<Violation> checkFiles(
     // Only the IDs of the base matter; its own violations are not reported.
     final base = _parseBehaviors(baseFiles, []);
     _checkRemoved(base, behaviors, spec, baseName, violations);
+    _checkTestCounts(baseFiles, files, spec, baseName, testRecords, violations);
   }
+  _checkTestsCommit(testsCommitChanges, testRecords, violations);
 
   for (final MapEntry(key: path, value: content) in files.entries) {
     _checkReferences(path, content, spec, violations);
@@ -190,10 +218,10 @@ List<Violation> checkFiles(
 }
 
 /// Checks the docs, README.md, CLAUDE.md and Dart code in [root]; with
-/// [revision], also against the behavior files of that git revision. Throws
+/// [revision], also against that git revision and the commits since. Throws
 /// [GitException] when the revision cannot be read.
 List<Violation> checkProject(Directory root, {String? revision}) {
-  final baseFiles = revision == null ? null : readBaseBehaviors(root, revision);
+  final history = revision == null ? null : readBaseHistory(root, revision);
   final base = root.path;
   final files = <String, String>{};
   for (final path in ['README.md', 'CLAUDE.md']) {
@@ -211,8 +239,10 @@ List<Violation> checkProject(Directory root, {String? revision}) {
   }
   return checkFiles(
     files,
-    baseFiles: baseFiles,
+    baseFiles: history?.files,
     baseName: revision ?? 'the base',
+    testRecords: history?.records ?? const [],
+    testsCommitChanges: history?.testsCommitChanges ?? const {},
     exists: (path) =>
         FileSystemEntity.typeSync('$base/$path') !=
         FileSystemEntityType.notFound,
@@ -224,13 +254,15 @@ List<Violation> checkProject(Directory root, {String? revision}) {
   );
 }
 
-/// Reads `doc/spec/behavior/*.md` as they are in the git revision [base] of
-/// the repository at [root]. Throws [GitException].
-Map<String, String> readBaseBehaviors(Directory root, String base) {
-  if (base.isEmpty || base.startsWith('-')) {
-    throw GitException('not a revision: "$base"');
-  }
-  String git(List<String> args) {
+/// Runs git in the repository at [root].
+class Git {
+  const Git(this.root);
+
+  final Directory root;
+
+  /// The output of `git <args>`. Throws [GitException] when git cannot run or
+  /// exits with a code that is not in [okCodes].
+  String run(List<String> args, {Set<int> okCodes = const {0}}) {
     final ProcessResult result;
     try {
       result = Process.runSync(
@@ -243,7 +275,7 @@ Map<String, String> readBaseBehaviors(Directory root, String base) {
     } on ProcessException catch (error) {
       throw GitException('could not run git: ${error.message}');
     }
-    if (result.exitCode != 0) {
+    if (!okCodes.contains(result.exitCode)) {
       throw GitException(
         'git ${args.first}: ${(result.stderr as String).trim()}',
       );
@@ -251,127 +283,251 @@ Map<String, String> readBaseBehaviors(Directory root, String base) {
     return result.stdout as String;
   }
 
-  final sha = git([
-    'rev-parse',
-    '--verify',
-    '--end-of-options',
-    '$base^{commit}',
-  ]).trim();
-  final paths = git(['ls-tree', '-z', '--name-only', sha, '--', _behaviorDir])
-      .split('\x00')
-      .where(_isBehaviorFile);
+  /// The commit that [revision] names.
+  String commit(String revision) {
+    if (revision.isEmpty || revision.startsWith('-')) {
+      throw GitException('not a revision: "$revision"');
+    }
+    return run([
+      'rev-parse',
+      '--verify',
+      '--end-of-options',
+      '$revision^{commit}',
+    ]).trim();
+  }
+
+  /// The paths of the files under [folder] in [commit].
+  List<String> files(String commit, String folder) => _nonEmpty(
+    run(['ls-tree', '-r', '-z', '--name-only', commit, '--', folder]),
+  );
+
+  /// The content of [path] in [commit].
+  String show(String commit, String path) => run(['show', '$commit:$path']);
+
+  /// The values of the trailer [key] in the commits since [base].
+  List<String> trailers(String base, String key) => _nonEmpty(
+    run([
+      'log',
+      '--format=%(trailers:key=$key,valueonly,separator=%x00)%x00',
+      '$base..HEAD',
+    ]),
+  );
+
+  /// The commits since [base] with the trailer `Change-step: tests`, oldest
+  /// first.
+  List<String> testsCommits(String base) => [
+    for (final line in run([
+      'log',
+      '--reverse',
+      '--format=%H%x09%(trailers:key=Change-step,valueonly,separator=%x2C)',
+      '$base..HEAD',
+    ]).split('\n'))
+      if (line.split('\t') case [final sha, final steps]
+          when steps.split(',').map((step) => step.trim()).contains('tests'))
+        sha,
+  ];
+
+  /// The files that changed between [commit] and the working tree. A moved
+  /// file is listed at its old and its new path.
+  List<String> changedSince(String commit, {List<String> paths = const []}) =>
+      _nonEmpty(
+        run([
+          'diff',
+          '--name-only',
+          '--no-renames',
+          '-z',
+          commit,
+          '--',
+          ...paths,
+        ]),
+      );
+
+  /// The files among [paths] that a commit after [commit] and not in [base]
+  /// changed, merges left out, or that differ in the working tree.
+  List<String> changedOnBranch(
+    String commit,
+    String base, {
+    required List<String> paths,
+  }) => {
+    ..._nonEmpty(
+      run([
+        'log',
+        '--no-merges',
+        '--format=',
+        '--name-only',
+        '-z',
+        '$commit..HEAD',
+        '^$base',
+        '--',
+        ...paths,
+      ]),
+      _nameSeparator,
+    ),
+    ..._nonEmpty(run(['diff', '--name-only', '-z', 'HEAD', '--', ...paths])),
+  }.toList();
+
+  static List<String> _nonEmpty(String output, [Pattern separator = '\x00']) =>
+      [
+        for (final part in output.split(separator))
+          if (part.trim().isNotEmpty) part.trim(),
+      ];
+}
+
+/// What `--base` reads through git: [files] holds the behavior files of the
+/// base and the lines of its test files that may hold a test name; [records]
+/// the texts of the records; [testsCommitChanges] each file of a tests commit
+/// changed since, with that commit.
+typedef BaseHistory = ({
+  Map<String, String> files,
+  List<String> records,
+  Map<String, String> testsCommitChanges,
+});
+
+/// Reads the [BaseHistory] of the revision [base] in the repository at
+/// [root]. Throws [GitException].
+BaseHistory readBaseHistory(Directory root, String base) {
+  final git = Git(root);
+  final sha = git.commit(base);
+  final files = {
+    for (final path in git.files(sha, _behaviorDir).where(_isBehaviorFile))
+      path: git.show(sha, path),
+    ..._readTestNameLines(git, sha),
+  };
+  final records = [
+    for (final plan in readChangePlans(root, sha))
+      ?markdownSection(plan, 'Test changes'),
+    ...git.trailers(sha, 'Test-change'),
+  ];
+  final changes = <String, String>{};
+  for (final commit in git.testsCommits(sha)) {
+    final tests = Git._nonEmpty(
+      git.run([
+        'diff-tree',
+        '--no-commit-id',
+        '--name-only',
+        '-r',
+        '-z',
+        commit,
+      ]),
+    ).where((path) => path.startsWith('test/') && !isNeverRead(path)).toList();
+    if (tests.isEmpty) continue;
+    for (final path in git.changedOnBranch(commit, sha, paths: tests)) {
+      changes.putIfAbsent(path, () => commit.substring(0, 7));
+    }
+  }
+  return (files: files, records: records, testsCommitChanges: changes);
+}
+
+/// The change plans of the change folders in [root], and of the folders
+/// deleted in the commits since [base], as they were before their deletion.
+List<String> readChangePlans(Directory root, String base) {
+  final plans = <String>[];
+  final changeDir = Directory('${root.path}/$_changeDir');
+  if (changeDir.existsSync()) {
+    for (final folder in changeDir.listSync()) {
+      final path =
+          '${folder.path.substring(root.path.length + 1)}/'
+          '$_changePlanName';
+      final file = File('${root.path}/$path');
+      if (_changePlan.hasMatch(path) && file.existsSync()) {
+        plans.add(file.readAsStringSync());
+      }
+    }
+  }
+  final git = Git(root);
+  // Without --full-history, git log follows only the base side of a merge
+  // whose doc/change/ equals the base's, as on the merge commit CI checks.
+  final log = git.run([
+    'log',
+    '--full-history',
+    '--diff-filter=D',
+    '--name-only',
+    '--format=%x00%H',
+    '$base..HEAD',
+    '--',
+    _changeDir,
+  ]);
+  for (final entry in log.split('\x00').skip(1)) {
+    final lines = [
+      for (final line in entry.split('\n'))
+        if (line.trim().isNotEmpty) line.trim(),
+    ];
+    for (final path in lines.skip(1).where(_changePlan.hasMatch)) {
+      plans.add(git.show('${lines.first}^', path));
+    }
+  }
+  return plans;
+}
+
+/// The text of the section of [markdown] whose heading is [heading], up to
+/// the next heading of the same or a higher level, or null without one.
+String? markdownSection(String markdown, String heading) {
+  final lines = markdown.split(_newline);
+  final start = lines.indexWhere(
+    (line) => _heading.firstMatch(line)?[1] == heading,
+  );
+  if (start == -1) return null;
+  final level = _headingLevel(lines[start]);
+  final end = lines.indexWhere(
+    (line) => _anyHeading.hasMatch(line) && _headingLevel(line) <= level,
+    start + 1,
+  );
+  return lines.sublist(start + 1, end == -1 ? lines.length : end).join('\n');
+}
+
+/// Whether one of [records] names [token] (a scenario ID, a path or a test
+/// name), with whitespace collapsed.
+bool isRecorded(String token, List<String> records) {
+  final pattern = RegExp(
+    '(?<![\\w.-])${RegExp.escape(_collapse(token))}(?![\\w-]|\\.\\d)',
+  );
+  return records.any((record) => pattern.hasMatch(_collapse(record)));
+}
+
+String _collapse(String text) => text.replaceAll(_whitespace, ' ');
+
+/// The lines of the test files of [commit] that may hold a test name.
+Map<String, String> _readTestNameLines(Git git, String commit) {
+  final paths = [
+    for (final path in git.files(commit, 'test/'))
+      if (_isTestFile(path) && isChecked(path)) path,
+  ];
+  if (paths.isEmpty) return const {};
+  final lines = <String, List<String>>{};
+  final output = git.run(
+    [
+      'grep',
+      '-I',
+      '-z',
+      '-E',
+      '-e',
+      '[\'"][A-Z]+-[0-9]+\\.[0-9]+',
+      commit,
+      '--',
+      ...paths,
+    ],
+    okCodes: const {0, 1},
+  );
+  for (final line in output.split('\n')) {
+    final separator = line.indexOf('\x00');
+    if (separator == -1) continue;
+    final path = line.substring(commit.length + 1, separator);
+    (lines[path] ??= []).add(line.substring(separator + 1));
+  }
   return {
-    for (final path in paths) path: git(['show', '$sha:$path']),
+    for (final MapEntry(key: path, value: text) in lines.entries)
+      path: text.join('\n'),
   };
 }
 
-/// The toolchain rule: compares the Flutter and Dart rows of the Verified
-/// toolchain section in [techStack] (the content of doc/spec/tech-stack.md)
-/// with [sdk], the SDK this check runs on, or null when it is unknown. The
-/// result holds warnings, not violations.
-List<Violation> checkToolchain(String techStack, SdkVersions? sdk) {
-  final lines = techStack.split(_newline);
-  final start = lines.indexWhere(_isToolchainHeading);
-  if (start == -1) {
-    return [
-      const Violation(
-        _techStackPath,
-        1,
-        'toolchain: no "$_toolchainHeading" section',
-      ),
-    ];
-  }
-  if (sdk == null) {
-    return [
-      Violation(
-        _techStackPath,
-        start + 1,
-        'toolchain: the Flutter version of this run is unknown '
-        '(no bin/cache/flutter.version.json next to its Dart SDK)',
-      ),
-    ];
-  }
-
-  // The section ends at the next heading of the same or a higher level, as in
-  // doc/agent-reading.md.
-  final level = _headingLevel(lines[start]);
-  final rows = <String, ({int line, String version})>{};
-  for (var i = start + 1; i < lines.length; i++) {
-    if (_anyHeading.hasMatch(lines[i]) && _headingLevel(lines[i]) <= level) {
-      break;
-    }
-    if (_toolchainRow.firstMatch(lines[i]) case final match?) {
-      rows.putIfAbsent(match[1]!, () => (line: i + 1, version: match[2]!));
-    }
-  }
-  final warnings = <Violation>[];
-  for (final (tool, used) in [('Flutter', sdk.flutter), ('Dart', sdk.dart)]) {
-    final row = rows[tool];
-    if (row == null) {
-      warnings.add(
-        Violation(_techStackPath, start + 1, 'toolchain: no $tool row'),
-      );
-    } else if (row.version != used) {
-      warnings.add(
-        Violation(
-          _techStackPath,
-          row.line,
-          'toolchain: the table lists $tool ${row.version}, this run uses '
-          '$used: run the Verification on it and update the table',
-        ),
-      );
-    }
-  }
-  return warnings;
-}
-
-/// The versions of the Flutter SDK whose Dart runs this check:
-/// `<flutter>/bin/cache/dart-sdk/bin/dart` reads
-/// `<flutter>/bin/cache/flutter.version.json`. [dartExecutable] defaults to
-/// the running Dart. Returns null when the file is missing or malformed.
-SdkVersions? readSdkVersions({String? dartExecutable}) {
-  final dartBin = File(dartExecutable ?? Platform.resolvedExecutable).parent;
-  final file = File('${dartBin.parent.parent.path}/flutter.version.json');
-  try {
-    final Object? json = jsonDecode(file.readAsStringSync());
-    if (json case {
-      'frameworkVersion': final String flutter,
-      'dartSdkVersion': final String dart,
-    }) {
-      return (flutter: flutter, dart: dart);
-    }
-  } on FileSystemException {
-    return null;
-  } on FormatException {
-    return null;
-  }
-  return null;
-}
-
 /// Writes the report for [root] to [out] and returns the exit code.
-/// [readSdk] gives the SDK versions for the toolchain rule; with
-/// [githubActions], warnings are written as GitHub annotations.
-int run(
-  Directory root,
-  StringSink out, {
-  String? base,
-  SdkVersions? Function() readSdk = readSdkVersions,
-  bool githubActions = false,
-}) {
+int run(Directory root, StringSink out, {String? base}) {
   final List<Violation> violations;
   try {
     violations = checkProject(root, revision: base);
   } on GitException catch (error) {
     out.writeln('error: $error');
     return 2;
-  }
-  for (final warning in _toolchainWarnings(root, readSdk)) {
-    out.writeln(
-      githubActions
-          ? '::warning file=${warning.path},line=${warning.line}::'
-                '${_escapeAnnotation(warning.rule)}'
-          : 'warning: $warning',
-    );
   }
   if (violations.isEmpty) {
     out.writeln('No spec violations.');
@@ -384,54 +540,40 @@ int run(
 
 void main(List<String> args) {
   if (args case [] || ['--base', _]) {
-    exitCode = run(
-      Directory.current,
-      stdout,
-      base: args.elementAtOrNull(1),
-      githubActions: Platform.environment['GITHUB_ACTIONS'] == 'true',
-    );
+    exitCode = run(Directory.current, stdout, base: args.elementAtOrNull(1));
   } else {
     stderr.writeln('usage: dart run tool/check_spec.dart [--base <rev>]');
     exitCode = 2;
   }
 }
 
-List<Violation> _toolchainWarnings(
-  Directory root,
-  SdkVersions? Function() readSdk,
-) {
-  final file = File('${root.path}/$_techStackPath');
-  // A project without the file has no table to compare.
-  if (!file.existsSync()) return const [];
-  return checkToolchain(file.readAsStringSync(), readSdk());
-}
-
 /// The number of `#` of a heading [line].
 int _headingLevel(String line) =>
     line.length - line.replaceFirst(_hashes, '').length;
 
-/// Escapes a GitHub workflow command message, so it stays one annotation.
-String _escapeAnnotation(String message) => message
-    .replaceAll('%', '%25')
-    .replaceAll('\r', '%0D')
-    .replaceAll('\n', '%0A');
-
-bool _isToolchainHeading(String line) {
-  final match = _heading.firstMatch(line);
-  return match != null &&
-      match[1]!.replaceFirst(_headingNumber, '') == _toolchainHeading;
-}
-
 class _Id {
-  _Id(this.prefix, this.digits, this.path, this.line);
+  _Id(this.prefix, this.digits, this.path, this.line, {this.scenario});
 
   final String prefix;
   final String digits;
   final String path;
   final int line;
 
-  String get id => '$prefix-$digits';
+  /// The digits of the scenario number of a scenario ID.
+  final String? scenario;
+
+  /// The [_idToken] match of [token], or null when it is not an ID.
+  static _Id? parse(String token, String path, int line) {
+    final match = _idToken.firstMatch(token);
+    if (match == null) return null;
+    return _Id(match[1]!, match[2]!, path, line, scenario: match[3]);
+  }
+
+  /// The requirement ID, also of a scenario ID.
+  String get requirement => '$prefix-$digits';
+  String get id => scenario == null ? requirement : '$requirement.$scenario';
   int get number => int.parse(digits);
+  int get scenarioNumber => int.parse(scenario!);
   String get location => '$path:$line';
 }
 
@@ -440,6 +582,7 @@ class _Behavior {
 
   final String path;
   final requirements = <_Id>[];
+  final scenarios = <_Id>[];
   final screens = <_Id>[];
   final retired = <_Id>[];
 
@@ -455,14 +598,32 @@ class _Behavior {
 }
 
 class _Spec {
-  _Spec(this.defined, this.retired, this.prefixes, this.malformed);
+  _Spec(
+    this.defined,
+    this.scenarios,
+    this.retired,
+    this.prefixes,
+    this.malformed,
+  );
 
+  /// Requirements and screens.
   final Map<String, _Id> defined;
+  final Map<String, _Id> scenarios;
+
+  /// IDs on the Retired lines, as written.
   final Set<String> retired;
   final Set<String> prefixes;
 
   /// `path:line` of malformed definitions.
   final Set<String> malformed;
+
+  bool isDefined(String id) =>
+      defined.containsKey(id) || scenarios.containsKey(id);
+
+  /// Whether [id] is on a Retired line, or is a scenario of a retired
+  /// requirement.
+  bool isRetired(String id) =>
+      retired.contains(id) || retired.contains(id.split('.').first);
 }
 
 List<_Behavior> _parseBehaviors(
@@ -498,13 +659,15 @@ void _checkRemoved(
 
   final reported = <String>{};
   for (final behavior in base) {
-    for (final id in [...behavior.requirements, ...behavior.screens]) {
+    for (final id in [
+      ...behavior.requirements,
+      ...behavior.scenarios,
+      ...behavior.screens,
+    ]) {
       if (!_idToken.hasMatch(id.id) || !spec.prefixes.contains(id.prefix)) {
         continue;
       }
-      if (spec.defined.containsKey(id.id) || spec.retired.contains(id.id)) {
-        continue;
-      }
+      if (spec.isDefined(id.id) || spec.isRetired(id.id)) continue;
       if (!reported.add(id.id)) continue;
       out.add(
         at(
@@ -516,7 +679,7 @@ void _checkRemoved(
       );
     }
     for (final id in behavior.retired) {
-      if (!spec.prefixes.contains(id.prefix) || spec.retired.contains(id.id)) {
+      if (!spec.prefixes.contains(id.prefix) || spec.isRetired(id.id)) {
         continue;
       }
       if (!reported.add(id.id)) continue;
@@ -529,6 +692,73 @@ void _checkRemoved(
         ),
       );
     }
+  }
+}
+
+/// The test count rule.
+void _checkTestCounts(
+  Map<String, String> baseFiles,
+  Map<String, String> files,
+  _Spec spec,
+  String baseName,
+  List<String> records,
+  List<Violation> out,
+) {
+  final patterns = _IdPatterns(spec);
+  final before = _testCounts(baseFiles, patterns);
+  final now = _testCounts(files, patterns);
+  for (final MapEntry(key: id, value: count) in before.entries) {
+    final scenario = spec.scenarios[id];
+    final current = now[id] ?? 0;
+    if (scenario == null || current >= count || isRecorded(id, records)) {
+      continue;
+    }
+    out.add(
+      Violation(
+        scenario.path,
+        scenario.line,
+        'test count: $id is named by $current test(s) in test/ and by $count '
+        'in $baseName; $_recordHint',
+      ),
+    );
+  }
+}
+
+/// The number of test and group names in the test files of [files] that
+/// name each ID, counted as [_testedIds] reads them.
+Map<String, int> _testCounts(Map<String, String> files, _IdPatterns patterns) {
+  final counts = <String, int>{};
+  for (final MapEntry(key: path, value: content) in files.entries) {
+    if (!_isTestFile(path)) continue;
+    for (final line in content.split(_newline)) {
+      for (final match in patterns.testName.allMatches(line)) {
+        final list = patterns.idList.matchAsPrefix(line, match.start + 1);
+        if (list == null) continue;
+        for (final id in patterns.mention.allMatches(list[0]!)) {
+          counts.update(id[0]!, (count) => count + 1, ifAbsent: () => 1);
+        }
+      }
+    }
+  }
+  return counts;
+}
+
+/// The tests commit rule.
+void _checkTestsCommit(
+  Map<String, String> changes,
+  List<String> records,
+  List<Violation> out,
+) {
+  for (final MapEntry(key: path, value: commit) in changes.entries) {
+    if (isRecorded(path, records)) continue;
+    out.add(
+      Violation(
+        path,
+        1,
+        'tests commit: $path belongs to the tests commit $commit and changed '
+        'since; $_recordHint',
+      ),
+    );
   }
 }
 
@@ -554,17 +784,14 @@ _Behavior _parseBehavior(String path, String content, List<Violation> out) {
       final id = _Id(requirement[1]!, requirement[2]!, path, i + 1);
       _checkNumber(id, out);
       behavior.requirements.add(id);
-      if (!_hasScenario(lines, i)) {
-        out.add(
-          Violation(
-            path,
-            i + 1,
-            'scenario: ${id.id} needs a nested "WHEN … THEN …" item',
-          ),
-        );
-      }
+      _parseScenarios(behavior, id, lines, i, out);
     } else if (_idLikeItem.hasMatch(line)) {
       behavior.malformed.add(i + 1);
+      // Its scenarios are not read, so their IDs are not reported either.
+      for (var j = i + 1; j < lines.length; j++) {
+        if (lines[j].trim().isNotEmpty && !lines[j].startsWith(' ')) break;
+        behavior.malformed.add(j + 1);
+      }
       out.add(
         Violation(
           path,
@@ -604,24 +831,91 @@ void _checkNumber(_Id id, List<Violation> out) {
   );
 }
 
-bool _hasScenario(List<String> lines, int index) {
-  final items = <String>[];
+/// Reads the items nested in [requirement], defined at line [index] + 1:
+/// rules format and scenario.
+void _parseScenarios(
+  _Behavior behavior,
+  _Id requirement,
+  List<String> lines,
+  int index,
+  List<Violation> out,
+) {
+  final path = behavior.path;
+  final items = <({int line, String text})>[];
   for (var i = index + 1; i < lines.length; i++) {
     final line = lines[i];
     if (line.trim().isEmpty) continue;
     if (!line.startsWith(' ')) break;
     final item = _scenarioItem.firstMatch(line);
     if (item != null) {
-      items.add(item[1]!);
+      items.add((line: i + 1, text: item[1]!));
     } else if (_continuation.hasMatch(line) && items.isNotEmpty) {
-      items.last = '${items.last} ${line.trim()}';
+      final last = items.removeLast();
+      items.add((line: last.line, text: '${last.text} ${line.trim()}'));
     }
   }
-  return items.any((text) {
-    final when = _when.firstMatch(text);
-    final then = _then.firstMatch(text);
-    return when != null && then != null && when.start < then.start;
-  });
+  if (items.isEmpty) {
+    out.add(
+      Violation(
+        path,
+        requirement.line,
+        'scenario: ${requirement.id} needs a nested scenario '
+        '"**${requirement.id}.1** WHEN … THEN …"',
+      ),
+    );
+    return;
+  }
+
+  for (final (:line, :text) in items) {
+    final match = _scenarioId.firstMatch(text);
+    if (match == null) {
+      behavior.malformed.add(line);
+      out.add(
+        Violation(
+          path,
+          line,
+          'format: a scenario is '
+          '"  - **${requirement.id}.<n>** WHEN … THEN …"',
+        ),
+      );
+      continue;
+    }
+    final id = _Id(match[1]!, match[2]!, path, line, scenario: match[3]);
+    if (id.requirement != requirement.id) {
+      behavior.malformed.add(line);
+      out.add(
+        Violation(
+          path,
+          line,
+          'format: ${id.id} is not a scenario of ${requirement.id}',
+        ),
+      );
+      continue;
+    }
+    _checkNumber(id, out);
+    behavior.scenarios.add(id);
+    if (!_isScenarioText(match[4]!)) {
+      out.add(
+        Violation(
+          path,
+          line,
+          'scenario: ${id.id} starts with WHEN or GIVEN and has a THEN, '
+          'after the WHEN when it has one',
+        ),
+      );
+    }
+  }
+}
+
+/// `WHEN … THEN …`, `GIVEN … WHEN … THEN …`, or `GIVEN … THEN …` for a
+/// state without an event.
+bool _isScenarioText(String text) {
+  final isGiven = text.startsWith('GIVEN ');
+  if (!isGiven && !text.startsWith('WHEN ')) return false;
+  final then = _then.firstMatch(text);
+  if (then == null) return false;
+  final when = _when.firstMatch(text);
+  return when == null ? isGiven : when.start < then.start;
 }
 
 bool _hasDesign(List<String> lines, int index) {
@@ -677,12 +971,12 @@ void _parseRetired(
   }
   if (value == 'none') return;
   for (final token in value.split(',').map((token) => token.trim())) {
-    final match = _idToken.firstMatch(token);
-    if (match == null) {
+    final id = _Id.parse(token, path, index + 1);
+    if (id == null) {
       out.add(Violation(path, index + 1, 'retired: "$token" is not an ID'));
       continue;
     }
-    behavior.retired.add(_Id(match[1]!, match[2]!, path, index + 1));
+    behavior.retired.add(id);
   }
 }
 
@@ -722,12 +1016,12 @@ void _parseManual(_Behavior behavior, List<String> lines, List<Violation> out) {
       continue;
     }
     for (final token in value.split(',').map((token) => token.trim())) {
-      final match = _idToken.firstMatch(token);
-      if (match == null) {
+      final id = _Id.parse(token, path, index + 1);
+      if (id == null) {
         out.add(Violation(path, index + 1, 'manual: "$token" is not an ID'));
         continue;
       }
-      behavior.manual.add(_Id(match[1]!, match[2]!, path, index + 1));
+      behavior.manual.add(id);
     }
   }
 }
@@ -739,8 +1033,19 @@ void _checkManual(
   Map<String, String> tested,
   List<Violation> out,
 ) {
+  /// The first test of [id], or of any scenario of the requirement [id].
+  String? testOf(_Id id) {
+    if (id.scenario != null) return tested[id.id];
+    for (final scenario in spec.scenarios.values) {
+      if (scenario.requirement != id.id) continue;
+      if (tested[scenario.id] case final test?) return test;
+    }
+    return null;
+  }
+
   for (final behavior in behaviors) {
     final prefix = behavior.requirements.firstOrNull?.prefix;
+    final listed = {for (final id in behavior.manual) id.id};
     final seen = <String>{};
     for (final id in behavior.manual) {
       final String problem;
@@ -748,11 +1053,13 @@ void _checkManual(
         problem = 'does not belong to this file';
       } else if (!seen.add(id.id)) {
         problem = 'is listed twice';
-      } else if (spec.retired.contains(id.id)) {
+      } else if (id.scenario != null && listed.contains(id.requirement)) {
+        problem = 'is already covered by ${id.requirement} on this line';
+      } else if (spec.isRetired(id.id)) {
         problem = 'is retired';
-      } else if (!spec.defined.containsKey(id.id)) {
+      } else if (!spec.isDefined(id.id)) {
         problem = 'is not defined';
-      } else if (tested[id.id] case final test?) {
+      } else if (testOf(id) case final test?) {
         problem = 'has a test at $test; remove it from the Manual line';
       } else {
         continue;
@@ -773,15 +1080,19 @@ void _checkCoverage(
       for (final id in behavior.manual) id.id,
   };
   for (final behavior in behaviors) {
-    for (final id in behavior.requirements) {
-      if (id.prefix == _screenPrefix || !_idToken.hasMatch(id.id)) continue;
-      if (tested.containsKey(id.id) || manual.contains(id.id)) continue;
+    for (final id in behavior.scenarios) {
+      if (!_idToken.hasMatch(id.id)) continue;
+      if (tested.containsKey(id.id) ||
+          manual.contains(id.id) ||
+          manual.contains(id.requirement)) {
+        continue;
+      }
       out.add(
         Violation(
           id.path,
           id.line,
           'coverage: ${id.id} has no test named by it; add one '
-          "('${id.id}: …') or put it on the Manual line",
+          "('${id.id}: …') or put it or ${id.requirement} on the Manual line",
         ),
       );
     }
@@ -854,19 +1165,20 @@ bool _isTestFile(String path) =>
 /// Patterns for the IDs of the prefixes in the spec.
 class _IdPatterns {
   _IdPatterns(_Spec spec) {
-    final alternatives = spec.prefixes.join('|');
-    mention = RegExp('\\b(?:$alternatives)-\\d+\\b');
-    testName = RegExp('[\'"]((?:$alternatives)-\\d+)\\b');
-    idList = RegExp('(?:$alternatives)-\\d+(?:, (?:$alternatives)-\\d+)*: ');
+    final id = '(?:${spec.prefixes.join('|')})-\\d+';
+    final scenario = '$id\\.\\d+';
+    mention = RegExp('\\b$id(?:\\.\\d+)?\\b');
+    testName = RegExp('[\'"]($id(?:\\.\\d+)?)\\b');
+    idList = RegExp('$scenario(?:, $scenario)*: ');
   }
 
-  /// An ID anywhere in a line.
+  /// A requirement, scenario or screen ID anywhere in a line.
   late final RegExp mention;
 
   /// A string literal that starts with an ID.
   late final RegExp testName;
 
-  /// The ID list at the start of a test name, with its `: `.
+  /// The scenario ID list at the start of a test name, with its `: `.
   late final RegExp idList;
 }
 
@@ -874,6 +1186,7 @@ class _IdPatterns {
 _Spec _checkIds(List<_Behavior> behaviors, List<Violation> out) {
   final owners = <String, String>{};
   final defined = <String, _Id>{};
+  final scenarios = <String, _Id>{};
   final retired = <String, _Id>{};
   // A Retired line may also hold IDs of a prefix that no file defines any
   // more: the old prefix of a renamed area.
@@ -915,10 +1228,15 @@ _Spec _checkIds(List<_Behavior> behaviors, List<Violation> out) {
       }
     }
 
-    for (final id in [...behavior.requirements, ...behavior.screens]) {
-      final previous = defined[id.id];
+    for (final id in [
+      ...behavior.requirements,
+      ...behavior.screens,
+      ...behavior.scenarios,
+    ]) {
+      final ids = id.scenario == null ? defined : scenarios;
+      final previous = ids[id.id];
       if (previous == null) {
-        defined[id.id] = id;
+        ids[id.id] = id;
       } else {
         out.add(
           Violation(
@@ -947,20 +1265,32 @@ _Spec _checkIds(List<_Behavior> behaviors, List<Violation> out) {
   }
 
   for (final id in retired.values) {
-    final definition = defined[id.id];
-    if (definition == null) continue;
-    out.add(
-      Violation(
-        id.path,
-        id.line,
-        'retired: ${id.id} is retired but defined at ${definition.location}',
-      ),
-    );
+    final definition = defined[id.id] ?? scenarios[id.id];
+    if (definition != null) {
+      out.add(
+        Violation(
+          id.path,
+          id.line,
+          'retired: ${id.id} is retired but defined at ${definition.location}',
+        ),
+      );
+    } else if (id.scenario != null &&
+        currentPrefixes.contains(id.prefix) &&
+        !defined.containsKey(id.requirement)) {
+      out.add(
+        Violation(
+          id.path,
+          id.line,
+          'retired: ${id.id}: its requirement ${id.requirement} is not '
+          'defined; a retired requirement retires its scenarios',
+        ),
+      );
+    }
   }
 
   final byPrefix = <String, Map<int, _Id>>{};
   for (final id in [...defined.values, ...retired.values]) {
-    if (!_idToken.hasMatch(id.id)) continue;
+    if (id.scenario != null || !_idToken.hasMatch(id.id)) continue;
     (byPrefix[id.prefix] ??= {}).putIfAbsent(id.number, () => id);
   }
   for (final MapEntry(key: prefix, value: ids) in byPrefix.entries) {
@@ -979,8 +1309,34 @@ _Spec _checkIds(List<_Behavior> behaviors, List<Violation> out) {
     }
   }
 
+  final byRequirement = <String, Map<int, _Id>>{};
+  for (final id in [...scenarios.values, ...retired.values]) {
+    if (id.scenario == null || !_idToken.hasMatch(id.id)) continue;
+    if (!defined.containsKey(id.requirement)) continue;
+    (byRequirement[id.requirement] ??= {}).putIfAbsent(
+      id.scenarioNumber,
+      () => id,
+    );
+  }
+  for (final MapEntry(key: requirement, value: ids) in byRequirement.entries) {
+    final numbers = ids.keys.toList()..sort();
+    for (var n = 1; n < numbers.last; n++) {
+      if (ids.containsKey(n)) continue;
+      final next = ids[numbers.firstWhere((number) => number > n)]!;
+      out.add(
+        Violation(
+          next.path,
+          next.line,
+          'gap: $requirement.$n is neither defined nor retired; a removed '
+          'scenario ID goes to the Retired line of its file',
+        ),
+      );
+    }
+  }
+
   return _Spec(
     defined,
+    scenarios,
     retired.keys.toSet(),
     {...owners.keys, for (final id in retired.values) id.prefix, _screenPrefix},
     {
@@ -1011,8 +1367,8 @@ void _checkReferences(
     final onRetiredLine = isBehavior && _retiredLine.hasMatch(line);
     for (final match in mention.allMatches(line)) {
       final id = match[0]!;
-      if (spec.defined.containsKey(id)) continue;
-      if (spec.retired.contains(id)) {
+      if (spec.isDefined(id)) continue;
+      if (spec.isRetired(id)) {
         if (onRetiredLine) continue;
         out.add(Violation(path, i + 1, 'reference: $id is retired'));
       } else {
@@ -1028,13 +1384,17 @@ void _checkReferences(
     if (!isTest) continue;
     for (final match in testName.allMatches(line)) {
       if (line.startsWith(idList, match.start + 1)) continue;
+      final id = match[1]!;
       out.add(
         Violation(
           path,
           i + 1,
-          'test name: "${match[1]}" must be followed by ": " and the behavior '
-          "('FAV-2: guest sees no toggle'), or by more IDs "
-          "('FAV-1, FAV-2: …')",
+          id.contains('.')
+              ? 'test name: "$id" must be followed by ": " and the behavior '
+                    "('FAV-2.1: guest sees no toggle'), or by more scenario "
+                    "IDs ('FAV-1.1, FAV-2.1: …')"
+              : 'test name: "$id" is not a scenario ID; name the scenarios '
+                    "the test checks ('$id.1: …')",
         ),
       );
     }

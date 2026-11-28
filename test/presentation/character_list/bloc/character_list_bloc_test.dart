@@ -1,13 +1,14 @@
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter_starter/domain/_shared/service/analytics/analytics_event.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_starter/domain/_shared/wrapper/pagination/paginated.dart';
 import 'package:flutter_starter/domain/_shared/wrapper/result/failure.dart';
 import 'package:flutter_starter/domain/_shared/wrapper/result/result.dart';
+import 'package:flutter_starter/domain/entity/analytics_event.dart';
 import 'package:flutter_starter/domain/entity/character.dart';
+import 'package:flutter_starter/domain/use_case/analytics/track_search_use_case.dart';
 import 'package:flutter_starter/domain/use_case/character/get_character_page_use_case.dart';
-import 'package:flutter_starter/domain/use_case/character/track_search_use_case.dart';
 import 'package:flutter_starter/presentation/character_list/bloc/character_list_bloc.dart';
 import 'package:flutter_starter/presentation/character_list/bloc/character_list_event.dart';
 import 'package:flutter_starter/presentation/character_list/bloc/character_list_state.dart';
@@ -15,15 +16,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../helper/character_fixture.dart';
-import '../../../helper/fake_analytics_service.dart';
+import '../../../helper/fake_analytics_repository.dart';
 import '../../../helper/mock.dart';
 
 void main() {
   late MockCharacterRepository repository;
 
   const failure = Failure.network();
-  final afterDebounce =
-      CharacterListBloc.searchDebounce + const Duration(milliseconds: 100);
+  const tick = Duration(milliseconds: 1);
+  final afterDebounce = CharacterListBloc.searchDebounce + tick;
   final firstPage = testPage(1, ids: [1, 2]);
   final loaded = CharacterListState(
     status: CharacterListStatus.loaded,
@@ -35,7 +36,7 @@ void main() {
 
   CharacterListBloc build() => CharacterListBloc(
     GetCharacterPageUseCase(repository),
-    TrackSearchUseCase(FakeAnalyticsService()),
+    TrackSearchUseCase(FakeAnalyticsRepository()),
   );
 
   void stubPage(
@@ -53,6 +54,12 @@ void main() {
     ).thenAnswer((_) => answer());
   }
 
+  /// Closes [bloc] inside the fake zone, so no timer outlives the test.
+  void closeIn(FakeAsync async, CharacterListBloc bloc) {
+    unawaited(bloc.close());
+    async.flushMicrotasks();
+  }
+
   setUp(() {
     repository = MockCharacterRepository();
   });
@@ -67,7 +74,7 @@ void main() {
     );
 
     blocTest<CharacterListBloc, CharacterListState>(
-      'CHR-7: emits the failure, and retry loads again',
+      'CHR-7.1: emits the failure, and retry loads again',
       setUp: () => stubPage(1, () async => const Err(failure)),
       build: build,
       act: (bloc) async {
@@ -89,7 +96,7 @@ void main() {
     );
 
     blocTest<CharacterListBloc, CharacterListState>(
-      'CHR-6: an empty result is a loaded state without characters',
+      'CHR-6.1: an empty result is a loaded state without characters',
       setUp: () =>
           stubPage(1, () async => Ok(testPage(1, ids: [], hasMore: false))),
       build: build,
@@ -126,114 +133,127 @@ void main() {
   });
 
   group('search', () {
-    blocTest<CharacterListBloc, CharacterListState>(
-      'CHR-2: debounces typing and restarts pagination with the last query',
-      setUp: () => stubPage(
-        1,
-        () async => Ok(testPage(1, ids: [3], hasMore: false)),
-        query: 'rick',
-      ),
-      build: build,
-      seed: () => loaded.copyWith(page: 4),
-      act: (bloc) async {
+    test('CHR-2.1, CHR-2.2: debounces typing and restarts pagination with the last query', () {
+      fakeAsync((async) {
+        stubPage(
+          1,
+          () async => Ok(testPage(1, ids: [3], hasMore: false)),
+          query: 'rick',
+        );
+        final bloc = build()..emit(loaded.copyWith(page: 4));
+        final states = <CharacterListState>[];
+        bloc.stream.listen(states.add);
+
         bloc
           ..add(const CharacterListSearchChanged('r'))
           ..add(const CharacterListSearchChanged('ri'))
           ..add(const CharacterListSearchChanged('rick'));
-      },
-      wait: afterDebounce,
-      expect: () => [
-        const CharacterListState(query: 'rick', generation: 2),
-        CharacterListState(
-          status: CharacterListStatus.loaded,
-          query: 'rick',
-          characters: [testCharacter(3)],
-          page: 1,
-          generation: 2,
-        ),
-      ],
-      verify: (_) {
+        async.elapse(CharacterListBloc.searchDebounce - tick);
+        expect(states, isEmpty);
+        async.elapse(tick);
+
+        expect(states, [
+          const CharacterListState(query: 'rick', generation: 2),
+          CharacterListState(
+            status: CharacterListStatus.loaded,
+            query: 'rick',
+            characters: [testCharacter(3)],
+            page: 1,
+            generation: 2,
+          ),
+        ]);
         verify(() => repository.getPage(page: 1, query: 'rick')).called(1);
         verifyNever(() => repository.getPage(page: 1, query: 'r'));
-      },
-    );
+        closeIn(async, bloc);
+      });
+    });
 
-    blocTest<CharacterListBloc, CharacterListState>(
-      'CHR-2: an unchanged query does nothing',
-      build: build,
-      seed: () => loaded.copyWith(query: 'rick'),
-      act: (bloc) => bloc.add(const CharacterListSearchChanged('rick')),
-      wait: afterDebounce,
-      expect: () => const <CharacterListState>[],
-    );
+    test('an unchanged query does nothing', () {
+      fakeAsync((async) {
+        final bloc = build()..emit(loaded.copyWith(query: 'rick'));
+        final states = <CharacterListState>[];
+        bloc.stream.listen(states.add);
 
-    test('CHR-5: a slower earlier search cannot replace a newer one', () async {
-      final slow = Completer<Result<Paginated<Character>>>();
-      stubPage(1, () => slow.future, query: 'a');
-      stubPage(1, () async => Ok(testPage(1, ids: [9])), query: 'b');
-      final bloc = build();
-      addTearDown(bloc.close);
+        bloc.add(const CharacterListSearchChanged('rick'));
+        async.elapse(afterDebounce);
 
-      bloc.add(const CharacterListSearchChanged('a'));
-      await Future<void>.delayed(afterDebounce);
-      bloc.add(const CharacterListSearchChanged('b'));
-      await Future<void>.delayed(afterDebounce);
-      slow.complete(Ok(testPage(1, ids: [8])));
-      await Future<void>.delayed(Duration.zero);
+        expect(states, isEmpty);
+        closeIn(async, bloc);
+      });
+    });
 
-      expect(bloc.state.query, 'b');
-      expect(bloc.state.characters, [testCharacter(9)]);
+    test('CHR-5.1: a slower earlier search cannot replace a newer one', () {
+      fakeAsync((async) {
+        final slow = Completer<Result<Paginated<Character>>>();
+        stubPage(1, () => slow.future, query: 'a');
+        stubPage(1, () async => Ok(testPage(1, ids: [9])), query: 'b');
+        final bloc = build();
+
+        bloc.add(const CharacterListSearchChanged('a'));
+        async.elapse(afterDebounce);
+        bloc.add(const CharacterListSearchChanged('b'));
+        async.elapse(afterDebounce);
+        slow.complete(Ok(testPage(1, ids: [8])));
+        async.flushMicrotasks();
+
+        expect(bloc.state.query, 'b');
+        expect(bloc.state.characters, [testCharacter(9)]);
+        closeIn(async, bloc);
+      });
     });
   });
 
   group('search analytics', () {
-    late FakeAnalyticsService analytics;
-    late CharacterListBloc bloc;
+    late FakeAnalyticsRepository analytics;
 
     setUp(() {
-      analytics = FakeAnalyticsService();
-      bloc = CharacterListBloc(
-        GetCharacterPageUseCase(repository),
-        TrackSearchUseCase(analytics),
-      );
+      analytics = FakeAnalyticsRepository();
       stubPage(1, () async => Ok(firstPage), query: 'rick');
       stubPage(1, () async => Ok(firstPage));
     });
 
-    tearDown(() => bloc.close());
-
-    Future<void> search(String query) async {
-      bloc.add(CharacterListSearchChanged(query));
-      await Future<void>.delayed(afterDebounce);
+    /// Runs [body] on fake time with a Bloc that logs to [analytics].
+    void withBloc(void Function(FakeAsync async, CharacterListBloc bloc) body) {
+      fakeAsync((async) {
+        final bloc = CharacterListBloc(
+          GetCharacterPageUseCase(repository),
+          TrackSearchUseCase(analytics),
+        );
+        body(async, bloc);
+        closeIn(async, bloc);
+      });
     }
 
-    test(
-      'CHR-17: logs only the term that remains after the debounce',
-      () async {
+    void search(FakeAsync async, CharacterListBloc bloc, String query) {
+      bloc.add(CharacterListSearchChanged(query));
+      async.elapse(afterDebounce);
+    }
+
+    test('CHR-17.1: logs only the term that remains after the debounce', () {
+      withBloc((async, bloc) {
         bloc
           ..add(const CharacterListSearchChanged('r'))
           ..add(const CharacterListSearchChanged('ri'));
-        await search('rick');
+        search(async, bloc, 'rick');
 
         expect(analytics.events, [const AnalyticsEvent.searched(term: 'rick')]);
-      },
-    );
+      });
+    });
 
-    test(
-      'CHR-17: clearing the field or repeating the term logs nothing',
-      () async {
-        await search('rick');
-        await search('rick');
-        await search('');
+    test('CHR-17.2: clearing the field or repeating the term logs nothing', () {
+      withBloc((async, bloc) {
+        search(async, bloc, 'rick');
+        search(async, bloc, 'rick');
+        search(async, bloc, '');
 
         expect(analytics.events, hasLength(1));
-      },
-    );
+      });
+    });
   });
 
   group('next page', () {
     blocTest<CharacterListBloc, CharacterListState>(
-      'CHR-3: appends the next page',
+      'CHR-3.1: appends the next page',
       setUp: () =>
           stubPage(2, () async => Ok(testPage(2, ids: [3], hasMore: false))),
       build: build,
@@ -250,7 +270,7 @@ void main() {
     );
 
     blocTest<CharacterListBloc, CharacterListState>(
-      'CHR-7: a failure keeps the list, and retry clears it',
+      'CHR-7.2: a failure keeps the list, and retry clears it',
       setUp: () => stubPage(2, () async => const Err(failure)),
       build: build,
       seed: () => loaded,
@@ -271,7 +291,7 @@ void main() {
       ],
     );
 
-    test('CHR-3: a request while one is running is ignored', () async {
+    test('a request while one is running is ignored', () async {
       final slow = Completer<Result<Paginated<Character>>>();
       stubPage(2, () => slow.future);
       final bloc = build()..emit(loaded);
@@ -287,34 +307,36 @@ void main() {
     });
 
     blocTest<CharacterListBloc, CharacterListState>(
-      'CHR-3: does nothing on the last page',
+      'CHR-3.1: does nothing on the last page',
       build: build,
       seed: () => loaded.copyWith(hasMore: false),
       act: (bloc) => bloc.add(const CharacterListNextPageRequested()),
       expect: () => const <CharacterListState>[],
     );
 
-    test('CHR-5: a result arriving after a new search is dropped', () async {
-      final slow = Completer<Result<Paginated<Character>>>();
-      stubPage(2, () => slow.future);
-      stubPage(1, () async => Ok(testPage(1, ids: [9])), query: 'rick');
-      final bloc = build()..emit(loaded);
-      addTearDown(bloc.close);
+    test('CHR-5.1: a result arriving after a new search is dropped', () {
+      fakeAsync((async) {
+        final slow = Completer<Result<Paginated<Character>>>();
+        stubPage(2, () => slow.future);
+        stubPage(1, () async => Ok(testPage(1, ids: [9])), query: 'rick');
+        final bloc = build()..emit(loaded);
 
-      bloc.add(const CharacterListNextPageRequested());
-      await Future<void>.delayed(Duration.zero);
-      bloc.add(const CharacterListSearchChanged('rick'));
-      await Future<void>.delayed(afterDebounce);
-      slow.complete(Ok(testPage(2, ids: [3])));
-      await Future<void>.delayed(Duration.zero);
+        bloc.add(const CharacterListNextPageRequested());
+        async.flushMicrotasks();
+        bloc.add(const CharacterListSearchChanged('rick'));
+        async.elapse(afterDebounce);
+        slow.complete(Ok(testPage(2, ids: [3])));
+        async.flushMicrotasks();
 
-      expect(bloc.state.query, 'rick');
-      expect(bloc.state.characters, [testCharacter(9)]);
-      expect(bloc.state.page, 1);
-      expect(bloc.state.isLoadingMore, isFalse);
+        expect(bloc.state.query, 'rick');
+        expect(bloc.state.characters, [testCharacter(9)]);
+        expect(bloc.state.page, 1);
+        expect(bloc.state.isLoadingMore, isFalse);
+        closeIn(async, bloc);
+      });
     });
 
-    test('CHR-5: a failure arriving after a refresh is dropped', () async {
+    test('CHR-5.1: a failure arriving after a refresh is dropped', () async {
       final slow = Completer<Result<Paginated<Character>>>();
       stubPage(2, () => slow.future);
       stubPage(1, () async => Ok(testPage(1, ids: [7])), forceRefresh: true);
@@ -337,7 +359,7 @@ void main() {
 
   group('refresh', () {
     blocTest<CharacterListBloc, CharacterListState>(
-      'CHR-4: forces page 1 and replaces the list',
+      'CHR-4.1: forces page 1 and replaces the list',
       setUp: () => stubPage(
         1,
         () async => Ok(testPage(1, ids: [7])),
@@ -353,7 +375,7 @@ void main() {
     );
 
     blocTest<CharacterListBloc, CharacterListState>(
-      'CHR-19: a failure keeps the list and is reported once',
+      'CHR-19.1: a failure keeps the list and is reported once',
       setUp: () =>
           stubPage(1, () async => const Err(failure), forceRefresh: true),
       build: build,
@@ -400,22 +422,24 @@ void main() {
               .called(1),
     );
 
-    test('CHR-5: a result arriving after a new search is dropped', () async {
-      final slow = Completer<Result<Paginated<Character>>>();
-      stubPage(1, () => slow.future, forceRefresh: true);
-      stubPage(1, () async => Ok(testPage(1, ids: [9])), query: 'rick');
-      final bloc = build()..emit(loaded);
-      addTearDown(bloc.close);
+    test('CHR-5.1: a result arriving after a new search is dropped', () {
+      fakeAsync((async) {
+        final slow = Completer<Result<Paginated<Character>>>();
+        stubPage(1, () => slow.future, forceRefresh: true);
+        stubPage(1, () async => Ok(testPage(1, ids: [9])), query: 'rick');
+        final bloc = build()..emit(loaded);
 
-      bloc.add(const CharacterListRefreshRequested());
-      await Future<void>.delayed(Duration.zero);
-      bloc.add(const CharacterListSearchChanged('rick'));
-      await Future<void>.delayed(afterDebounce);
-      slow.complete(Ok(testPage(1, ids: [7])));
-      await Future<void>.delayed(Duration.zero);
+        bloc.add(const CharacterListRefreshRequested());
+        async.flushMicrotasks();
+        bloc.add(const CharacterListSearchChanged('rick'));
+        async.elapse(afterDebounce);
+        slow.complete(Ok(testPage(1, ids: [7])));
+        async.flushMicrotasks();
 
-      expect(bloc.state.characters, [testCharacter(9)]);
-      expect(bloc.state.isRefreshing, isFalse);
+        expect(bloc.state.characters, [testCharacter(9)]);
+        expect(bloc.state.isRefreshing, isFalse);
+        closeIn(async, bloc);
+      });
     });
   });
 }

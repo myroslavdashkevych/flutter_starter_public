@@ -51,7 +51,7 @@ void main() {
       expect(record.fetchedAt, now);
     });
 
-    test('CHR-10: a written record stores fetchedAt in UTC', () async {
+    test('a written record stores fetchedAt in UTC', () async {
       await dataSource.writeCharacter(testCharacterDto(1));
 
       final box = await Hive.openLazyBox<String>(
@@ -72,12 +72,15 @@ void main() {
       expect(await dataSource.readPage(page: 1), isNull);
     });
 
-    test('CHR-12: writing a page also stores each of its characters', () async {
-      await dataSource.writePage(page: 1, dto: testPageDto(ids: [3, 4]));
+    test(
+      'CHR-12.1: writing a page also stores each of its characters',
+      () async {
+        await dataSource.writePage(page: 1, dto: testPageDto(ids: [3, 4]));
 
-      expect((await dataSource.readCharacter(3))!.data, testCharacterDto(3));
-      expect((await dataSource.readCharacter(4))!.data, testCharacterDto(4));
-    });
+        expect((await dataSource.readCharacter(3))!.data, testCharacterDto(3));
+        expect((await dataSource.readCharacter(4))!.data, testCharacterDto(4));
+      },
+    );
 
     test('a written character is read back', () async {
       await dataSource.writeCharacter(testCharacterDto(5));
@@ -163,7 +166,7 @@ void main() {
               .keys;
 
       test(
-        'CHR-13: deletes records older than maxAge and keeps newer ones',
+        'CHR-13.1: deletes records older than maxAge and keeps newer ones',
         () async {
           expect(CharacterHiveDataSource.maxAge, const Duration(days: 90));
           await putRaw('character:1', envelope(ageInDays: 91));
@@ -175,19 +178,22 @@ void main() {
         },
       );
 
-      test('CHR-13: eviction deletes a record exactly maxAge old and keeps one '
-          'a second younger', () async {
-        const maxAge = CharacterHiveDataSource.maxAge;
-        await putRaw('character:1', envelope(age: maxAge));
-        await putRaw(
-          'character:2',
-          envelope(age: maxAge - const Duration(seconds: 1)),
-        );
+      test(
+        'CHR-13.1: eviction deletes a record exactly maxAge old and keeps one '
+        'a second younger',
+        () async {
+          const maxAge = CharacterHiveDataSource.maxAge;
+          await putRaw('character:1', envelope(age: maxAge));
+          await putRaw(
+            'character:2',
+            envelope(age: maxAge - const Duration(seconds: 1)),
+          );
 
-        await dataSource.evictExpired();
+          await dataSource.evictExpired();
 
-        expect(await cachedKeys(), ['character:2']);
-      });
+          expect(await cachedKeys(), ['character:2']);
+        },
+      );
 
       test('deletes records with another schema or unreadable', () async {
         await putRaw('character:1', envelope(ageInDays: 0, schemaVersion: 0));
@@ -257,6 +263,20 @@ void main() {
 
       verify(() => hive.openLazyBox<String>(CharacterHiveDataSource.boxName))
           .called(2);
+    });
+
+    test('an open that fails asynchronously is retried', () async {
+      when(() => hive.openLazyBox<String>(CharacterHiveDataSource.boxName))
+          .thenAnswer((_) async => throw const FileSystemException());
+
+      expect(await dataSource.readCharacter(1), isNull);
+      when(() => hive.openLazyBox<String>(CharacterHiveDataSource.boxName))
+          .thenAnswer((_) async => box);
+      expect(await dataSource.readCharacter(1), isNull);
+
+      verify(() => hive.openLazyBox<String>(CharacterHiveDataSource.boxName))
+          .called(2);
+      verify(() => box.get(CharacterHiveDataSource.characterKey(1))).called(1);
     });
 
     test('a failed open during eviction is not surfaced', () async {

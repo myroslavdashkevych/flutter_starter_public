@@ -54,8 +54,11 @@ Every rule names its source in brackets:
   `FooCallback` typedef; the method that handles it is `_handleFoo`, whether it is passed
   directly or called from a closure (`onTap: () => _handleSignOutTap(context)`). A method is
   never named `onFoo`. (Flutter style guide)
-- Exception to the rule above: a Bloc event handler is `_on<Event>` (`_onSearchChanged`).
-  (project: the bloc library convention, read by every Bloc user)
+- Exception to the rule above: a Bloc method that handles one event is `_on<Event>`
+  (`_onSearchChanged`), also when the handler of a sealed group calls it
+  (`_onSignOutRequested` in `ProfileBloc`); a method that several events share is named by what
+  it does (`_apply` in `SettingsBloc`). (project: the bloc library convention, read by every
+  Bloc user)
 
 ### Bloc events and states
 
@@ -65,6 +68,30 @@ Every rule names its source in brackets:
 - A state is `<Bloc>State`; its status enum is `<Bloc>Status` (`CharacterListStatus`).
   (project: the Bloc's name finds all its types)
 
+### ARB keys
+
+- A key is `<owner><Subject>[<Detail>]` in lowerCamelCase. The owner is the narrowest one that
+  shows the text: a screen name (`characterListEmpty`), a feature whose screens share it
+  (`authEmailEmpty`), an area whose entity several features show (`characterStatusAlive`),
+  `common` for a text that two or more features show (`commonRetry`), `failure` for failure
+  messages, `nav` for the bottom navigation, `app` for the app itself (`appTitle`).
+  (project: the key says where a text is used, so a search finds its screen)
+- A placeholder is named by its meaning (`{provider}`, `{email}`), never `{value}` or `{arg}`.
+  (project: the translator sees what the text will hold)
+- Checked by `tool/check_naming.dart`: every key of `app_en.arb` starts with an owner from
+  the list, ending at a word boundary (`appleCredential…` does not match `app`). Screen names
+  come from `_ScreenNames` in `app/router/routes.dart`, features from the folders of
+  `lib/presentation/` except `_shared`, areas from the contracts in `domain/repository/`. That
+  the owner is the narrowest and that `common` is used by two features is checked in review.
+
+### Design tokens
+
+- A constant of `AppColor`, `AppFont`, `AppSpacing` and `AppSize` and a field of
+  `AppColorExtension` is named by its role (`section`, `heading`, `successSeed`,
+  `thumbnail`) or by a step of a scale that an approved design defines (`small`, `large`),
+  never by its value or its look (`blue`, `spacing24`, `inter`). (project: a value changes
+  with the design; a role and a scale step do not)
+
 ### Files and types
 
 A class in `data` that wraps an SDK, a client or a storage names that technology; a class that
@@ -72,9 +99,6 @@ only combines other classes is named after its port with `Impl` (project: the na
 a class depends on):
 
 - `CharacterHiveDataSource`, `AuthFirebaseDataSource`: a data source wraps one technology.
-- `FirebaseAnalyticsService`: a service implementation wraps the SDK itself, with no data
-  source. Its file is named after the SDK and a port of the service folder; the checker
-  requires the class to implement that port.
 - `CharacterRepositoryImpl`: a repository combines its data sources and names no technology.
 
 | Kind | Pattern |
@@ -87,13 +111,13 @@ a class depends on):
 | Data source | `<area>_<type>_data_source.dart` -> `<Area><Type>DataSource`: `character_hive_data_source.dart` -> `CharacterHiveDataSource` |
 | Retrofit client | `character_api_data_source.dart` -> `CharacterApiDataSource` (type `api`) |
 | Data source exception | `auth_firebase_exception.dart` -> `AuthFirebaseException` |
-| Service implementation | `<sdk>_<port>.dart`: `firebase_analytics_service.dart` -> `FirebaseAnalyticsService` |
 | DI module of an area | `<area>_<type>_module.dart`: `auth_firebase_module.dart` -> `AuthFirebaseModule` |
-| DI module in `data/_shared` | `<sdk>_module.dart`: `hive_module.dart` -> `HiveModule`, `firebase_analytics_module.dart` -> `FirebaseAnalyticsModule` |
+| DI module in `data/_shared` | `<sdk>_module.dart`: `hive_module.dart` -> `HiveModule` |
 | DI module outside `data` | `<what it sets up>_module.dart`: `network_module.dart` -> `NetworkModule` |
-| Mapper | `<model>_mapper.dart`: `character_mapper.dart`, extensions `<Source>Mapper` |
+| Mapper | `<model>_mapper.dart`: `character_mapper.dart`. An extension on a DTO or an SDK type is `<Source>Mapper` (`CharacterDtoMapper`): the type belongs to one area. An extension on an entity is `<Entity>To<Target>Mapper`, with `<Target>` from its method `to<Target>` (`CharacterToFavoriteDtoMapper` with `toFavoriteDto`): an entity is shared by areas, so the name needs its direction to stay unique |
+| Extension (not a mapper) | `<Target><WhatItAdds>`, with the full name of the target type: `FailureMessage`, `BuildContextL10n`; in a file of its own, the file is its name in snake_case (`failure_message.dart`); an extension that serves a type stays in that type's file (`ThemeDataAppColor` in `app_color_extension.dart`) |
 | Use case | `<group>/<verb>_<noun>_use_case.dart`: `character/get_character_page_use_case.dart` -> `GetCharacterPageUseCase` (callable via `call`) |
-| Analytics use case | `<group>/track_<event>_use_case.dart` -> `TrackSearchUseCase` |
+| Analytics use case | `analytics/track_<event>_use_case.dart` -> `TrackSearchUseCase` |
 | Analytics event | `AnalyticsEvent.<pastTense>` -> `<PastTense>AnalyticsEvent`: `AnalyticsEvent.searched(term:)` -> `SearchedAnalyticsEvent` |
 | Bloc | `character_list_bloc.dart`, `character_list_event.dart`, `character_list_state.dart` |
 | Page | `character_list_page.dart` -> `CharacterListPage` |
@@ -107,12 +131,12 @@ a class depends on):
 - **Every folder and file name is singular**, in `lib/`, `test/` and `doc/` (the change folder
   slugs too), except a collection name (below), and so is every name formed from an area or
   feature: folders by kind (`entity/`, `repository/`, `use_case/`, `data_source/`, `model/`,
-  `mapper/`, `service/`, `wrapper/`, `component/`, `widget/`, `page/`, `const/`), files
+  `mapper/`, `wrapper/`, `component/`, `widget/`, `page/`, `const/`), files
   (`failure_message.dart`, `auth_validator.dart`), classes, use case groups, spec files, Hive
   box names, prefs keys, config keys, ARB key prefixes and screen names (`character`,
   `favorite`, `notification`; `character_list`, `favorite_list`; `CharacterRepository`,
   `character_cache`, `CHARACTER_CACHE_TTL_MINUTES`, `characterListEmpty`).
-- **Exceptions**, in one list, `_pluralNames` in `tool/check_imports.dart`:
+- **Exceptions**, in one list, `_pluralNames` in `tool/check_naming.dart`:
   - by convention: `settings` (the area stays plural, with everything formed from it:
     `SettingsRepository`, `settings.theme`), `utils` and `prefs`;
   - not a plural: `analytics` is an uncountable noun that only ends in `s`.
@@ -130,7 +154,7 @@ a class depends on):
 - **A route path** names its screen: each static segment is the screen name in kebab-case
   (`character_list` -> `/character-list`, `sign_in` -> `/sign-in`); a details route adds only
   `:id` (`/character-list/:id`).
-- Checked by `tool/check_imports.dart`: a folder under `lib/` or `test/` whose name ends in `s`
+- Checked by `tool/check_naming.dart`: a folder under `lib/` or `test/` whose name ends in `s`
   is on the list above; an area name (from its contract
   `domain/repository/<area>_repository.dart`) does not end in `s` unless listed; no folder or
   file in `lib/` starts with the plural of an area (`characters_module.dart`,
@@ -181,21 +205,46 @@ Members follow this order, with a blank line between groups (Flutter style guide
 - Where an extracted widget lives (project: the narrowest place that works):
   - used by one file: a private class `_Name` in that file, below the public widget;
   - used by several files of a feature: a public widget in the feature's `widget/` folder;
-  - used by several features: [architecture.md](architecture.md), Inside
-    `presentation/_shared`.
+  - used by a second consumer ([architecture.md](architecture.md), Principles):
+    [architecture.md](architecture.md), Inside `presentation/_shared`.
 - A local variable inside `build` that names a widget is allowed. (project: it names a part
   of the tree without the cost of a class, and rebuilds with `build` anyway)
 - Spacing comes from `AppSpacing` (`presentation/_shared/theme/const/app_spacing.dart`),
-  colors from `Theme.of(context).colorScheme` or, for the roles it lacks (`success`,
-  `warning`), from `Theme.of(context).appColor`, text styles and their fonts from
-  `textTheme`; no literal design values in widgets. `AppColor` and `AppFont` are read only by
-  the theme files (checked in review). (project: the theme owns the look,
-  [doc/workflow.md](../workflow.md), Source of truth)
+  element sizes, their corner radii and the paddings a brand sets from `AppSize`
+  (`app_size.dart` next to it), colors from `Theme.of(context).colorScheme` or, for the
+  roles it lacks (`success`, `warning`), from `Theme.of(context).appColor`, text styles and
+  their fonts from `textTheme`; no literal design values in widgets. `AppColor` and
+  `AppFont` are read only by the theme files (checked in review). (project: the theme owns
+  the look, [doc/workflow.md](../workflow.md), Source of truth)
+- A widget takes the existing token whose role matches its use, never one chosen by its value
+  (`AppSpacing.content` for a gap between items, because both are 16). A new token is added
+  only when no existing role fits, with a value that an approved design sets; without a
+  design, the closest existing role is used. Checked in review. (project: a token keeps one
+  role, so a design change of that role changes every place that has it, and no other)
 
 ## Language usage
 
-- Branching on a sealed type or an enum uses a `switch` expression or statement with patterns.
-  (project: the analyzer reports a missing case when a variant is added)
+- A field, method, getter or constant is private (`_name`) unless another file uses it, tests
+  included, or a type that its class implements or extends declares it; this holds in a
+  private class too. The one exception: the instance fields of public widgets, events,
+  routes, entities and DTOs are public, by the convention of their libraries; their static
+  constants follow the rule. A named constructor parameter sets a
+  private field directly: `{required this._remote}` is passed as `remote:`. Checked in
+  review. (project: a private member changes without touching another file, and the analyzer
+  reports an unused member only when it is private)
+- A constructor is declared in the class body with the class name
+  (`SignOutUseCase(this._repository);`, `Clock.from(...)`), never as a primary constructor in
+  the class header (`class SignOutUseCase(final AuthRepository _repository)`) and never with
+  the `new` or `factory` shorthand without the class name. Checked in review. (project: one
+  form in the whole app, the one that freezed, the other generators, most examples and agents
+  use)
+- A choice that gives each variant of a sealed type or an enum a result of its own uses a
+  `switch` expression or statement with patterns, also for two variants (`Ok` and `Err`,
+  `Brightness.light` and `Brightness.dark`), never an `if` with an `else` or a conditional
+  expression. A check of one variant against all the others stays an `if` or a conditional
+  expression (`if (result is Ok)`, `platform == TargetPlatform.iOS ? ios : android`).
+  (project: the analyzer reports a missing case when a variant is added; a check against all
+  the others has no case to miss)
 - `!` is used only where the state guarantees the value (a status that implies it); otherwise
   the value is checked. (project: a `!` that can fail is a crash the analyzer cannot see)
 - `async`/`await` instead of raw `then` chains. (Effective Dart)

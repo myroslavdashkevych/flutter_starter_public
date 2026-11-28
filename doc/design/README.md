@@ -3,7 +3,9 @@
 ## Status
 
 No approved designs yet. The demo app is theme-based: every screen uses theme tokens and shared
-widgets only, and every screen entry in `doc/spec/behavior/` says `Design: pending`.
+widgets only, and every screen entry in `doc/spec/behavior/` says `Design: pending`. The one
+exception is the Google and Apple sign-in buttons, whose look the providers' brand rules fix
+([spec/implementation/auth.md](../spec/implementation/auth.md), Sign-in buttons).
 
 ## Tool
 
@@ -22,8 +24,14 @@ Who owns what (spec, design, theme tokens) and what to do on a conflict:
 ## Screens
 
 - Only approved versions are stored, as WebP at 2x, under `screen/<area>/<screen>--<state>.webp`,
-  for example `screen/favorite/favorite-list--empty.webp`. `<screen>` and `<state>` match the
-  screen entry (`SCR-n`) and its states in the spec.
+  for example `screen/favorite/favorite-list--empty.webp`. `<area>` is the name of the
+  behavior file that defines the screen entry (`SCR-n`) or the dialog item (`## Dialogs`).
+  `<screen>` is the name of the screen's page file without `_page.dart`, or of the dialog's
+  file without `.dart`, in kebab-case (`character_detail_page.dart` -> `character-detail`).
+  `<state>` names one state of the entry's States line in kebab-case, by the fewest words
+  that tell it from the entry's other states: `empty` for "empty hint", `not-found` for "at
+  `/profile/favorite-list/:id`, not found with Remove from favorites", the tab's name for a
+  state of "one per selected tab". A dialog, which has no States line, uses `default`.
 - The screen entry links the file and the Figma node or Claude Design link:
   `Design: doc/design/screen/favorite/favorite-list--empty.webp, <link>`.
 - Source files (`.fig`) are not stored in the repository.

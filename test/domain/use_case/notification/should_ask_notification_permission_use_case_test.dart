@@ -11,7 +11,7 @@ import '../../../helper/fake_notification_repository.dart';
 class _MockRepository extends Mock implements NotificationRepository {}
 
 void main() {
-  test('NTF-2: asks while the user has not answered', () async {
+  test('NTF-1.1: asks while the user has not answered', () async {
     final repository = FakeNotificationRepository(asked: false);
 
     final result = await ShouldAskNotificationPermissionUseCase(repository)(());
@@ -20,7 +20,7 @@ void main() {
   });
 
   for (final agreed in [true, false]) {
-    test('NTF-2: does not ask again after the answer "$agreed"', () async {
+    test('NTF-2.3: does not ask again after the answer "$agreed"', () async {
       final repository = FakeNotificationRepository(asked: false);
       await RequestNotificationPermissionUseCase(repository)((agreed: agreed));
 

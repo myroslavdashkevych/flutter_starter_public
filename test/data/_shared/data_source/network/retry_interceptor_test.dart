@@ -199,7 +199,7 @@ void main() {
   }
 
   test(
-    'CHR-8: does not retry a 429 with Retry-After "10"',
+    'CHR-8.1: does not retry a 429 with Retry-After "10"',
     () => expectNoRetry('10'),
   );
 
@@ -252,6 +252,6 @@ void main() {
 
     expect(response.statusCode, 200);
     expect(sentTokens, ['Bearer old', 'Bearer new', 'Bearer new']);
-    verifyNever(() => tokenProvider.onUnauthorized());
+    verifyNever(() => tokenProvider.endSession());
   });
 }

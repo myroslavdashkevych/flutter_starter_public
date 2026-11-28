@@ -30,8 +30,8 @@ Rick and Morty API, characters endpoint, via `publicDio` (no auth header).
   - `Future<Result<Character>> getById(int id)`
 - Use cases ([architecture.md](../architecture.md), Use cases):
   - `GetCharacterPageUseCase` (a blank query means no search), `GetCharacterDetailUseCase`;
-  - `TrackSearchUseCase` (CHR-17) and `TrackCharacterOpenedUseCase` (CHR-18), which the Blocs
-    call at the moment the requirement names.
+  - `TrackSearchUseCase` (CHR-17) and `TrackCharacterOpenedUseCase` (CHR-18) in
+    `domain/use_case/analytics`, which the Blocs call at the moment the requirement names.
 
 ## Data
 
@@ -71,7 +71,7 @@ Rick and Morty API, characters endpoint, via `publicDio` (no auth header).
   `restartable` handler; only opening calls `TrackCharacterOpenedUseCase` (CHR-18). The route
   builder asks for the notification permission when the opened character loads, not after a
   failure or a retry (NTF-1).
-- The image widget with its retries is
-  `presentation/_shared/widget/image/character_image.dart`.
-- The API host limits bursts of requests (HTTP 429, `retry-after: 10`), which fast scrolling
-  reaches with an empty image cache.
+- The image widget with its retries (CHR-9) is
+  `presentation/_shared/widget/image/character_image.dart`. It retries because the image
+  host answers HTTP 429 (`retry-after: 10`) to a burst of image requests, which fast
+  scrolling reaches with an empty image cache.

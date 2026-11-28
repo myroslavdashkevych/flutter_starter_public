@@ -4,20 +4,24 @@ import 'package:flutter/widgets.dart';
 ///
 /// Only [PageRoute]s are screens: dialogs, bottom sheets and popups are ignored.
 /// A route without a name, like the shell on the root navigator, reports nothing
-/// when pushed; returning to it asks [coveredScreenName] after the frame, when
+/// when pushed; returning to it asks [_coveredScreenName] after the frame, when
 /// the navigators below have updated too.
 ///
 /// go_router also forwards the events of shell navigators to the observers of
 /// the root one, so each observer ignores routes of other navigators.
 class ScreenViewObserver extends NavigatorObserver {
-  ScreenViewObserver(this._logScreenView, {this.coveredScreenName});
+  ScreenViewObserver(this._logScreenView, {this._coveredScreenName});
 
   final void Function(String name) _logScreenView;
-  final String? Function()? coveredScreenName;
+  final String? Function()? _coveredScreenName;
   final _pages = <PageRoute<dynamic>>[];
 
   /// The route name on top of this navigator, null before it shows anything.
   String? get currentName => _activePages.lastOrNull?.settings.name;
+
+  // The observers outlive a navigator only in tests, where each test has one.
+  List<PageRoute<dynamic>> get _activePages =>
+      _pages..removeWhere((route) => !route.isActive);
 
   /// Reports the screen on top, for a return that causes no navigator change.
   void reportCurrent() => _report(currentName);
@@ -37,7 +41,7 @@ class ScreenViewObserver extends NavigatorObserver {
     final name = previousRoute.settings.name;
     if (name != null) {
       _report(name);
-    } else if (coveredScreenName case final covered?) {
+    } else if (_coveredScreenName case final covered?) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _report(covered()));
     }
   }
@@ -54,10 +58,6 @@ class ScreenViewObserver extends NavigatorObserver {
     _pages.add(newRoute);
     _report(newRoute.settings.name);
   }
-
-  // The observers outlive a navigator only in tests, where each test has one.
-  List<PageRoute<dynamic>> get _activePages =>
-      _pages..removeWhere((route) => !route.isActive);
 
   void _report(String? name) {
     if (name != null) _logScreenView(name);

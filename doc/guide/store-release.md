@@ -13,6 +13,16 @@ Finish [new-project.md](new-project.md) first: the rename, your own Firebase pro
 replaced starter content (icons, splash, hosting pages, contact, privacy policy), with
 the hosting pages deployed.
 
+Turn App Check on in both projects and both apps, and enforce it for Authentication once
+the release build's requests are verified ([setup.md](setup.md), App Check). Lower the
+sign-in quotas of the prod project ([setup.md](setup.md), Limit sign-in requests). If the app
+needs another password minimum than the starter's, set the password policy in both
+projects ([setup.md](setup.md), Password policy).
+
+You also need a Google Play Console developer account and an Apple Developer Program
+membership. Plan for the closed test that a new personal Play account needs ("Android",
+"Closed testing for new personal accounts").
+
 ## 2. Declare the data
 
 The two forms below describe what the starter collects with its current SDKs. Review them
@@ -20,11 +30,19 @@ against your app, including anything you added. The optional Analytics features 
 signals, linked Google Ads account, Data Sharing Settings, a User-ID) add data that these
 tables do not cover. The starter does not use them; check the Analytics property settings.
 
+App Check, once a project turns it on ([setup.md](setup.md), App Check), adds data these
+tables do not cover: the Firebase user agent (device metadata, installer and SDK versions,
+never linked to a user or device identifier), and the Play Integrity token on Android, the
+App Attest objects or the DeviceCheck token on iOS. Firebase lists this data without a store
+data type (Firebase docs, data collected by SDKs on Android and on iOS, checked
+2026-11-24); decide its rows with your declarations.
+
 ### App Privacy (App Store Connect)
 
 | SDK | Apple data type | Linked to user | Tracking | Purpose |
 |---|---|---|---|---|
 | Firebase Auth | Email Address | Yes | No | App Functionality |
+| Firebase Auth | Name (from the Google account, with Google sign-in) | Yes | No | App Functionality |
 | Firebase Auth | User ID | Yes | No | App Functionality |
 | Firebase Crashlytics | Crash Data | **Yes** | No | App Functionality |
 | Firebase Crashlytics | Other Diagnostic Data | **Yes** | No | App Functionality |
@@ -46,12 +64,17 @@ tables do not cover. The starter does not use them; check the Analytics property
 - **Email Address is not in the Privacy Report either:** the Firebase Auth manifest lists
   only User ID and diagnostic data, while Firebase documents the email as usage dependent.
   The app collects it for sign-up, so declare it.
+- **Name comes with Google sign-in:** Firebase Auth stores the name and the profile photo link
+  of the Google account (`displayName`, `photoURL`). The app does not show or send them.
+  Whether the photo link counts as Photos or Videos was not checked; decide it with your
+  declarations. Without Google sign-in, remove the Name row.
 
 ### Data safety (Google Play Console)
 
 | SDK | Data type | Collected | Shared | Optional | Purpose |
 |---|---|---|---|---|---|
 | Firebase Auth | Personal info: Email address | Yes | No | Yes: guests have no account | Account management, App functionality |
+| Firebase Auth | Personal info: Name (from the Google account, with Google sign-in) | Yes | No | Yes: guests have no account | Account management, App functionality |
 | Firebase Auth | Personal info: User IDs | Yes | No | Yes: guests have no account | Account management, App functionality |
 | Firebase Crashlytics | App info and performance: Crash logs, Diagnostics | Yes | No | Yes: the Settings switch | Analytics, App functionality |
 | Firebase Crashlytics | Device or other IDs: Crashlytics installation UUID, Firebase Installation ID | Yes | No | Yes: the Settings switch | Analytics |
@@ -148,14 +171,15 @@ your legal requirements in each market.
 
 ### How the switch behaves
 
-- It stops Analytics immediately. Dart errors stop reaching Crashlytics immediately.
-- Crashlytics itself applies `false` only from the next launch, so a native crash in the
-  same session can still be reported. The privacy policy says this.
-- Firebase Sessions stops from the next launch, together with Crashlytics.
-- While collection is off, Crashlytics stores crashes on the device and sends them once
-  collection is turned on. `FirebaseCrashReportingService` deletes them when collection is
-  off, so that turning it on later does not upload them.
-- It does not affect notifications (SET-8 in
+How the app applies it: [spec/implementation/observability.md](../spec/implementation/observability.md),
+Usage data collection. What this means for users:
+
+- Analytics and Dart error reports stop at once.
+- A native crash in the same session can still be reported, and Firebase Sessions stops only
+  from the next launch, together with Crashlytics. The privacy policy says this.
+- Crash reports stored on the device while collection is off are deleted, so turning
+  collection on later does not upload them.
+- Notifications are not affected (SET-8 in
   [spec/behavior/settings.md](../spec/behavior/settings.md)).
 
 ## 4. Push notifications
@@ -210,8 +234,9 @@ your legal requirements in each market.
 - [ ] **Play App Signing.** Enroll when you create the app: Google keeps the app signing
   key, and your key is the upload key. Then add the SHA-1 of the app signing key (Play
   Console → Setup → App signing) to the API key restriction
-  ([setup.md](setup.md), Restrict the API keys) and to the Firebase Android app
-  ([setup.md](setup.md), Committing Firebase configs).
+  ([setup.md](setup.md), Restrict the API keys) and to the Firebase Android app of the prod
+  project ([setup.md](setup.md), Google sign-in): without it, Google sign-in fails in builds
+  installed from Google Play.
 - [ ] **App content forms.** Privacy policy, App access (the test account), Ads, Content
   rating (the IARC questionnaire), Target audience, Data safety, Advertising ID.
 - [ ] **Closed testing for new personal accounts.** Before production access, a personal
@@ -238,6 +263,14 @@ your legal requirements in each market.
     upload reports success, but the build never appears in TestFlight. Set the page to
     the project's version, or raise `version` in `pubspec.yaml` to the page's version.
 - [ ] **App Privacy.** Use the table in "Declare the data".
+- [ ] **Sign in with Apple when Google sign-in is on.** If `config/prod.json` has
+  `AUTH_GOOGLE_ENABLED` `true`, it also has `AUTH_APPLE_ENABLED` `true`, and Apple is set up
+  ([setup.md](setup.md), Enable Sign in with Apple). App Store Review Guideline 4.8 requires an
+  equivalent login with limited data collection, a private email option and no ad tracking
+  without consent next to Google sign-in; Sign in with Apple is one ([source](https://developer.apple.com/app-store/review/guidelines/),
+  checked on 2026-11-19). `tool/check_setup.dart` warns while the flags break this. The other
+  way is `AUTH_GOOGLE_ENABLED` `false`, which removes Google sign-in from the Android build
+  too: one config file serves both platforms.
 - [ ] **Build:**
   ```bash
   fvm flutter build ipa --flavor prod --dart-define-from-file=config/prod.json --obfuscate --split-debug-info=build/symbols/ios
@@ -250,7 +283,9 @@ your legal requirements in each market.
   - `Errors Encountered` is absent;
   - Tracking is `NO` everywhere;
   - it lists User ID, Device ID, Crash Data, Other Diagnostic Data and Other Data Types;
-  - Analytics is absent, which is expected ("Declare the data").
+  - Analytics is absent, which is expected ("Declare the data");
+  - the Google Sign-In SDK (from `google_sign_in`) is in it. Its entries were not checked on
+    the starter: declare what it lists.
 
   Then upload the build and watch for an email about missing manifests or API declarations
   (`ITMS-91061`, `ITMS-91053`). **Not confirmed in Apple's documentation:** the pages could
@@ -296,6 +331,8 @@ These steps have not been run on the starter.
 
 ## Sources
 
+- [Apple: developer account overview](https://developer.apple.com/support/compare-memberships/)
+  (checked on 2026-11-20)
 - [Apple: upcoming requirements](https://developer.apple.com/news/upcoming-requirements/)
 - [Apple: SDKs that need a privacy manifest](https://developer.apple.com/support/third-party-SDK-requirements/)
 - [Firebase: data collected by SDKs on Android](https://firebase.google.com/docs/android/play-data-disclosure)
@@ -310,6 +347,8 @@ These steps have not been run on the starter.
 - [Google Analytics: Google Play Data safety](https://support.google.com/analytics/answer/11582702)
 - [Google Analytics: App Store privacy details](https://support.google.com/analytics/answer/10285841)
 - [Google Analytics: data collection](https://support.google.com/analytics/answer/11593727)
+- [Play Console: get started](https://support.google.com/googleplay/android-developer/answer/6112435)
+  (checked on 2026-11-20)
 - [Play Console: Advertising ID](https://support.google.com/googleplay/android-developer/answer/6048248)
 - [Play Console: testing requirements for new personal accounts](https://support.google.com/googleplay/android-developer/answer/14151465)
 - [Play Console: account deletion requirements](https://support.google.com/googleplay/android-developer/answer/13327111)

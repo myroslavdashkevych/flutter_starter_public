@@ -1,12 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_starter/domain/_shared/wrapper/pagination/paginated.dart';
 import 'package:flutter_starter/domain/_shared/wrapper/result/failure.dart';
 import 'package:flutter_starter/domain/_shared/wrapper/result/result.dart';
-import 'package:flutter_starter/domain/entity/app_user.dart';
 import 'package:flutter_starter/domain/entity/character.dart';
+import 'package:flutter_starter/domain/entity/user.dart';
+import 'package:flutter_starter/domain/use_case/analytics/track_search_use_case.dart';
 import 'package:flutter_starter/domain/use_case/character/get_character_page_use_case.dart';
-import 'package:flutter_starter/domain/use_case/character/track_search_use_case.dart';
 import 'package:flutter_starter/l10n/gen/app_localizations.dart';
 import 'package:flutter_starter/presentation/_shared/l10n/app_localizations_delegate.dart';
 import 'package:flutter_starter/presentation/character_list/bloc/character_list_bloc.dart';
@@ -19,7 +20,7 @@ import 'package:mocktail/mocktail.dart';
 import '../../../helper/accessibility.dart';
 import '../../../helper/auth_fixture.dart';
 import '../../../helper/character_fixture.dart';
-import '../../../helper/fake_analytics_service.dart';
+import '../../../helper/fake_analytics_repository.dart';
 import '../../../helper/fake_favorite_repository.dart';
 import '../../../helper/mock.dart';
 
@@ -41,6 +42,7 @@ void main() {
     CharacterListState state, {
     Widget Function(Character character)? toggleBuilder,
     ThemeData? theme,
+    Locale locale = const Locale('en'),
   }) async {
     // Created here so its debounce timer runs on the test's fake clock. In
     // that fake zone the future of close() never completes, so it is not
@@ -49,7 +51,7 @@ void main() {
     if (currentBloc == null) {
       currentBloc = bloc = CharacterListBloc(
         GetCharacterPageUseCase(repository),
-        TrackSearchUseCase(FakeAnalyticsService()),
+        TrackSearchUseCase(FakeAnalyticsRepository()),
       );
       addTearDown(() => unawaited(currentBloc!.close()));
     }
@@ -57,7 +59,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: theme,
-        locale: const Locale('en'),
+        locale: locale,
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: BlocProvider.value(
@@ -80,10 +82,10 @@ void main() {
   });
 
   group('favorite toggle', () {
-    testWidgets('FAV-2: is hidden from a guest', (tester) async {
+    testWidgets('FAV-2.1: is hidden from a guest', (tester) async {
       final authRepository = MockAuthRepository();
       when(authRepository.authStateChanges)
-          .thenAnswer((_) => Stream<AppUser?>.value(null));
+          .thenAnswer((_) => Stream<User?>.value(null));
       await pumpPage(
         tester,
         loaded,
@@ -98,22 +100,23 @@ void main() {
       expect(find.byType(IconButton), findsNothing);
     });
 
-    testWidgets('FAV-1: shows a signed-in user the state of every character', (
-      tester,
-    ) async {
-      await pumpPage(
-        tester,
-        loaded,
-        toggleBuilder: favoriteToggleBuilder(
-          signedInAuthRepository(),
-          FakeFavoriteRepository([testCharacter(1)]),
-        ),
-      );
-      await tester.pump();
+    testWidgets(
+      'FAV-1.1: shows a signed-in user the state of every character',
+      (tester) async {
+        await pumpPage(
+          tester,
+          loaded,
+          toggleBuilder: favoriteToggleBuilder(
+            signedInAuthRepository(),
+            FakeFavoriteRepository([testCharacter(1)]),
+          ),
+        );
+        await tester.pump();
 
-      expect(find.byIcon(Icons.favorite), findsOneWidget);
-      expect(find.byIcon(Icons.favorite_border), findsOneWidget);
-    });
+        expect(find.byIcon(Icons.favorite), findsOneWidget);
+        expect(find.byIcon(Icons.favorite_border), findsOneWidget);
+      },
+    );
 
     testWidgets('tapping it does not open the character', (tester) async {
       final favorites = FakeFavoriteRepository();
@@ -134,7 +137,7 @@ void main() {
       expect(selected, isEmpty);
     });
 
-    testWidgets('ACC-1: the favorite toggle announces its action', (
+    testWidgets('ACC-1.2: the favorite toggle announces its action', (
       tester,
     ) async {
       final semantics = tester.ensureSemantics();
@@ -163,7 +166,7 @@ void main() {
     });
   });
 
-  testAccessibility((tester, theme) async {
+  testAccessibility((tester, theme, locale) async {
     await pumpPage(
       tester,
       loaded,
@@ -172,6 +175,7 @@ void main() {
         FakeFavoriteRepository([testCharacter(1)]),
       ),
       theme: theme,
+      locale: locale,
     );
     await tester.pump();
   });
@@ -182,7 +186,7 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
   });
 
-  testWidgets('CHR-7: shows the failure and retries', (tester) async {
+  testWidgets('CHR-7.1: shows the failure and retries', (tester) async {
     when(() => repository.getPage(page: 1))
         .thenAnswer((_) async => Ok(testPage(1)));
     await pumpPage(
@@ -203,7 +207,7 @@ void main() {
     verify(() => repository.getPage(page: 1)).called(1);
   });
 
-  testWidgets('CHR-6: tells an empty list from an empty search', (
+  testWidgets('CHR-6.1: tells an empty list from an empty search', (
     tester,
   ) async {
     await pumpPage(
@@ -226,7 +230,7 @@ void main() {
     expect(find.text('Nothing matches your search.'), findsOneWidget);
   });
 
-  testWidgets('CHR-1: shows the characters and reports the tapped one', (
+  testWidgets('CHR-1.1: shows the characters and reports the tapped one', (
     tester,
   ) async {
     await pumpPage(tester, loaded);
@@ -237,14 +241,14 @@ void main() {
     expect(selected, [2]);
   });
 
-  testWidgets('CHR-3: shows the progress of loading more', (tester) async {
+  testWidgets('CHR-3.1: shows the progress of loading more', (tester) async {
     await pumpPage(tester, loaded.copyWith(isLoadingMore: true));
 
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
     expect(find.text('Character 1'), findsOneWidget);
   });
 
-  testWidgets('CHR-7: shows an inline retry when loading more fails', (
+  testWidgets('CHR-7.2: shows an inline retry when loading more fails', (
     tester,
   ) async {
     when(() => repository.getPage(page: 2))
@@ -265,7 +269,9 @@ void main() {
     verify(() => repository.getPage(page: 2)).called(1);
   });
 
-  testWidgets('CHR-19: a refresh failure shows one snack bar', (tester) async {
+  testWidgets('CHR-19.1: a refresh failure shows one snack bar', (
+    tester,
+  ) async {
     await pumpPage(tester, loaded);
 
     bloc!.emit(loaded.copyWith(refreshFailure: const Failure.network()));
@@ -285,7 +291,7 @@ void main() {
     expect(find.byType(SnackBar), findsOneWidget);
   });
 
-  testWidgets('CHR-3: scrolling past 80% requests the next page', (
+  testWidgets('CHR-3.1: scrolling past 80% requests the next page', (
     tester,
   ) async {
     when(() => repository.getPage(page: 2))
@@ -306,7 +312,31 @@ void main() {
     verify(() => repository.getPage(page: 2)).called(1);
   });
 
-  testWidgets('CHR-2: typing sends a search event', (tester) async {
+  testWidgets('CHR-4.1: pulling down refreshes page 1 and replaces the list', (
+    tester,
+  ) async {
+    final refresh = Completer<Result<Paginated<Character>>>();
+    when(() => repository.getPage(page: 1, forceRefresh: true))
+        .thenAnswer((_) => refresh.future);
+    // The last page, so the pull does not also request the next one.
+    await pumpPage(tester, loaded.copyWith(hasMore: false));
+
+    await tester.fling(find.byType(ListView), const Offset(0, 400), 1000);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+
+    verify(() => repository.getPage(page: 1, forceRefresh: true)).called(1);
+    expect(find.byType(RefreshProgressIndicator), findsOneWidget);
+
+    refresh.complete(Ok(testPage(1, ids: [7], hasMore: false)));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Character 7'), findsOneWidget);
+    expect(find.text('Character 1'), findsNothing);
+    expect(find.byType(RefreshProgressIndicator), findsNothing);
+  });
+
+  testWidgets('CHR-2.1: typing sends a search event', (tester) async {
     when(() => repository.getPage(page: 1, query: 'rick'))
         .thenAnswer((_) async => Ok(testPage(1, ids: [5], hasMore: false)));
     await pumpPage(tester, loaded);

@@ -13,7 +13,7 @@ void main() {
 
   late _MockCacheManager cacheManager;
 
-  void verifyDownloads(String url, int count) {
+  void expectDownloads(String url, int count) {
     verify(
       () => cacheManager.getFileStream(
         url,
@@ -53,31 +53,32 @@ void main() {
     ).thenAnswer((_) => Stream.error(Exception('Too many requests')));
   });
 
-  testWidgets('CHR-9: retries a failed download, then shows the icon', (
-    tester,
-  ) async {
-    await pumpImage(tester, urlA);
-    expect(brokenIcon, findsNothing);
+  testWidgets(
+    'CHR-9.1, CHR-9.2: retries a failed download, then shows the icon',
+    (tester) async {
+      await pumpImage(tester, urlA);
+      expect(brokenIcon, findsNothing);
 
-    for (var retry = 0; retry < CharacterImage.maxRetries; retry++) {
+      for (var retry = 0; retry < CharacterImage.maxRetries; retry++) {
+        await waitForRetry(tester);
+      }
+      expect(brokenIcon, findsOneWidget);
+
       await waitForRetry(tester);
-    }
-    expect(brokenIcon, findsOneWidget);
+      expectDownloads(urlA, CharacterImage.maxRetries + 1);
+    },
+  );
 
-    await waitForRetry(tester);
-    verifyDownloads(urlA, CharacterImage.maxRetries + 1);
-  });
-
-  testWidgets('CHR-9: waits for the delay before retrying', (tester) async {
+  testWidgets('CHR-9.1: waits for the delay before retrying', (tester) async {
     await pumpImage(tester, urlA);
 
     await tester.pump(CharacterImage.retryDelay - const Duration(seconds: 1));
     await tester.pump();
 
-    verifyDownloads(urlA, 1);
+    expectDownloads(urlA, 1);
   });
 
-  testWidgets('CHR-9: a new url starts with all its retries', (tester) async {
+  testWidgets('a new url starts with all its retries', (tester) async {
     await pumpImage(tester, urlA);
     for (var retry = 0; retry < CharacterImage.maxRetries; retry++) {
       await waitForRetry(tester);
@@ -96,6 +97,6 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(CharacterImage.retryDelay);
 
-    verifyDownloads(urlA, 1);
+    expectDownloads(urlA, 1);
   });
 }

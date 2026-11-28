@@ -92,7 +92,7 @@ void main() {
   });
 
   group('toggle', () {
-    test('FAV-1: adds the character, then removes it', () async {
+    test('FAV-1.1, FAV-1.2: adds the character, then removes it', () async {
       final repository = build();
 
       expect(
@@ -108,7 +108,7 @@ void main() {
       expect(await repository.watchAll(alice).first, isEmpty);
     });
 
-    test('FAV-3: notifies the streams', () async {
+    test('FAV-3.1: notifies the streams', () async {
       final repository = build();
       final isFavorite = <bool>[];
       final all = <List<Character>>[];
@@ -131,7 +131,7 @@ void main() {
   });
 
   group('storage', () {
-    test('FAV-5, FAV-7: survives a restart, newest first', () async {
+    test('FAV-5.1, FAV-7.1: survives a restart, newest first', () async {
       final repository = build();
       await repository.toggle(alice, testCharacter(1));
       await repository.toggle(alice, testCharacter(2));
@@ -181,7 +181,7 @@ void main() {
       expect((stored['data'] as Map<String, dynamic>)['name'], 'Character 1');
     });
 
-    test('FAV-5: a new favorite stores addedAt in UTC', () async {
+    test('a new favorite stores addedAt in UTC', () async {
       await build().toggle(alice, testCharacter(1));
 
       final box = await openBox(alice);
@@ -191,7 +191,7 @@ void main() {
       expect(stored['addedAt'], endsWith('Z'));
     });
 
-    test('FAV-8: a record with another schema is skipped and kept', () async {
+    test('FAV-8.1: a record with another schema is skipped and kept', () async {
       final box = await openBox(alice);
       await box.put('1', envelope(99, testCharacter(1)));
       await box.put('2', envelope(1, testCharacter(2)));
@@ -203,7 +203,7 @@ void main() {
       );
     });
 
-    test('FAV-8: a corrupt record is skipped, kept and logged', () async {
+    test('FAV-8.1: a corrupt record is skipped, kept and logged', () async {
       final box = await openBox(alice);
       await box.put('1', 'not json');
       await box.put('2', envelope(1, testCharacter(2)));
@@ -213,7 +213,7 @@ void main() {
       expect(talker.history, isNotEmpty);
     });
 
-    test('FAV-8: toggling a skipped record overwrites it', () async {
+    test('toggling a skipped record overwrites it', () async {
       final box = await openBox(alice);
       await box.put('1', 'not json');
       final repository = build();
@@ -226,7 +226,7 @@ void main() {
   });
 
   group('users', () {
-    test('FAV-16: every user has a separate box', () async {
+    test('FAV-16.2: every user has a separate box', () async {
       final repository = build();
       await repository.toggle(alice, testCharacter(1));
       await repository.toggle(bob, testCharacter(2));
@@ -235,7 +235,7 @@ void main() {
       expect(await favoriteIds(repository, bob), [2]);
     });
 
-    test('FAV-16: two users watched at once never see each other', () async {
+    test('FAV-16.2: two users watched at once never see each other', () async {
       final repository = build();
       final aliceCharacters = <List<Character>>[];
       final bobCharacters = <List<Character>>[];
@@ -257,7 +257,7 @@ void main() {
     });
 
     test(
-      "FAV-16: a user's favorites come back after the box was closed",
+      "FAV-16.3: a user's favorites come back after the box was closed",
       () async {
         final repository = build();
         await repository.toggle(alice, testCharacter(1));
@@ -318,7 +318,7 @@ void main() {
     Future<bool> boxExists(String uid) =>
         Hive.boxExists(FavoriteHiveDataSource.boxName(uid));
 
-    test('PRF-6: deletes the box of the user', () async {
+    test('PRF-6.1: deletes the box of the user', () async {
       final repository = build();
       await repository.toggle(alice, testCharacter(1));
 
@@ -395,7 +395,7 @@ void main() {
     });
 
     test(
-      'FAV-9: a box that cannot open gives an empty list and is logged',
+      'FAV-9.1: a box that cannot open gives an empty list and is logged',
       () async {
         when(() => dataSource.readAll(alice)).thenThrow(Exception('locked'));
 
@@ -406,7 +406,7 @@ void main() {
       },
     );
 
-    test('FAV-9: toggle returns a cache failure', () async {
+    test('FAV-9.2: toggle returns a cache failure', () async {
       when(() => dataSource.readAll(alice)).thenAnswer((_) async => []);
       when(() => dataSource.write(alice, any()))
           .thenThrow(Exception('disk full'));
@@ -426,7 +426,7 @@ void main() {
     });
 
     test(
-      'FAV-9: toggle reads the box again after a failed first read',
+      'FAV-9.2: toggle reads the box again after a failed first read',
       () async {
         var attempts = 0;
         when(() => dataSource.readAll(alice)).thenAnswer((_) async {
@@ -446,7 +446,7 @@ void main() {
       },
     );
 
-    test('FAV-9: a failed toggle read returns a cache failure', () async {
+    test('FAV-9.2: a failed toggle read returns a cache failure', () async {
       when(() => dataSource.readAll(alice)).thenThrow(Exception('locked'));
 
       final result = await build(dataSource).toggle(alice, testCharacter(1));
@@ -461,7 +461,7 @@ void main() {
       );
     });
 
-    test('FAV-9: a new listener reads again after a failed read', () async {
+    test('a new listener reads again after a failed read', () async {
       var attempts = 0;
       when(() => dataSource.readAll(alice)).thenAnswer((_) async {
         if (attempts++ == 0) throw Exception('locked');

@@ -73,7 +73,7 @@ void main() {
       await subscription.cancel();
     });
 
-    test('NTF-6: emits the FCM message that launched the app', () async {
+    test('NTF-6.2: emits the FCM message that launched the app', () async {
       when(fcm.initialMessage).thenAnswer(
         (_) async => const RemoteMessage(data: {'route': '/character-list/1'}),
       );
@@ -111,7 +111,7 @@ void main() {
   });
 
   test(
-    'NTF-4: showForeground passes the message to the local data source',
+    'NTF-4.1: showForeground passes the message to the local data source',
     () async {
       when(
         () => localNotifications.show(
@@ -141,12 +141,15 @@ void main() {
   );
 
   group('failures become Err', () {
-    test('NTF-5: register, as a warning that is not a crash report', () async {
-      when(fcm.register).thenThrow(Exception('no network'));
+    test(
+      'NTF-5.1: register, as a warning that is not a crash report',
+      () async {
+        when(fcm.register).thenThrow(Exception('no network'));
 
-      expect(await repository.register(), _isErr(const Failure.unexpected()));
-      expect(talker.history.single.logLevel, LogLevel.warning);
-    });
+        expect(await repository.register(), _isErr(const Failure.unexpected()));
+        expect(talker.history.single.logLevel, LogLevel.warning);
+      },
+    );
 
     test('requestPermission', () async {
       when(fcm.requestPermission).thenThrow(Exception('channel'));

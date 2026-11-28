@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('NAV-8: no Android intent filter opens the app from a link', () {
+  test('NAV-8.1: no Android intent filter opens the app from a link', () {
     final manifests = Directory('android/app/src')
         .listSync()
         .whereType<Directory>()
@@ -28,9 +28,19 @@ void main() {
     }
   });
 
-  test('NAV-8: no iOS URL scheme is registered', () {
+  test('NAV-8.2: the only iOS URL scheme is the Google Sign-In redirect', () {
     final plist = File('ios/Runner/Info.plist').readAsStringSync();
+    final schemeLists = RegExp(
+      r'<key>CFBundleURLSchemes</key>\s*<array>([\s\S]*?)</array>',
+    ).allMatches(plist);
+    final schemes = [
+      for (final list in schemeLists)
+        for (final scheme in RegExp(
+          r'<string>(.*?)</string>',
+        ).allMatches(list[1]!))
+          scheme[1],
+    ];
 
-    expect(plist, isNot(contains('CFBundleURLTypes')));
+    expect(schemes, [r'$(GOOGLE_REVERSED_CLIENT_ID)']);
   });
 }

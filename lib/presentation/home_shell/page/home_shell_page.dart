@@ -1,4 +1,4 @@
-import 'package:flutter_starter/presentation/_shared/l10n/l10n_extension.dart';
+import 'package:flutter_starter/presentation/_shared/l10n/build_context_l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 class HomeShellPage extends StatelessWidget {
@@ -23,15 +23,18 @@ class HomeShellPage extends StatelessWidget {
         onDestinationSelected: onDestinationSelected,
         destinations: [
           NavigationDestination(
-            icon: const Icon(Icons.list),
+            icon: const Icon(Icons.list_outlined),
+            selectedIcon: const Icon(Icons.list),
             label: l10n.navCharacterList,
           ),
           NavigationDestination(
-            icon: const Icon(Icons.person),
+            icon: const Icon(Icons.person_outlined),
+            selectedIcon: const Icon(Icons.person),
             label: l10n.navProfile,
           ),
           NavigationDestination(
-            icon: const Icon(Icons.settings),
+            icon: const Icon(Icons.settings_outlined),
+            selectedIcon: const Icon(Icons.settings),
             label: l10n.navSettings,
           ),
         ],

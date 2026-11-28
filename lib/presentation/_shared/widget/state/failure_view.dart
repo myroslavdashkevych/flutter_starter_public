@@ -1,7 +1,7 @@
 import 'package:flutter_starter/domain/_shared/wrapper/result/failure.dart';
+import 'package:flutter_starter/presentation/_shared/l10n/build_context_l10n.dart';
 import 'package:flutter_starter/presentation/_shared/l10n/failure_message.dart';
-import 'package:flutter_starter/presentation/_shared/l10n/l10n_extension.dart';
-import 'package:flutter_starter/presentation/_shared/theme/const/app_spacing.dart';
+import 'package:flutter_starter/presentation/_shared/widget/state/message_view.dart';
 import 'package:material_ui/material_ui.dart';
 
 class FailureView extends StatelessWidget {
@@ -13,16 +13,9 @@ class FailureView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.content),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(failure.message(l10n), textAlign: TextAlign.center),
-          const SizedBox(height: AppSpacing.inline),
-          TextButton(onPressed: onRetry, child: Text(l10n.commonRetry)),
-        ],
-      ),
+    return MessageView.withSecondaryAction(
+      text: failure.message(l10n),
+      action: TextButton(onPressed: onRetry, child: Text(l10n.commonRetry)),
     );
   }
 }
