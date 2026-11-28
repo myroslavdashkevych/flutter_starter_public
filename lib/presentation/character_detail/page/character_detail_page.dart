@@ -1,12 +1,14 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_starter/domain/_shared/wrapper/result/failure.dart';
 import 'package:flutter_starter/domain/entity/character.dart';
+import 'package:flutter_starter/presentation/_shared/l10n/build_context_l10n.dart';
 import 'package:flutter_starter/presentation/_shared/l10n/character_status_label.dart';
 import 'package:flutter_starter/presentation/_shared/l10n/failure_message.dart';
-import 'package:flutter_starter/presentation/_shared/l10n/l10n_extension.dart';
-import 'package:flutter_starter/presentation/_shared/theme/const/app_spacing.dart';
+import 'package:flutter_starter/presentation/_shared/theme/build_context_page_padding.dart';
 import 'package:flutter_starter/presentation/_shared/widget/image/character_image.dart';
 import 'package:flutter_starter/presentation/_shared/widget/state/failure_view.dart';
+import 'package:flutter_starter/presentation/_shared/widget/state/loading_view.dart';
+import 'package:flutter_starter/presentation/_shared/widget/state/message_view.dart';
 import 'package:flutter_starter/presentation/character_detail/bloc/character_detail_bloc.dart';
 import 'package:flutter_starter/presentation/character_detail/bloc/character_detail_event.dart';
 import 'package:flutter_starter/presentation/character_detail/bloc/character_detail_state.dart';
@@ -41,33 +43,17 @@ class CharacterDetailPage extends StatelessWidget {
           ],
         ),
         body: switch (state) {
-          CharacterDetailLoading() => const Center(
-            child: CircularProgressIndicator(),
-          ),
+          CharacterDetailLoading() => const LoadingView(),
           CharacterDetailFailed(failure: final NotFoundFailure failure)
               when notFoundActionBuilder != null =>
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.content),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: AppSpacing.inline,
-                  children: [
-                    Text(
-                      failure.message(context.l10n),
-                      textAlign: TextAlign.center,
-                    ),
-                    notFoundActionBuilder!(context),
-                  ],
-                ),
-              ),
+            MessageView(
+              text: failure.message(context.l10n),
+              action: notFoundActionBuilder!(context),
             ),
-          CharacterDetailFailed(:final failure) => Center(
-            child: FailureView(
-              failure: failure,
-              onRetry: () => context.read<CharacterDetailBloc>().add(
-                CharacterDetailRetried(id),
-              ),
+          CharacterDetailFailed(:final failure) => FailureView(
+            failure: failure,
+            onRetry: () => context.read<CharacterDetailBloc>().add(
+              CharacterDetailRetried(id),
             ),
           ),
           CharacterDetailLoaded(:final character) => _CharacterDetail(
@@ -80,42 +66,43 @@ class CharacterDetailPage extends StatelessWidget {
 }
 
 class _CharacterDetail extends StatelessWidget {
-  const _CharacterDetail({required this.character});
+  const _CharacterDetail({required this._character});
 
-  final Character character;
+  final Character _character;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return ListView(
+      padding: context.pagePadding(),
       children: [
         AspectRatio(
           aspectRatio: 1,
-          child: CharacterImage(url: character.imageUrl),
+          child: CharacterImage(url: _character.imageUrl),
         ),
         _CharacterField(
           label: l10n.characterDetailStatus,
-          value: character.status.label(l10n),
+          value: _character.status.label(l10n),
         ),
         _CharacterField(
           label: l10n.characterDetailSpecies,
-          value: character.species,
+          value: _character.species,
         ),
         _CharacterField(
           label: l10n.characterDetailGender,
-          value: character.gender,
+          value: _character.gender,
         ),
         _CharacterField(
           label: l10n.characterDetailOrigin,
-          value: character.originName,
+          value: _character.originName,
         ),
         _CharacterField(
           label: l10n.characterDetailLocation,
-          value: character.locationName,
+          value: _character.locationName,
         ),
         _CharacterField(
           label: l10n.characterDetailEpisodes,
-          value: '${character.episodeCount}',
+          value: '${_character.episodeCount}',
         ),
       ],
     );
@@ -123,13 +110,13 @@ class _CharacterDetail extends StatelessWidget {
 }
 
 class _CharacterField extends StatelessWidget {
-  const _CharacterField({required this.label, required this.value});
+  const _CharacterField({required this._label, required this._value});
 
-  final String label;
-  final String value;
+  final String _label;
+  final String _value;
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(title: Text(label), subtitle: Text(value));
+    return ListTile(title: Text(_label), subtitle: Text(_value));
   }
 }

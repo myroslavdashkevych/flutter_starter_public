@@ -14,6 +14,10 @@ abstract final class AppTheme {
         brightness: brightness,
       ),
       fontFamily: AppFont.body,
+      inputDecorationTheme: const InputDecorationThemeData(
+        border: OutlineInputBorder(),
+        errorMaxLines: 3,
+      ),
       extensions: [AppColorExtension.of(brightness)],
     );
     return theme.copyWith(textTheme: _withHeadingFont(theme.textTheme));

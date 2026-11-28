@@ -12,10 +12,12 @@ void main() {
     int currentIndex = 0,
     ValueChanged<int>? onDestinationSelected,
     ThemeData? theme,
+    Locale? locale,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: theme,
+        locale: locale,
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: HomeShellPage(
@@ -28,9 +30,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testAccessibility((tester, theme) => pumpPage(tester, theme: theme));
+  testAccessibility(
+    (tester, theme, locale) => pumpPage(tester, theme: theme, locale: locale),
+  );
 
-  testWidgets('NAV-2: shows the child and the tabs in order', (tester) async {
+  testWidgets('NAV-2.1: shows the child and the tabs in order', (tester) async {
     await pumpPage(tester);
 
     expect(find.text('child'), findsOneWidget);
@@ -40,7 +44,7 @@ void main() {
     expect(labels, ['Characters', 'Profile', 'Settings']);
   });
 
-  testWidgets('highlights the current tab', (tester) async {
+  testWidgets('NAV-2.3: highlights the current tab', (tester) async {
     await pumpPage(tester, currentIndex: 2);
 
     final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));

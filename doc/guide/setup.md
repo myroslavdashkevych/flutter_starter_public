@@ -1,5 +1,15 @@
 # Setup
 
+**Here:** how the project is set up and how a developer changes that setup: tools,
+identifiers, FVM, platforms, flavors, Firebase and its services, the security checklist,
+generated code, lints, the theme, the native splash, launcher icons, hosted pages,
+associated domains, deep links and the iOS privacy manifest.
+
+**Not here:** CI, Dependabot and branch protection ([ci.md](ci.md)); the setup of the AI
+agents ([agent.md](agent.md)); turning a copy into a new app
+([new-project.md](new-project.md)); store submission ([store-release.md](store-release.md));
+fixes for failed builds and runs ([troubleshooting.md](troubleshooting.md)).
+
 ## Quick start
 
 You need:
@@ -10,6 +20,10 @@ You need:
   ("Firebase").
 - Firebase CLI: only for `flutterfire configure`, which uses it and its login, for
   deploying the hosted pages and for uploading Crashlytics symbols.
+- For AI agents: Claude Code on macOS, Linux or WSL2, not native Windows
+  ([agent.md](agent.md), Test and code agents, names the versions the agents need), `jq` for
+  the format hook, and on Linux or WSL2 `bubblewrap` and `socat` for the sandbox
+  ([agent.md](agent.md), Agent sandbox).
 
 Then, from the project root:
 
@@ -28,6 +42,21 @@ work without them.
 
 For prod: `--flavor prod --dart-define-from-file=config/prod.json` ("Flavors"). When
 building, running or analyzing fails: [troubleshooting.md](troubleshooting.md).
+
+## Another developer or machine
+
+Every developer and every machine that works on a project made from the starter does these
+steps once, after "Quick start":
+
+- **Flutter:** `fvm install` gives the version of `.fvmrc`; on a team that is one pinned
+  version ("FVM").
+- **Google sign-in on Android:** add the SHA-1 of your own debug key to the Android app of
+  both Firebase projects ("Google sign-in"); without it, Google sign-in fails in your builds.
+- **Android Studio:** point it to the project's `.fvm/flutter_sdk` ("Flavors").
+- **Claude Code:** accept the workspace trust dialog for the repository folder
+  ([agent.md](agent.md), Change reviewer), and check that the sandbox runs
+  ([agent.md](agent.md), Agent sandbox). Which rules your agent follows:
+  [spec/security.md](../spec/security.md), Agent access.
 
 ## Identifiers
 
@@ -53,12 +82,13 @@ for prod. The prod ID is user-facing: by default it forms the auth domain
   [spec/tech-stack.md](../spec/tech-stack.md), Verified toolchain. The trade-off: CI and
   fresh clones pick up a new stable release as soon as it ships, so a Flutter release can
   break the build without any change in the repository. A project created from the template
-  may pin an exact version instead (`fvm use <version>`).
+  may pin an exact version instead (`fvm use <version>`), and one with more than one
+  developer pins it, so every machine and CI build with the same version; the change that
+  runs the Verification on a new version moves the pin.
 - All commands use `fvm flutter` / `fvm dart`.
 - To upgrade Flutter: change `.fvmrc`, run `fvm install`, then every step of
   [doc/workflow.md](../workflow.md), Verification, and update the verified toolchain
-  ([spec/tech-stack.md](../spec/tech-stack.md), Verified toolchain). Changing the FVM setup
-  needs the user's approval (global rule).
+  ([spec/tech-stack.md](../spec/tech-stack.md), Verified toolchain).
 
 ## Platforms
 
@@ -97,11 +127,13 @@ Android and iOS only. Web, macOS, Windows and Linux folders are not created.
 - iOS plugins use Swift Package Manager, so there is no `ios/Podfile`. If one is
   ever added, its `project 'Runner'` mapping must cover all six configurations:
   `Debug-*` → `:debug`, `Profile-*` and `Release-*` → `:release`.
-- `config/*.json` holds the API base URLs, the character cache TTL, the privacy policy URL and
-  the default of the "Share usage data" setting. `AppConfig` reads them. Only non-secret
+- `config/*.json` holds the API base URLs, the character cache TTL, the privacy policy URL,
+  the default of the "Share usage data" setting, the Google and Apple sign-in flags
+  (`AUTH_GOOGLE_ENABLED`, `AUTH_APPLE_ENABLED`) and the App Check flag
+  (`APP_CHECK_ENABLED`, "App Check"). `AppConfig` reads them. Only non-secret
   values: [spec/security.md](../spec/security.md), Secrets and the repository.
 - Every run needs `--flavor` and `--dart-define-from-file`; the commands are in
-  "Quick start" and `CLAUDE.md` (Commands).
+  "Quick start".
 - Android Studio: the `dev` and `prod` run configurations are committed in `.run/`
   and appear in the run configuration list. Point Settings → Languages & Frameworks
   → Flutter → Flutter SDK path to the project's `.fvm/flutter_sdk`, so the IDE uses
@@ -113,7 +145,11 @@ Android and iOS only. Web, macOS, Windows and Linux folders are not created.
 
 1. Create two projects in Firebase Console with the IDs from "Identifiers".
    Plan: Spark (free).
-2. In both projects: **Authentication → Sign-in method → Email/Password → Enable**.
+2. In both projects: **Authentication → Sign-in method → Email/Password → Enable**, and
+   **Google → Enable** ("Google sign-in"). Keep **Authentication → Settings → User account
+   linking** at "Link accounts that use the same email", the default: account linking
+   (AUTH-17, [spec/implementation/auth.md](../spec/implementation/auth.md), Account linking)
+   relies on one account per email.
 3. Google Analytics: enable when creating each project.
 4. Install the Firebase CLI and FlutterFire CLI, then run `firebase login`.
 
@@ -123,8 +159,12 @@ The agent prepares these commands and the user runs them in their own terminal: 
 user's Google login ([spec/security.md](../spec/security.md), Agent access). Check flags
 against `flutterfire configure --help` of the installed version before running.
 
+Each command below runs three times, once per iOS build configuration of its flavor: as
+shown with `Debug-*`, then with `--ios-build-config` set to `Profile-*` and to `Release-*`.
+`tool/init_project.dart` prints all six for a new project.
+
 ```bash
-# dev: run once per iOS build configuration (Debug-dev, Profile-dev, Release-dev)
+# dev: also with Profile-dev and Release-dev
 flutterfire configure \
   --yes \
   --project=your-firebase-project-dev \
@@ -136,7 +176,7 @@ flutterfire configure \
   --ios-build-config=Debug-dev \
   --ios-out=ios/flavors/dev/GoogleService-Info.plist
 
-# prod: same, with prod values (Debug-prod, Profile-prod, Release-prod)
+# prod: also with Profile-prod and Release-prod
 flutterfire configure \
   --yes \
   --project=your-firebase-project \
@@ -156,6 +196,112 @@ Google Services and Crashlytics plugins to the Gradle files, adds two build phas
 to the `Runner` target and writes `firebase.json` in the project root. Those build
 phases call `flutterfire` and read `firebase.json`, so every iOS build needs the
 FlutterFire CLI installed.
+
+### Auth email language (done by the user)
+
+Firebase writes its auth emails in the app's language (AUTH-14); which languages its
+templates have is not documented
+([spec/implementation/auth.md](../spec/implementation/auth.md), Data). After "Generate
+configs", in each project, sign up with an address you can read, then, for each language the
+app ships, choose it in Settings, sign out and request a password reset for that address: the
+email comes in that language. An email in another language means AUTH-14 does not hold for
+that language.
+
+### Google sign-in (done by the user)
+
+`google_sign_in` needs an OAuth client per platform in each Firebase project. Firebase creates
+them when the Google provider is on and the apps are registered:
+
+1. **Provider settings:** enabling Google asks for two values that the Google sign-in screen
+   shows to every user. **Public-facing name:** the flavor's app name ("Identifiers", App name
+   on device). **Support email:** an address of your Google account or a Google Group you
+   manage; for prod, a support address rather than a personal one, the same as on the hosting
+   pages. Both can be changed later in Project settings → General; Google Cloud Console →
+   Google Auth Platform → Branding shows them as the app name and the support email.
+2. **Android:** in Firebase Console → Project settings → Your apps → the flavor's Android app,
+   add the SHA-1 of every key that signs its builds: the debug key of each developer's machine
+   for local runs, and for prod also the upload key and the Play App Signing key ("Restrict
+   the API keys" says where each SHA-1 is). Then run "Generate configs" again, so `google-services.json` holds the web
+   client (`oauth_client` with `client_type: 3`) that `google_sign_in` reads on Android.
+3. **iOS:** "Generate configs" again also refreshes `GoogleService-Info.plist`. Copy its
+   `CLIENT_ID` and `REVERSED_CLIENT_ID` into the build settings `GOOGLE_CLIENT_ID` and
+   `GOOGLE_REVERSED_CLIENT_ID` of the flavor's three build configurations (Xcode: Runner
+   target → Build Settings → User-Defined). `ios/Runner/Info.plist` reads them as
+   `GIDClientID` and as a URL scheme. They name OAuth clients and are not secrets. The starter
+   ships them empty; until they are set, Google sign-in on iOS fails.
+4. **Check:** sign in with Google in `dev` on both platforms, sign out and sign in again: the
+   account chooser appears (AUTH-12).
+
+### Enable Sign in with Apple
+
+The code and the button are in place and the flag is off: Sign in with Apple needs an Apple
+Developer Program membership, which the starter does not assume. It runs on iOS only
+([spec/product.md](../spec/product.md), Non-goals), so these steps set up no Android part.
+When a project has the membership:
+
+1. **Capability:** in Xcode, Runner target → Signing & Capabilities, add **Sign in with
+   Apple** for all six build configurations, with the team of the membership. Xcode creates
+   `ios/Runner/Runner.entitlements`; commit it. A personal team cannot add this capability,
+   so the starter does not ship the file.
+2. **Firebase:** in both projects, **Authentication → Sign-in method → Apple → Enable**. Fill
+   in the OAuth code flow configuration (Apple Team ID, key ID and the private key of a Sign
+   in with Apple key from the Apple Developer portal): Firebase needs it to revoke the Apple
+   token when an account is deleted or Apple is unlinked (PRF-10, PRF-18). The private key
+   (`.p8`) is a secret: it goes only into the Firebase console, never into the repository.
+3. **Email relay:** a user who hides their email with Apple gets a
+   `privaterelay.appleid.com` address, and Apple forwards to it only mail from the sources
+   registered for the app. Firebase sends such a user the password reset email once they add
+   a password (PRF-17). In the Apple Developer portal, Certificates, Identifiers & Profiles →
+   Services → Sign in with Apple for Email Communication → Configure, add
+   `noreply@<project-id>.firebaseapp.com` of both projects ("Identifiers") under Email Sources,
+   or the custom domain of the Firebase email templates if a project sets one. Firebase docs,
+   "Authenticate Using Apple" (Apple platforms), Configure Sign In with Apple, and Apple
+   Account Help, "Configure private email relay service", checked 2026-11-23.
+4. **Flag:** set `AUTH_APPLE_ENABLED` to `true` in `config/dev.json` and `config/prod.json`.
+5. **Check on a device:**
+   1. Close the Apple dialog once: no message (AUTH-11).
+   2. Sign in with Apple, hide the email, and add a password (PRF-17).
+   3. Note the relay address that Profile shows, sign out and request a password reset for
+      it on the sign-in page: the email arrives in the inbox of the Apple Account's own
+      email address.
+   4. Sign in with the relay address and the new password, then delete the account: the
+      device's Apple Account settings no longer list the app among the apps that use Sign in
+      with Apple.
+   5. Sign in with Apple again, send the app to the background and back: it stays signed in
+      (AUTH-23).
+   6. Stop using Apple for the app in the device's Apple Account settings and return to the
+      app: it signs out with the AUTH-22 message.
+
+   Then update the Sign in with Apple note in [spec/tech-stack.md](../spec/tech-stack.md),
+   Compatibility notes, and [spec/implementation/auth.md](../spec/implementation/auth.md),
+   Device checks.
+
+### Password policy
+
+The app checks a new password before sign-up against the limits of AUTH-2, the constants
+`_minPasswordLength` and `_maxPasswordLength` in
+`lib/presentation/auth/bloc/auth_validator.dart`. Firebase checks the password again with the
+project's password policy, so the minimums must be equal. The starter sets no policy. To
+change the minimum (done by the user):
+
+1. **Firebase:** in both projects, **Authentication → Settings → Password policy**: set the
+   minimum length (Firebase accepts 6 to 30) and keep any maximum at 128 or more (Firebase
+   accepts up to 4096). Firebase Android and iOS password auth guides and Identity Platform
+   docs, "Password policy", checked 2026-11-22; they do not say whether the Spark plan has
+   the setting.
+2. **Enforcement:** choose "Require" with force upgrade on sign-in: a sign-up with a
+   password that breaks the policy fails, and a user whose existing password breaks it
+   cannot sign in until they reset it; both see the AUTH-5 message. "Notify" lets both
+   through, and the app shows nothing about the policy. Identity Platform docs, "Password
+   policy", checked 2026-11-22: they pair "Require" with force upgrade and "Notify" without
+   it; the Firebase guides say that not forcing the upgrade keeps non-compliant users
+   signed in.
+3. **App:** in one change, set `_minPasswordLength` to the same value and update
+   `authPasswordTooShort` in both ARB files and AUTH-2.
+4. **Check on a device:** under "Require" with force upgrade on sign-in, sign in with an
+   account whose password is shorter than the new minimum; the AUTH-5 message appears. If
+   the generic error appears instead, the error code differs from the one in
+   [spec/implementation/auth.md](../spec/implementation/auth.md), Data.
 
 ### Restrict the API keys (done by the user)
 
@@ -181,14 +327,86 @@ keys the Android and iOS apps use:
    A key that no longer matches the app makes Firebase calls fail. Test a change to a prod
    key that is already in use on a test key first.
 
+### Limit sign-in requests (done by the user)
+
+Why the quotas are lowered: [spec/security.md](../spec/security.md), Release hardening. The
+defaults are far above a small app's traffic: 180,000 requests a minute per project and 30,000
+per user (Firebase docs, "Authentication limits", checked 2026-11-24). In the prod project,
+before release:
+
+1. **Google Cloud Console → APIs & Services → Identity Toolkit API → Quotas:** lower the
+   per-minute request quotas. The value is yours to choose: the expected peak of sign-in,
+   sign-up and password reset requests, with headroom; a limit below that rejects real users.
+   "Authentication limits" does not say which error code a rejected request returns, so the
+   app may show the "too many requests" message or the generic one (AUTH-5).
+2. **Check:** sign in, sign up and request a password reset in a prod build; none fails.
+
+Raise the quotas again when the app's traffic grows.
+
+### App Check (done by the user)
+
+The code is in place and the flag is off: why, and what App Check protects:
+[spec/security.md](../spec/security.md), Release hardening. With `APP_CHECK_ENABLED` `true`,
+`app/app_check/app_check_activation.dart` activates it at startup with the debug providers
+in `dev`, and Play Integrity and App Attest with a DeviceCheck fallback in `prod`. Firebase
+docs, "App Check", "Play Integrity provider", "App Attest provider", "DeviceCheck provider",
+"Debug provider" (Flutter), "Monitor App Check request metrics" and "Enable App Check
+enforcement", checked 2026-11-24.
+Checked on an Android emulator in `dev` only: the iOS steps, enforcement and the final check
+have not been run on the starter.
+
+1. **Register the apps:** in each Firebase project, Security → App Check → Apps. Android:
+   Play Integrity, with the SHA-256 fingerprint of every key that signs the flavor's builds
+   ("Restrict the API keys" says where each key's fingerprint is). iOS: App Attest, and
+   DeviceCheck for devices without App Attest; DeviceCheck asks for a DeviceCheck private key
+   (`.p8`) created in the Apple Developer portal. The key is a secret: it goes only into the
+   Firebase console, never into the repository. The token time to live can stay at its
+   default.
+2. **Play Integrity (prod):** in Play Console, Release → App integrity → Play Integrity API →
+   Link Cloud project, choose the prod Firebase project; you need to be its Owner. The
+   standard tier allows 10,000 calls a day.
+3. **App Attest (iOS):** needs an Apple Developer Program membership. In Xcode, Runner target
+   → Signing & Capabilities, add **App Attest** for all six build configurations. Xcode writes
+   it to `ios/Runner/Runner.entitlements`, the file that also holds Sign in with Apple
+   ("Enable Sign in with Apple"); one file serves every configuration. Set the App Attest
+   environment there to `production` (App Check rejects tokens from the App Attest sandbox),
+   then commit the file. `dev` builds use the debug provider, so the value does not affect
+   them.
+4. **Flag:** set `APP_CHECK_ENABLED` to `true` in `config/dev.json` and `config/prod.json`,
+   and change the test "both flavors keep App Check off" in
+   `test/app/config/app_config_test.dart` to expect `true`.
+5. **Debug tokens (dev):** run `dev` on each emulator or simulator. The token is printed in
+   logcat (`Firebase App Check debug token: ...`, tag
+   `com.google.firebase.appcheck.debug.internal.DebugAppCheckProvider`, seen on an emulator
+   on 2026-11-24; Firebase's guide quotes an older message) and in the Xcode console (`App
+   Check debug token: ...`; run from Xcode with the `dev` scheme). Add it in Security → App
+   Check → Apps → the app's menu → Manage debug tokens of the dev project. A debug token is
+   a secret ([spec/security.md](../spec/security.md), Release hardening). The starter's CI
+   runs no app, so it needs no token; a change that runs the app on CI registers one for it.
+6. **Watch:** release a build with the flag on and open Security → App Check → APIs →
+   Authentication. Requests are counted as verified, outdated client, unknown origin or
+   invalid. Wait until most users run the new build.
+7. **Enforce** for Authentication only when unverified requests are near zero: from then on,
+   every Authentication call that App Check protects fails without a valid token, also from
+   older app versions; Identity Platform docs, "Enable App Check for a project", checked
+   2026-11-24, list email and password sign-in and sign-up among those calls. The app is
+   expected to show the AUTH-5 message for an unknown failure; the error code Firebase
+   returns was not checked. Enforcement takes up to 15 minutes. App Check for Authentication
+   is a Preview feature (checked 2026-11-24): recheck its status first.
+8. **Check:** sign in, sign up and request a password reset in a `dev` build on both
+   platforms and in a `prod` build installed from Google Play and from TestFlight; none
+   fails, and the APIs tab counts the requests as verified.
+
 ### Services per platform
 
 | Service | Android | iOS |
 |---|---|---|
-| Auth (email/password) | Yes | Yes |
+| Auth (email/password, Google) | Yes | Yes; Google needs the client IDs ("Google sign-in") |
+| Auth (Apple) | No | Code present; needs an Apple Developer Program membership, off ("Enable Sign in with Apple") |
 | Crashlytics | Yes | Yes |
 | Analytics | Yes | Yes |
 | Push (FCM) | Yes | Code present; needs an APNs key (Apple Developer Program), not configured |
+| App Check | Code present, off ("App Check") | Code present, off; App Attest needs an Apple Developer Program membership ("App Check") |
 
 ### Committing Firebase configs
 
@@ -227,8 +445,12 @@ The rules: [spec/security.md](../spec/security.md). What is already set up:
   Format: [store-release.md](store-release.md), Android.
 - The Firebase API keys need restricting by you, in each Firebase project: "Restrict the API
   keys".
-- CI runs with a read-only token and actions pinned to commit SHAs: "CI (GitHub Actions)".
-- Dependabot updates dependencies and actions, and its alerts are on: "Dependabot".
+- The sign-in quotas of the prod project need lowering by you before release: "Limit sign-in
+  requests".
+- App Check is off until you turn it on and enforce it: "App Check".
+- CI runs with a read-only token and actions pinned to commit SHAs: [ci.md](ci.md), Workflow.
+- Dependabot updates dependencies and actions, and its alerts are on: [ci.md](ci.md),
+  Dependabot.
 - Store builds are obfuscated, with the symbols uploaded to Crashlytics:
   [store-release.md](store-release.md), Crashlytics symbols.
 
@@ -252,113 +474,26 @@ rules. Generated files are excluded from analysis. `build/**`, `android/**` and 
 are added by the Flutter tool itself when it runs `flutter analyze`, so they are kept
 there.
 
-## CI (GitHub Actions)
-
-`.github/workflows/ci.yml` runs on every pull request and on pushes to `main` and
-`develop`. It installs the Flutter version from `.fvmrc` with `subosito/flutter-action`,
-which reads that file directly, generates code and localizations, and then runs the
-checks of [doc/workflow.md](../workflow.md), Verification: the format check, analyze, the
-import rules ([spec/architecture.md](../spec/architecture.md), Import rules), the spec
-conventions (`tool/check_spec.dart`, [doc/workflow.md](../workflow.md), Requirements, whose
-toolchain warning appears as an annotation and never fails the job) and the
-tests.
-
-The spec check runs with `--base`: the target branch (`origin/<base_ref>`) on a pull request,
-the previous tip (`github.event.before`) on a push, and no base on a branch's first push. It
-fails when a requirement or screen ID of the base disappeared without being retired. For
-this the checkout uses
-`fetch-depth: 0`; a shallow clone has no base revision, and the step would exit 2.
-
-The last step warns, once per folder, while `doc/change/` holds anything besides
-`_template`. A change may land in several pull requests, so its folder stays in `develop` until
-the last one deletes it ([doc/workflow.md](../workflow.md), Changes). The warning keeps a
-forgotten folder visible and never fails the job.
-
-The runner may call `flutter`/`dart` directly: the FVM-only rule applies to work
-on developer machines, and the runner installs exactly the version from `.fvmrc`.
-
-The token settings (`permissions`, `persist-credentials`) and the SHA pins of actions
-follow [spec/security.md](../spec/security.md), Dependencies and CI. Other settings in the
-workflow; keep them when you change it:
-
-- `concurrency`: a new push to a pull request cancels its previous run; runs for
-  pushes to `main` and `develop` are never cancelled.
-- `timeout-minutes: 30`: a hung run stops after half an hour instead of GitHub's
-  default of six hours, which would use up Actions minutes. How to keep it right:
-  - **Rule:** about three times the usual run time (Actions tab, duration of recent
-    runs). The starter runs in roughly 5-10 minutes, so 30.
-  - **When to raise it:** when the usual run time passes a third of the limit (here
-    10 minutes). Growth comes from more tests, golden tests, longer code generation
-    and new steps such as builds. Raise it in the same change that makes runs longer.
-  - **When runs get long** (more than 15-20 minutes), split the job instead of only
-    raising the limit: separate `analyze` and `test` jobs that run in parallel, each
-    with its own `timeout-minutes`, and shard tests with
-    `flutter test --total-shards=<n> --shard-index=<i>`.
-
-Builds (APK/IPA) are not part of CI yet.
-
-### Dependabot
-
-`.github/dependabot.yml` checks `pub` packages and GitHub Actions once a month (on the first
-day) and opens version update pull requests into `develop`
-([spec/security.md](../spec/security.md), Dependencies and CI):
-
-- Minor and patch updates of one ecosystem come in one grouped pull request; each major update
-  comes in its own, because it may need code changes.
-- Commits and titles start with `chore:` (`pub`) or `ci:` (actions). Branches are named
-  `dependabot/<ecosystem>/...`, the exception to `<type>/<slug>`
-  ([doc/workflow.md](../workflow.md), Changes).
-- CI runs on them as on any pull request. A `pub` update changes `pubspec.yaml` and
-  `pubspec.lock`; check its changelog, and merge it yourself once CI passes.
-- `pub` uses `versioning-strategy: increase`: an update raises the lower bound in
-  `pubspec.yaml` to the new version (`^5.8.0` becomes `^5.9.0`), so a project made from the
-  starter resolves current versions even when its lock file is regenerated. Without the key,
-  Dependabot guesses between `increase` (apps) and `widen` (libraries).
-- `pub` has `open-pull-requests-limit: 3`: while three of its pull requests are open, no new
-  one is opened, so unreviewed major updates do not pile up. Actions keep the default of 5.
-
-Repository settings (Settings → Code security), once per repository; why:
-[spec/security.md](../spec/security.md), Dependencies and CI.
-
-- **Dependabot alerts:** on.
-- **Dependabot security updates:** off.
-
-After the first run, Insights → Dependency graph → Dependabot shows both ecosystems with a
-successful last check.
-
-### Branch protection
-
-A pull request's CI result is only valid for the `develop` it ran against. When another pull
-request merges first, an ID both changes added passes CI in each of them and collides in
-`develop` ([doc/workflow.md](../workflow.md), Requirements). Which safeguard applies depends on
-the GitHub plan:
-
-- **If branch protection is available** (a public repository, or a private one on GitHub Pro,
-  Team or Enterprise): in Settings → Branches, add a rule for `develop` (and `main`) with
-  "Require status checks to pass before merging", the `verify` check, and "Require branches to
-  be up to date before merging". GitHub then refuses to merge a stale pull request until it is
-  updated from `develop` ("Update branch") and CI passes again.
-- **If it is not** (a private repository on GitHub Free): nothing enforces it. Before merging,
-  if `develop` has moved since the pull request's last CI run, re-run CI (a pull request run
-  checks the merge with the current `develop`) or merge `develop` into the branch, and wait
-  for CI to pass. If a collision slips through, CI fails on the push to `develop`; fix it right away by
-  renumbering the second change's IDs.
-
 ## Theme
 
 The theme in `lib/presentation/_shared/theme` sets the colors and fonts of the UI; custom
 icons go there too. Who owns the look:
 [doc/workflow.md](../workflow.md), Source of truth; how widgets read it:
-[spec/code-style.md](../spec/code-style.md), Widgets.
+[spec/code-style.md](../spec/code-style.md), Widgets. What every widget of a kind shares is
+set once as a component theme in `AppTheme` (`inputDecorationTheme`: the field border and
+`errorMaxLines`), never on each widget.
 
 ### Colors
 
-- `theme/const/app_color.dart` (`AppColor`) holds every color value, as seeds. `AppTheme`
+- `theme/const/app_color.dart` (`AppColor`) holds every color value, as seeds, except the
+  brand colors of the Google sign-in button, which Google fixes
+  ([spec/implementation/auth.md](../spec/implementation/auth.md), Sign-in buttons). `AppTheme`
   builds the light and the dark `ColorScheme` from `AppColor.seed` with
   `ColorScheme.fromSeed`.
 - Roles that `ColorScheme` lacks (`success`, `warning`) are in `AppColorExtension`
   (`theme/app_color_extension.dart`). Each role and its on-color are `primary` and
-  `onPrimary` of a scheme built from the role's seed.
+  `onPrimary` of a scheme built from the role's seed. The Google button roles there are the
+  brand values, the same in both themes.
 - To change a color, replace its seed. `fromSeed` does not use the seed as is: `primary`
   keeps its hue, with tone and chroma set by Material 3. When the design fixes an exact
   color, override `primary:` in `AppTheme`; its contrast is then checked only by ACC-3.
@@ -385,7 +520,10 @@ icons go there too. Who owns the look:
 
 ### Icons
 
-- UI icons come from Material `Icons` (`uses-material-design: true` in `pubspec.yaml`).
+- UI icons come from Material `Icons` (`uses-material-design: true` in `pubspec.yaml`), in
+  the outlined style (`Icons.email_outlined`). A filled icon marks only a state: the selected
+  destination of the navigation bar (`selectedIcon`) and a toggle that is on (the favorite
+  toggle).
 - Icons the design adds come as an icon font, so they take their color and size from the
   theme like any `Icon` and need no package:
   1. Build the font from single-color SVGs with FlutterIcon (fluttericon.com), which also
@@ -463,6 +601,181 @@ firebase deploy --only hosting --project prod
 
 Do not run `firebase init`: it may overwrite `firebase.json`.
 
+## Associated domains
+
+Associated domains tie the app to a web domain, which confirms the tie with a file in its
+`.well-known/` folder: `apple-app-site-association` on iOS, `assetlinks.json` (Digital Asset
+Links) on Android. On iOS they let the system save the passwords entered in the app and
+suggest strong ones on sign-up ([spec/implementation/auth.md](../spec/implementation/auth.md),
+Presentation); deep links need them on both platforms (Deep links). The starter has none.
+Sources, checked on 2026-11-22: the Flutter 3.50.0 API docs of `EditableText.autofillHints`,
+and Apple's pages "Supporting associated domains" and "Configuring an associated domain".
+
+### Domain per flavor
+
+Each flavor uses the hosting domain of its Firebase project (`<project-id>.web.app`, "Hosted
+pages") or a custom domain connected to it. iOS keeps saved passwords by domain, so dev and
+prod accounts do not mix, and passwords saved for a domain are not offered after the app moves
+to another one; prod takes the domain it will keep.
+
+### Hosting
+
+Apple reads `https://<domain>/.well-known/apple-app-site-association` and Android reads
+`https://<domain>/.well-known/assetlinks.json` (Deep links), both with no redirects.
+
+- `firebase.json` ignores `**/.*`, which matches `.well-known/` too. Narrow that pattern so the
+  folder is deployed.
+- For the iOS file, add a `headers` entry with `Content-Type: application/json` for
+  `/.well-known/apple-app-site-association`, since the file has no extension.
+- Deploy as in "Hosted pages", and also with `--project dev`, so the dev domain serves the
+  files; the hosted pages then appear there too, so update "Hosted pages".
+
+### iOS
+
+Only an Apple Developer Program membership, set as the team of the Runner target, can add the
+Associated Domains capability: personal teams cannot.
+
+1. In Xcode, Runner target → Build Settings → User-Defined, add `ASSOCIATED_DOMAIN` with the
+   flavor's domain in each of the six build configurations.
+2. Runner target → Signing & Capabilities, add **Associated Domains** with
+   `webcredentials:$(ASSOCIATED_DOMAIN)` for all six build configurations. Xcode writes it to
+   `ios/Runner/Runner.entitlements` under `com.apple.developer.associated-domains`; commit the
+   file.
+3. Add `hosting/.well-known/apple-app-site-association`, without an extension, with the app
+   IDs (`<Team ID>.<bundle ID>`) of both flavors. Both domains serve the same file; an app
+   uses only the domain its own entitlement names.
+
+   ```json
+   {
+     "webcredentials": {
+       "apps": ["<Team ID>.<dev bundle ID>", "<Team ID>.<prod bundle ID>"]
+     }
+   }
+   ```
+
+### Check
+
+- Open each `.well-known/` file on each flavor's domain in a browser: the JSON is shown
+  without a redirect. Apple's CDN may take up to 24 hours to fetch a changed
+  `apple-app-site-association`.
+- iOS: on a device, sign up in the app: iOS suggests a strong password and, after the sign-up,
+  offers to save it; the Passwords app then lists it under the flavor's domain.
+
+## Deep links
+
+The starter registers no links that open the app
+([spec/behavior/navigation.md](../spec/behavior/navigation.md), NAV-8). This is the procedure
+for a project that adds them, with the link kinds that
+[spec/security.md](../spec/security.md), Deep links, allows; such a link opens the app when it
+is installed and the web page when it is not. It is a behavior change that modifies NAV-8 and
+its test, `test/app/router/native_deep_links_test.dart` ([doc/workflow.md](../workflow.md),
+Changes). Sources,
+checked on 2026-11-22: the Flutter cookbook pages "Set up app links for Android" and "Set up
+universal links for iOS", the Android page "Verify App Links" and the Firebase Hosting page
+"Configure Hosting behavior".
+
+### What you need first
+
+- **A domain per flavor and its hosting**, set up as in "Associated domains", Domain per
+  flavor and Hosting; for iOS links also its iOS part. Links already shared break when the
+  domain changes.
+- **The SHA-256 of every key that signs each flavor's builds:** the debug key, and for prod
+  also the upload key and the Play App Signing key. They are shown next to the SHA-1 in the
+  places "Restrict the API keys" names.
+
+### Routing
+
+A link's path is the in-app route: `https://<domain>/character-list/1` opens
+`/character-list/1`. Flutter passes incoming links to go_router by default since Flutter
+3.27, so no deep linking package is added (one would need that default turned off).
+
+The same change closes two gaps in the router, with a test for each; how, its change plan
+decides:
+
+- The link that launches the app is dropped: `overridePlatformDefaultLocation: true` in
+  `lib/app/router/app_router.dart` starts the app on `/character-list`. Removing the flag
+  alone is not enough: the route that FCM puts into the launch intent would then skip
+  `isOpenableRoute` (the comment there).
+- A link that arrives while the app runs reaches the router without the check of NTF-7
+  (`isOpenableRoute`), so a path with a bad `id` throws.
+
+`isOpenableRoute` rejects a URI with a scheme or a host, so it receives the path and query of
+a link, not the whole link.
+
+### Android
+
+1. In `android/app/src/main/AndroidManifest.xml`, add to the `.MainActivity` activity:
+
+   ```xml
+   <intent-filter android:autoVerify="true">
+       <action android:name="android.intent.action.VIEW" />
+       <category android:name="android.intent.category.DEFAULT" />
+       <category android:name="android.intent.category.BROWSABLE" />
+       <data
+           android:scheme="https"
+           android:host="${linkHost}"
+           android:pathPrefix="/character-list/" />
+   </intent-filter>
+   ```
+
+   Set `manifestPlaceholders["linkHost"]` for each product flavor in
+   `android/app/build.gradle.kts`, next to `appName`.
+2. Add `hosting/.well-known/assetlinks.json` with one entry per flavor:
+
+   ```json
+   [
+     {
+       "relation": ["delegate_permission/common.handle_all_urls"],
+       "target": {
+         "namespace": "android_app",
+         "package_name": "<applicationId>",
+         "sha256_cert_fingerprints": ["<SHA-256>", "<SHA-256>"]
+       }
+     }
+   ]
+   ```
+
+### iOS
+
+1. Runner target → Signing & Capabilities → **Associated Domains**, add
+   `applinks:$(ASSOCIATED_DOMAIN)` for all six build configurations, next to the
+   `webcredentials` entry.
+2. In `hosting/.well-known/apple-app-site-association`, add an `applinks` key next to
+   `webcredentials`, with the app IDs of both flavors:
+
+   ```json
+   "applinks": {
+     "details": [
+       {
+         "appIDs": ["<Team ID>.<dev bundle ID>", "<Team ID>.<prod bundle ID>"],
+         "components": [{ "/": "/character-list/*" }]
+       }
+     ]
+   }
+   ```
+
+   Links open only character details (`/character-list/<id>`): `/character-list/*` here and
+   `pathPrefix="/character-list/"` on Android match the same paths. Every other path, the list
+   and the hosted pages included, stays on the web.
+
+### Hosting
+
+`.well-known/` is deployed to both projects as set up in "Associated domains", Hosting.
+Deploy again after adding `assetlinks.json` (Android) or `applinks` (iOS), then check the files as in
+"Associated domains", Check.
+
+### Check
+
+- **Android:** after installing, wait at least 20 seconds, then
+  `adb shell pm get-app-links <applicationId>` shows the domain as `verified`.
+  `adb shell pm verify-app-links --re-verify <applicationId>` runs the check again. Open a
+  link with
+  `adb shell am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "https://<domain>/character-list/1"`.
+- **iOS:** `xcrun simctl openurl booted https://<domain>/character-list/1`, after Apple's CDN
+  has the changed file ("Associated domains", Check).
+- On both, open links with the routes of the NTF-7 scenarios, at launch and while the app
+  runs: no screen opens.
+
 ## iOS privacy manifest
 
 `ios/Runner/PrivacyInfo.xcprivacy` belongs to the Runner target and declares no tracking,
@@ -475,32 +788,3 @@ required reason API directly, declare it here. How to check:
 
 - Turning a copy of the starter into a new app: [new-project.md](new-project.md).
 - Checklist and data declarations: [store-release.md](store-release.md).
-
-## Change reviewer (Claude Code)
-
-Step 4 of the change workflow runs the `change-reviewer` agent
-(`.claude/agents/change-reviewer.md`). Its limits are the agent access policy, as for every
-session ([spec/security.md](../spec/security.md), Agent access), so it needs **workspace
-trust** accepted for the project folder in Claude Code: until then Claude Code does not apply
-the project's `.claude/settings.json`.
-
-## Agent sandbox
-
-`.claude/settings.json` turns on the Claude Code sandbox (Seatbelt on macOS). It needs no
-install on macOS. The policy rules: [spec/security.md](../spec/security.md), Agent access.
-What each sandbox entry is for:
-
-- `filesystem.allowWrite`: the caches Flutter, Dart and FVM write outside the project
-  (`~/fvm`, `~/.pub-cache`, `~/.dartServer`, `~/.dart-tool`, `~/.flutter`,
-  `~/.config/flutter`).
-- `filesystem.allowRead`: `android/local.properties`, which the Flutter tool reads and rewrites
-  on every command. Claude's file tools still cannot read it.
-- `network.allowLocalBinding`: `flutter test` starts a local HTTP server. A sandboxed process
-  can then listen on every interface, not only `localhost`.
-- `network.deniedDomains`: GitHub, so no command can push.
-- No `excludedCommands` ([spec/security.md](../spec/security.md), Agent access, `sandbox`).
-  Inside the sandbox, `fvm flutter build` and `fvm flutter run` fail: Gradle needs the network
-  and `~/.gradle`.
-
-`git status` prints "Operation not permitted" for the Firebase configs inside the sandbox
-and still works.

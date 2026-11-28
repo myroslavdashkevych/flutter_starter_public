@@ -1,6 +1,7 @@
 import 'package:flutter_starter/domain/entity/character.dart';
+import 'package:flutter_starter/presentation/_shared/l10n/build_context_l10n.dart';
 import 'package:flutter_starter/presentation/_shared/l10n/character_status_label.dart';
-import 'package:flutter_starter/presentation/_shared/l10n/l10n_extension.dart';
+import 'package:flutter_starter/presentation/_shared/theme/const/app_size.dart';
 import 'package:flutter_starter/presentation/_shared/widget/image/character_image.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -20,9 +21,9 @@ class CharacterTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       leading: ClipRRect(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppSize.thumbnailRadius),
         child: SizedBox.square(
-          dimension: 56,
+          dimension: AppSize.thumbnail,
           child: CharacterImage(url: character.imageUrl),
         ),
       ),

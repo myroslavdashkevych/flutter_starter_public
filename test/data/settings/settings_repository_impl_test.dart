@@ -2,7 +2,7 @@ import 'package:flutter_starter/data/settings/data_source/settings_prefs_data_so
 import 'package:flutter_starter/data/settings/settings_repository_impl.dart';
 import 'package:flutter_starter/domain/_shared/wrapper/result/failure.dart';
 import 'package:flutter_starter/domain/_shared/wrapper/result/result.dart';
-import 'package:flutter_starter/domain/entity/app_settings.dart';
+import 'package:flutter_starter/domain/entity/settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:talker/talker.dart';
@@ -21,10 +21,10 @@ void main() {
         .thenAnswer((_) async => usageDataSharing);
   }
 
-  Future<AppSettings> loadValue(SettingsRepositoryImpl target) async {
+  Future<Settings> loadValue(SettingsRepositoryImpl target) async {
     final result = await target.load();
-    expect(result, isA<Ok<AppSettings>>());
-    return (result as Ok<AppSettings>).value;
+    expect(result, isA<Ok<Settings>>());
+    return (result as Ok<Settings>).value;
   }
 
   setUp(() {
@@ -39,26 +39,23 @@ void main() {
 
       expect(
         await loadValue(repository),
-        const AppSettings(
+        const Settings(
           themePreference: ThemePreference.dark,
           localePreference: LocalePreference.uk,
         ),
       );
     });
 
-    test(
-      'SET-1, SET-2: falls back to system when values are missing',
-      () async {
-        stubStored();
+    test('SET-1.1: falls back to system when values are missing', () async {
+      stubStored();
 
-        expect(await loadValue(repository), const AppSettings());
-      },
-    );
+      expect(await loadValue(repository), const Settings());
+    });
 
     test('falls back to system for unknown values', () async {
       stubStored(theme: 'sepia', locale: 'de');
 
-      expect(await loadValue(repository), const AppSettings());
+      expect(await loadValue(repository), const Settings());
     });
 
     test('reads the stored usage data choice over the default', () async {
@@ -68,7 +65,7 @@ void main() {
     });
 
     test(
-      'SET-6: uses the default from the config when nothing is stored',
+      'SET-6.1: uses the default from the config when nothing is stored',
       () async {
         stubStored();
         final optIn = SettingsRepositoryImpl(dataSource, talker, false);
@@ -77,26 +74,23 @@ void main() {
       },
     );
 
-    test('SET-6: a storage error returns the configured default', () async {
+    test('a storage error returns the configured default', () async {
       when(() => dataSource.readTheme()).thenThrow(Exception('broken'));
       final optIn = SettingsRepositoryImpl(dataSource, talker, false);
 
-      expect(
-        await loadValue(optIn),
-        const AppSettings(usageDataSharing: false),
-      );
+      expect(await loadValue(optIn), const Settings(usageDataSharing: false));
     });
 
     test('logs a storage error once', () async {
       when(() => dataSource.readTheme()).thenThrow(Exception('broken'));
 
-      expect(await repository.load(), isA<Ok<AppSettings>>());
+      expect(await repository.load(), isA<Ok<Settings>>());
       expect(talker.history, hasLength(1));
     });
   });
 
   group('save', () {
-    const settings = AppSettings(
+    const settings = Settings(
       themePreference: ThemePreference.light,
       localePreference: LocalePreference.en,
       usageDataSharing: false,

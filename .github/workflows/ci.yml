@@ -16,7 +16,7 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     # About 3x the usual run time; raise it as the project grows
-    # (doc/guide/setup.md, CI).
+    # (doc/guide/ci.md, Workflow).
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -33,7 +33,9 @@ jobs:
       - run: flutter gen-l10n
       - run: dart format --output=none --set-exit-if-changed lib test tool
       - run: flutter analyze
-      - run: dart run tool/check_imports.dart
+      - run: dart run tool/check_architecture.dart
+      - run: dart run tool/check_naming.dart
+      - run: dart run tool/check_test_lint.dart
       # Compares with the base: the PR's target branch, or the previous tip
       # of the pushed branch (none on a branch's first push).
       - name: Run dart run tool/check_spec.dart
@@ -49,7 +51,40 @@ jobs:
           else
             dart run tool/check_spec.dart
           fi
-      - run: flutter test
+      # Warnings only, as annotations; never fails the job (doc/guide/ci.md, Workflow).
+      - run: dart run tool/check_setup.dart
+      - run: flutter test --coverage
+      # Information only, no threshold (doc/guide/ci.md, Workflow).
+      - name: Coverage summary
+        run: |
+          awk -F: '
+            /^SF:/ { generated = $2 ~ /\.g\.dart$|\.freezed\.dart$|\/l10n\/gen\/|injection\.config\.dart$|\/config\/firebase\// }
+            /^LF:/ && !generated { found += $2 }
+            /^LH:/ && !generated { hit += $2 }
+            END { printf "Line coverage of the hand-written code that the tests load: %.1f%% (%d of %d lines)\n", found ? 100 * hit / found : 0, hit, found }
+          ' coverage/lcov.info >> "$GITHUB_STEP_SUMMARY"
+      # New scenario tests fail on the lib/ of the tests commit, or of the base
+      # (doc/workflow.md, Changes). It replaces lib/, so it runs after the
+      # other checks, only on pull requests into develop (doc/guide/ci.md,
+      # Workflow).
+      - name: Red first
+        if: github.event_name == 'pull_request' && github.base_ref == 'develop'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          list="$RUNNER_TEMP/red_first_list.json"
+          results="$RUNNER_TEMP/red_first_results.json"
+          dart run tool/red_first.dart list --base "origin/$BASE_REF" "$list"
+          files=$(jq -r '.files[]' "$list")
+          if [ -z "$files" ]; then
+            exit 0
+          fi
+          rm -rf lib
+          git checkout "$(jq -r '.revision' "$list")" -- lib
+          dart run build_runner build
+          flutter gen-l10n
+          flutter test --reporter silent --file-reporter "json:$results" $files || true
+          dart run tool/red_first.dart check "$list" "$results"
       # A change may land in several pull requests, and its last one deletes
       # the change folder (doc/workflow.md, Changes). This step only warns, so a
       # forgotten folder stays visible without failing the job.

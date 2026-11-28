@@ -1,9 +1,13 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_starter/domain/entity/character.dart';
+import 'package:flutter_starter/presentation/_shared/l10n/build_context_l10n.dart';
 import 'package:flutter_starter/presentation/_shared/l10n/failure_message.dart';
-import 'package:flutter_starter/presentation/_shared/l10n/l10n_extension.dart';
+import 'package:flutter_starter/presentation/_shared/theme/build_context_page_padding.dart';
 import 'package:flutter_starter/presentation/_shared/theme/const/app_spacing.dart';
+import 'package:flutter_starter/presentation/_shared/widget/snack_bar/scaffold_messenger_state_message.dart';
 import 'package:flutter_starter/presentation/_shared/widget/state/failure_view.dart';
+import 'package:flutter_starter/presentation/_shared/widget/state/loading_view.dart';
+import 'package:flutter_starter/presentation/_shared/widget/state/message_view.dart';
 import 'package:flutter_starter/presentation/_shared/widget/tile/character_tile.dart';
 import 'package:flutter_starter/presentation/character_list/bloc/character_list_bloc.dart';
 import 'package:flutter_starter/presentation/character_list/bloc/character_list_event.dart';
@@ -41,8 +45,7 @@ class CharacterListPage extends StatelessWidget {
             child: TextField(
               decoration: InputDecoration(
                 hintText: l10n.characterListSearchHint,
-                prefixIcon: const Icon(Icons.search),
-                border: const OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.search_outlined),
               ),
               textInputAction: TextInputAction.search,
               onChanged: (query) => context.read<CharacterListBloc>().add(
@@ -56,22 +59,15 @@ class CharacterListPage extends StatelessWidget {
                   current.refreshFailure != null &&
                   previous.refreshFailure != current.refreshFailure,
               listener: (context, state) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(state.refreshFailure!.message(context.l10n)),
-                  ),
-                );
+                ScaffoldMessenger.of(context)
+                    .showMessage(state.refreshFailure!.message(context.l10n));
               },
               builder: (context, state) => switch (state.status) {
-                CharacterListStatus.loading => const Center(
-                  child: CircularProgressIndicator(),
-                ),
-                CharacterListStatus.failure => Center(
-                  child: FailureView(
-                    failure: state.failure!,
-                    onRetry: () => context.read<CharacterListBloc>().add(
-                      const CharacterListLoadRequested(),
-                    ),
+                CharacterListStatus.loading => const LoadingView(),
+                CharacterListStatus.failure => FailureView(
+                  failure: state.failure!,
+                  onRetry: () => context.read<CharacterListBloc>().add(
+                    const CharacterListLoadRequested(),
                   ),
                 ),
                 CharacterListStatus.loaded => _CharacterList(
@@ -90,14 +86,14 @@ class CharacterListPage extends StatelessWidget {
 
 class _CharacterList extends StatelessWidget {
   const _CharacterList({
-    required this.state,
-    required this.onCharacterSelected,
-    required this.favoriteToggleBuilder,
+    required this._state,
+    required this._onCharacterSelected,
+    required this._favoriteToggleBuilder,
   });
 
-  final CharacterListState state;
-  final ValueChanged<int> onCharacterSelected;
-  final Widget Function(Character character) favoriteToggleBuilder;
+  final CharacterListState _state;
+  final ValueChanged<int> _onCharacterSelected;
+  final Widget Function(Character character) _favoriteToggleBuilder;
 
   static const _loadMoreThreshold = 0.8;
 
@@ -113,9 +109,9 @@ class _CharacterList extends StatelessWidget {
   bool _handleScroll(BuildContext context, ScrollNotification notification) {
     final metrics = notification.metrics;
     if (metrics.pixels >= metrics.maxScrollExtent * _loadMoreThreshold &&
-        state.hasMore &&
-        !state.isLoadingMore &&
-        state.loadMoreFailure == null) {
+        _state.hasMore &&
+        !_state.isLoadingMore &&
+        _state.loadMoreFailure == null) {
       context.read<CharacterListBloc>().add(
         const CharacterListNextPageRequested(),
       );
@@ -125,31 +121,33 @@ class _CharacterList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasFooter = state.isLoadingMore || state.loadMoreFailure != null;
+    final hasFooter = _state.isLoadingMore || _state.loadMoreFailure != null;
     return RefreshIndicator(
       onRefresh: () => _handleRefresh(context),
-      child: state.characters.isEmpty
-          ? _EmptyList(query: state.query)
+      child: _state.characters.isEmpty
+          ? _EmptyList(query: _state.query)
           : NotificationListener<ScrollNotification>(
               onNotification: (notification) =>
                   _handleScroll(context, notification),
+              // The search field above the list keeps its top gap.
               child: ListView.builder(
+                padding: context.pagePadding(top: 0),
                 physics: const AlwaysScrollableScrollPhysics(),
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
-                itemCount: state.characters.length + (hasFooter ? 1 : 0),
+                itemCount: _state.characters.length + (hasFooter ? 1 : 0),
                 itemBuilder: (context, index) {
-                  if (index == state.characters.length) {
-                    return _ListFooter(state: state);
+                  if (index == _state.characters.length) {
+                    return _ListFooter(state: _state);
                   }
-                  final character = state.characters[index];
+                  final character = _state.characters[index];
                   // The key keeps a toggle's state with its character when the
                   // list changes.
                   return CharacterTile(
                     key: ValueKey(character.id),
                     character: character,
-                    onTap: () => onCharacterSelected(character.id),
-                    trailing: favoriteToggleBuilder(character),
+                    onTap: () => _onCharacterSelected(character.id),
+                    trailing: _favoriteToggleBuilder(character),
                   );
                 },
               ),
@@ -159,22 +157,21 @@ class _CharacterList extends StatelessWidget {
 }
 
 class _EmptyList extends StatelessWidget {
-  const _EmptyList({required this.query});
+  const _EmptyList({required this._query});
 
-  final String query;
+  final String _query;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    // A list, so pull-to-refresh works on an empty result too.
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(AppSpacing.emptyState),
       children: [
-        Text(
-          query.trim().isEmpty
+        MessageView.empty(
+          text: _query.trim().isEmpty
               ? l10n.characterListEmpty
               : l10n.characterListNoResults,
-          textAlign: TextAlign.center,
         ),
       ],
     );
@@ -182,13 +179,13 @@ class _EmptyList extends StatelessWidget {
 }
 
 class _ListFooter extends StatelessWidget {
-  const _ListFooter({required this.state});
+  const _ListFooter({required this._state});
 
-  final CharacterListState state;
+  final CharacterListState _state;
 
   @override
   Widget build(BuildContext context) {
-    final failure = state.loadMoreFailure;
+    final failure = _state.loadMoreFailure;
     if (failure != null) {
       return FailureView(
         failure: failure,
@@ -199,7 +196,7 @@ class _ListFooter extends StatelessWidget {
     }
     return const Padding(
       padding: EdgeInsets.all(AppSpacing.content),
-      child: Center(child: CircularProgressIndicator()),
+      child: LoadingView(),
     );
   }
 }

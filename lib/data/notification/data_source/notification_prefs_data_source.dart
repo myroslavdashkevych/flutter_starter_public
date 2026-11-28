@@ -7,11 +7,11 @@ class NotificationPrefsDataSource {
 
   final SharedPreferencesAsync _preferences;
 
-  static const permissionRequestedKey = 'notification.permission_requested';
+  static const _permissionRequestedKey = 'notification.permission_requested';
 
   Future<bool> readPermissionRequested() async =>
-      await _preferences.getBool(permissionRequestedKey) ?? false;
+      await _preferences.getBool(_permissionRequestedKey) ?? false;
 
   Future<void> writePermissionRequested() =>
-      _preferences.setBool(permissionRequestedKey, true);
+      _preferences.setBool(_permissionRequestedKey, true);
 }

@@ -32,6 +32,44 @@ void main() {
       );
     });
 
+    test('a call that needs a signed-in user fails as an unknown auth failure '
+        'without one', () async {
+      when(() => auth.currentUser).thenReturn(null);
+
+      await expectLater(
+        dataSource.updatePassword('secret'),
+        throwsA(
+          isA<AuthFirebaseException>()
+              .having(
+                (e) => e.failure,
+                'failure',
+                const Failure.auth(AuthFailureReason.unknown),
+              )
+              .having((e) => e.code, 'code', 'no-current-user'),
+        ),
+      );
+    });
+
+    test('a password call fails as an unknown auth failure for a user without '
+        'an email', () async {
+      final user = MockFirebaseUser();
+      when(() => auth.currentUser).thenReturn(user);
+      when(() => user.email).thenReturn(null);
+
+      await expectLater(
+        dataSource.reauthenticate(password: 'secret'),
+        throwsA(
+          isA<AuthFirebaseException>()
+              .having(
+                (e) => e.failure,
+                'failure',
+                const Failure.auth(AuthFailureReason.unknown),
+              )
+              .having((e) => e.code, 'code', 'no-email'),
+        ),
+      );
+    });
+
     test('other errors pass through', () async {
       when(auth.signOut).thenThrow(StateError('boom'));
 
@@ -39,13 +77,17 @@ void main() {
     });
 
     test(
-      'AUTH-7: an unknown address in a reset request is not an error',
+      'AUTH-7.1: an unknown address in a reset request is not an error',
       () async {
+        when(() => auth.setLanguageCode('en')).thenAnswer((_) async {});
         when(() => auth.sendPasswordResetEmail(email: 'user@example.com'))
             .thenThrow(FirebaseAuthException(code: 'user-not-found'));
 
         await expectLater(
-          dataSource.sendPasswordReset(email: 'user@example.com'),
+          dataSource.sendPasswordReset(
+            email: 'user@example.com',
+            languageCode: 'en',
+          ),
           completes,
         );
       },
@@ -75,10 +117,10 @@ void main() {
       expect(await dataSource.getToken(forceRefresh: true), 'fresh');
     });
 
-    test('onUnauthorized signs out', () async {
+    test('endSession signs out', () async {
       when(auth.signOut).thenAnswer((_) async {});
 
-      await dataSource.onUnauthorized();
+      await dataSource.endSession();
 
       verify(auth.signOut).called(1);
     });

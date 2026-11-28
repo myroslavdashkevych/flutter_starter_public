@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../helper/character_fixture.dart';
 
 void main() {
-  test('CHR-14: maps a character DTO to a character', () {
+  test('CHR-14.1: maps a character DTO to a character', () {
     expect(testCharacterDto(1).toEntity(), testCharacter(1));
   });
 
@@ -19,7 +19,7 @@ void main() {
     expect(statusOf('Other'), CharacterStatus.unknown);
   });
 
-  test('CHR-3: a page without a next link is the last one', () {
+  test('CHR-3.1: a page without a next link is the last one', () {
     expect(testPageDto().toEntity(page: 3), testPage(3));
     expect(
       testPageDto(next: null).toEntity(page: 3),

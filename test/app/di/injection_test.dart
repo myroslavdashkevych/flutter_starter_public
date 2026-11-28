@@ -45,7 +45,7 @@ void main() {
   test('configureDependencies resolves every registration', () {
     // AuthBloc follows the auth state from its constructor.
     final firebaseAuth = MockFirebaseAuth();
-    when(firebaseAuth.authStateChanges).thenAnswer((_) => const Stream.empty());
+    when(firebaseAuth.userChanges).thenAnswer((_) => const Stream.empty());
 
     configureDependencies(config);
     // The SDK objects need an initialized Firebase app or a platform plugin;

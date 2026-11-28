@@ -1,22 +1,25 @@
 import 'package:flutter_starter/app/observability/crash_reporting_talker_observer.dart';
+import 'package:flutter_starter/domain/use_case/crash_reporting/record_error_use_case.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:talker/talker.dart';
 
-import '../../helper/fake_crash_reporting_service.dart';
+import '../../helper/fake_crash_reporting_repository.dart';
 
 void main() {
-  late FakeCrashReportingService crashReporting;
+  late FakeCrashReportingRepository crashReporting;
   late Talker talker;
 
   setUp(() {
-    crashReporting = FakeCrashReportingService();
+    crashReporting = FakeCrashReportingRepository();
     talker = Talker(
-      observer: CrashReportingTalkerObserver(crashReporting),
+      observer: CrashReportingTalkerObserver(
+        RecordErrorUseCase(crashReporting),
+      ),
       settings: TalkerSettings(useConsoleLogs: false),
     );
   });
 
-  test('OBS-1: talker.handle reports an exception as non-fatal', () {
+  test('OBS-1.1: talker.handle reports an exception as non-fatal', () {
     final exception = Exception('boom');
 
     talker.handle(exception, StackTrace.current, 'While testing');
@@ -28,7 +31,7 @@ void main() {
     expect(report.fatal, isFalse);
   });
 
-  test('talker.handle reports an Error as non-fatal', () {
+  test('OBS-1.1: talker.handle reports an Error as non-fatal', () {
     final error = StateError('boom');
 
     talker.handle(error, StackTrace.current);

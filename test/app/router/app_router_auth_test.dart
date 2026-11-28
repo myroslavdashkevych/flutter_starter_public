@@ -8,27 +8,34 @@ import 'package:flutter_starter/app/di/injection.dart';
 import 'package:flutter_starter/app/router/app_router.dart';
 import 'package:flutter_starter/domain/_shared/wrapper/result/failure.dart';
 import 'package:flutter_starter/domain/_shared/wrapper/result/result.dart';
-import 'package:flutter_starter/domain/entity/app_user.dart';
+import 'package:flutter_starter/domain/entity/user.dart';
+import 'package:flutter_starter/domain/use_case/analytics/track_character_opened_use_case.dart';
+import 'package:flutter_starter/domain/use_case/analytics/track_screen_view_use_case.dart';
+import 'package:flutter_starter/domain/use_case/analytics/track_search_use_case.dart';
+import 'package:flutter_starter/domain/use_case/auth/add_password_use_case.dart';
+import 'package:flutter_starter/domain/use_case/auth/change_email_use_case.dart';
+import 'package:flutter_starter/domain/use_case/auth/change_password_use_case.dart';
 import 'package:flutter_starter/domain/use_case/auth/delete_account_use_case.dart';
+import 'package:flutter_starter/domain/use_case/auth/link_sign_in_method_use_case.dart';
+import 'package:flutter_starter/domain/use_case/auth/reload_user_use_case.dart';
+import 'package:flutter_starter/domain/use_case/auth/send_email_verification_use_case.dart';
 import 'package:flutter_starter/domain/use_case/auth/send_password_reset_use_case.dart';
-import 'package:flutter_starter/domain/use_case/auth/sign_in_use_case.dart';
 import 'package:flutter_starter/domain/use_case/auth/sign_out_use_case.dart';
 import 'package:flutter_starter/domain/use_case/auth/sign_up_use_case.dart';
+import 'package:flutter_starter/domain/use_case/auth/unlink_sign_in_method_use_case.dart';
 import 'package:flutter_starter/domain/use_case/auth/watch_auth_state_use_case.dart';
 import 'package:flutter_starter/domain/use_case/character/get_character_detail_use_case.dart';
 import 'package:flutter_starter/domain/use_case/character/get_character_page_use_case.dart';
-import 'package:flutter_starter/domain/use_case/character/track_character_opened_use_case.dart';
-import 'package:flutter_starter/domain/use_case/character/track_search_use_case.dart';
 import 'package:flutter_starter/domain/use_case/notification/request_notification_permission_use_case.dart';
 import 'package:flutter_starter/domain/use_case/notification/should_ask_notification_permission_use_case.dart';
-import 'package:flutter_starter/domain/use_case/observability/track_screen_view_use_case.dart';
 import 'package:flutter_starter/domain/use_case/settings/load_settings_use_case.dart';
 import 'package:flutter_starter/domain/use_case/settings/save_settings_use_case.dart';
 import 'package:flutter_starter/presentation/auth/bloc/auth_bloc.dart';
 import 'package:flutter_starter/presentation/auth/bloc/reset_password_bloc.dart';
-import 'package:flutter_starter/presentation/auth/bloc/sign_in_bloc.dart';
+import 'package:flutter_starter/presentation/auth/bloc/sign_in_method_bloc.dart';
 import 'package:flutter_starter/presentation/auth/bloc/sign_up_bloc.dart';
 import 'package:flutter_starter/presentation/auth/page/reset_password_page.dart';
+import 'package:flutter_starter/presentation/auth/page/sign_in_method_page.dart';
 import 'package:flutter_starter/presentation/auth/page/sign_in_page.dart';
 import 'package:flutter_starter/presentation/auth/page/sign_up_page.dart';
 import 'package:flutter_starter/presentation/character_detail/bloc/character_detail_bloc.dart';
@@ -44,22 +51,22 @@ import 'package:talker/talker.dart';
 
 import '../../helper/auth_fixture.dart';
 import '../../helper/character_fixture.dart';
-import '../../helper/fake_analytics_service.dart';
+import '../../helper/fake_analytics_repository.dart';
 import '../../helper/fake_favorite_repository.dart';
 import '../../helper/fake_notification_repository.dart';
 import '../../helper/mock.dart';
 
 void main() {
-  late FakeAnalyticsService analytics;
+  late FakeAnalyticsRepository analytics;
   const email = 'user@example.com';
   const password = 'secret1';
 
   late MockAuthRepository authRepository;
   late FakeFavoriteRepository favorites;
-  late StreamController<AppUser?> users;
-  AppUser? currentUser;
+  late StreamController<User?> users;
+  User? currentUser;
 
-  void emitUser(AppUser? user) {
+  void emitUser(User? user) {
     currentUser = user;
     users.add(user);
   }
@@ -86,7 +93,7 @@ void main() {
         ),
       )
       ..registerSingleton(
-        TrackScreenViewUseCase(analytics = FakeAnalyticsService()),
+        TrackScreenViewUseCase(analytics = FakeAnalyticsRepository()),
       )
       ..registerSingleton(Talker());
     final characterRepository = MockCharacterRepository();
@@ -98,7 +105,7 @@ void main() {
         .thenAnswer((_) async => const Err(Failure.notFound()));
     favorites = FakeFavoriteRepository();
     authRepository = MockAuthRepository();
-    users = StreamController<AppUser?>.broadcast();
+    users = StreamController<User?>.broadcast();
     currentUser = null;
     // Like Firebase: every new listener gets the current user first.
     when(authRepository.authStateChanges).thenAnswer(
@@ -113,22 +120,27 @@ void main() {
           emitUser(testUser);
           return const Ok(testUser);
         });
-    when(() => authRepository.signUp(email: email, password: password))
-        .thenAnswer((_) async {
-          emitUser(testUser);
-          return const Ok(testUser);
-        });
+    when(
+      () => authRepository.signUp(
+        email: email,
+        password: password,
+        languageCode: any(named: 'languageCode'),
+      ),
+    ).thenAnswer((_) async {
+      emitUser(testUser);
+      return const Ok(testUser);
+    });
     getIt
       ..registerFactory(
         () => CharacterListBloc(
           GetCharacterPageUseCase(characterRepository),
-          TrackSearchUseCase(FakeAnalyticsService()),
+          TrackSearchUseCase(FakeAnalyticsRepository()),
         ),
       )
       ..registerFactory(
         () => CharacterDetailBloc(
           GetCharacterDetailUseCase(characterRepository),
-          TrackCharacterOpenedUseCase(FakeAnalyticsService()),
+          TrackCharacterOpenedUseCase(FakeAnalyticsRepository()),
         ),
       )
       ..registerFactory(
@@ -140,15 +152,15 @@ void main() {
         () =>
             RequestNotificationPermissionUseCase(FakeNotificationRepository()),
       )
+      ..registerFactory(() => signInBloc(authRepository))
       ..registerFactory(
-        () => SignInBloc(SignInUseCase(authRepository, FakeAnalyticsService())),
-      )
-      ..registerFactory(
-        () => SignUpBloc(SignUpUseCase(authRepository, FakeAnalyticsService())),
+        () => SignUpBloc(
+          SignUpUseCase(authRepository, FakeAnalyticsRepository()),
+        ),
       )
       ..registerFactory(
         () => ResetPasswordBloc(
-          SendPasswordResetUseCase(authRepository, FakeAnalyticsService()),
+          SendPasswordResetUseCase(authRepository, FakeAnalyticsRepository()),
         ),
       )
       ..registerFactory(
@@ -158,8 +170,20 @@ void main() {
           DeleteAccountUseCase(
             authRepository,
             favorites,
-            FakeAnalyticsService(),
+            FakeAnalyticsRepository(),
           ),
+          SendEmailVerificationUseCase(authRepository),
+          ReloadUserUseCase(authRepository),
+        ),
+      )
+      ..registerFactory(
+        () => SignInMethodBloc(
+          WatchAuthStateUseCase(authRepository),
+          LinkSignInMethodUseCase(authRepository, FakeAnalyticsRepository()),
+          AddPasswordUseCase(authRepository, FakeAnalyticsRepository()),
+          UnlinkSignInMethodUseCase(authRepository, FakeAnalyticsRepository()),
+          ChangePasswordUseCase(authRepository, FakeAnalyticsRepository()),
+          ChangeEmailUseCase(authRepository, FakeAnalyticsRepository()),
         ),
       );
     registerFavoriteBlocs(getIt, authRepository, favorites);
@@ -229,7 +253,7 @@ void main() {
 
   group('guest', () {
     testWidgets(
-      'NAV-1, NAV-4: starts on the characters with the bottom navigation',
+      'NAV-1.1, NAV-4.1: starts on the characters with the bottom navigation',
       (tester) async {
         final router = await pumpApp(tester);
 
@@ -239,7 +263,7 @@ void main() {
       },
     );
 
-    testWidgets('NAV-4: reaches character details and settings', (
+    testWidgets('NAV-4.1: reaches character details and settings', (
       tester,
     ) async {
       final router = await pumpApp(tester);
@@ -283,7 +307,7 @@ void main() {
   });
 
   group('after success', () {
-    testWidgets('NAV-6: sign-in returns to the profile', (tester) async {
+    testWidgets('NAV-6.1: sign-in returns to the profile', (tester) async {
       final router = await pumpApp(tester);
       await openSignIn(tester);
 
@@ -292,7 +316,9 @@ void main() {
       expectSignedInProfile(router);
     });
 
-    testWidgets('NAV-6: sign-up removes the whole auth stack', (tester) async {
+    testWidgets('NAV-6.1: sign-up removes the whole auth stack', (
+      tester,
+    ) async {
       final router = await pumpApp(tester);
       await openSignIn(tester);
       await tapText(tester, 'Create an account');
@@ -307,7 +333,7 @@ void main() {
       expectSignedInProfile(router);
     });
 
-    testWidgets('NAV-6: the other tabs keep their stacks', (tester) async {
+    testWidgets('NAV-3.1: the other tabs keep their stacks', (tester) async {
       final router = await pumpApp(tester);
       await tapText(tester, 'Character 1');
       await openSignIn(tester);
@@ -323,7 +349,7 @@ void main() {
     setUp(() => currentUser = testUser);
 
     for (final path in ['/sign-in', '/sign-up', '/reset-password']) {
-      testWidgets('NAV-5: $path goes to the profile', (tester) async {
+      testWidgets('NAV-5.1: $path goes to the profile', (tester) async {
         final router = await pumpApp(tester);
 
         router.go(path);
@@ -333,7 +359,7 @@ void main() {
       });
     }
 
-    testWidgets('PRF-4: signing out stays on the profile as a guest', (
+    testWidgets('PRF-4.1: signing out stays on the profile as a guest', (
       tester,
     ) async {
       final router = await pumpApp(tester);
@@ -352,7 +378,7 @@ void main() {
     final toggleOff = find.byIcon(Icons.favorite_border);
     final toggleOn = find.byIcon(Icons.favorite);
 
-    testWidgets('FAV-2: a guest sees no favorite controls', (tester) async {
+    testWidgets('FAV-2.1: a guest sees no favorite controls', (tester) async {
       await pumpApp(tester);
 
       expect(find.text('Character 1'), findsOneWidget);
@@ -366,60 +392,76 @@ void main() {
       expect(find.text('Favorites'), findsNothing);
     });
 
-    testWidgets('FAV-6: a guest on the favorites route is asked to sign in', (
-      tester,
-    ) async {
-      final router = await pumpApp(tester);
+    testWidgets(
+      'FAV-6.1, NAV-4.2: a guest on the favorites route is asked to sign in',
+      (tester) async {
+        final router = await pumpApp(tester);
 
-      router.go('/profile/favorite-list');
-      await tester.pumpAndSettle();
+        router.go('/profile/favorite-list');
+        await tester.pumpAndSettle();
 
-      expect(location(router), '/profile/favorite-list');
-      expect(find.text('Sign in to save favorites'), findsOneWidget);
+        expect(location(router), '/profile/favorite-list');
+        expect(find.text('Sign in to save favorites'), findsOneWidget);
 
-      await tester.tap(signInButton);
-      await tester.pumpAndSettle();
+        await tester.tap(signInButton);
+        await tester.pumpAndSettle();
 
-      expect(signInPage, findsOneWidget);
-    });
+        expect(signInPage, findsOneWidget);
+      },
+    );
 
-    testWidgets('FAV-6: a guest who signs in from there lands on the profile', (
-      tester,
-    ) async {
-      when(() => authRepository.signIn(email: email, password: password))
-          .thenAnswer((_) async {
-            emitUser(testUser);
-            return const Ok(testUser);
-          });
-      final router = await pumpApp(tester);
-      router.go('/profile/favorite-list');
-      await tester.pumpAndSettle();
-      await tester.tap(signInButton);
-      await tester.pumpAndSettle();
+    testWidgets(
+      'FAV-6.2: a guest who signs in from there lands on the profile',
+      (tester) async {
+        when(() => authRepository.signIn(email: email, password: password))
+            .thenAnswer((_) async {
+              emitUser(testUser);
+              return const Ok(testUser);
+            });
+        final router = await pumpApp(tester);
+        router.go('/profile/favorite-list');
+        await tester.pumpAndSettle();
+        await tester.tap(signInButton);
+        await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextField).at(0), email);
-      await tester.enterText(find.byType(TextField).at(1), password);
-      await tester.tap(signInButton);
-      await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField).at(0), email);
+        await tester.enterText(find.byType(TextField).at(1), password);
+        await tester.tap(signInButton);
+        await tester.pumpAndSettle();
 
-      expect(location(router), '/profile');
-    });
+        expect(location(router), '/profile');
+      },
+    );
 
     group('signed in', () {
       setUp(() => currentUser = testUser);
 
-      testWidgets('PRF-3: Favorites in the profile opens the favorites route', (
-        tester,
-      ) async {
+      testWidgets(
+        'PRF-3.2: Favorites in the profile opens the favorites route',
+        (tester) async {
+          final router = await pumpApp(tester);
+
+          await tapTab(tester, 'Profile');
+          await tapText(tester, 'Favorites');
+
+          expect(location(router), '/profile/favorite-list');
+        },
+      );
+
+      testWidgets('PRF-14.1, OBS-3.1: Sign-in methods in the profile opens '
+          '/profile/sign-in-method as sign_in_method', (tester) async {
         final router = await pumpApp(tester);
-
         await tapTab(tester, 'Profile');
-        await tapText(tester, 'Favorites');
+        analytics.screens.clear();
 
-        expect(location(router), '/profile/favorite-list');
+        await tapText(tester, 'Sign-in methods');
+
+        expect(location(router), '/profile/sign-in-method');
+        expect(find.byType(SignInMethodPage), findsOneWidget);
+        expect(analytics.screens, ['sign_in_method']);
       });
 
-      testWidgets('FAV-3: a change on one screen shows on the others', (
+      testWidgets('FAV-3.1: a change on one screen shows on the others', (
         tester,
       ) async {
         final router = await pumpApp(tester);
@@ -444,7 +486,7 @@ void main() {
       });
 
       testWidgets(
-        'FAV-14: a favorite opens its details inside the profile tab',
+        'FAV-14.1: a favorite opens its details inside the profile tab',
         (tester) async {
           favorites.characters.add(testCharacter(1));
           final router = await pumpApp(tester);
@@ -466,7 +508,7 @@ void main() {
       );
 
       testWidgets(
-        'FAV-10: a missing character can be removed and returns to the list',
+        'FAV-10.1, FAV-10.2: a missing character can be removed and returns to the list',
         (tester) async {
           favorites.characters.addAll([testCharacter(2), testCharacter(1)]);
           final router = await pumpApp(tester);
@@ -491,7 +533,7 @@ void main() {
       );
 
       testWidgets(
-        'FAV-10, CHR-15: a missing character in the characters tab keeps the retry',
+        'CHR-15.1: a missing character in the characters tab keeps the retry',
         (tester) async {
           final router = await pumpApp(tester);
 
@@ -505,8 +547,10 @@ void main() {
     });
   });
 
-  group('OBS-3: screen views', () {
-    testWidgets('closing sign-in reports the tab under it', (tester) async {
+  group('screen views', () {
+    testWidgets('OBS-3.2: closing sign-in reports the tab under it', (
+      tester,
+    ) async {
       await pumpApp(tester);
       await openSignIn(tester);
       expect(analytics.screens.last, 'sign_in');
@@ -518,7 +562,9 @@ void main() {
       expect(analytics.screens, ['profile']);
     });
 
-    testWidgets('a successful sign-in reports the profile', (tester) async {
+    testWidgets('OBS-3.1: a successful sign-in reports the profile', (
+      tester,
+    ) async {
       when(() => authRepository.signIn(email: email, password: password))
           .thenAnswer((_) async {
             emitUser(testUser);
@@ -536,28 +582,29 @@ void main() {
       expect(analytics.screens, ['profile']);
     });
 
-    testWidgets('a sign-in from the favorites page reports only the profile', (
-      tester,
-    ) async {
-      when(() => authRepository.signIn(email: email, password: password))
-          .thenAnswer((_) async {
-            emitUser(testUser);
-            return const Ok(testUser);
-          });
-      final router = await pumpApp(tester);
-      await tapTab(tester, 'Profile');
-      router.go('/profile/favorite-list');
-      await tester.pumpAndSettle();
-      await tester.tap(signInButton);
-      await tester.pumpAndSettle();
-      analytics.screens.clear();
+    testWidgets(
+      'OBS-3.1: a sign-in from the favorites page reports only the profile',
+      (tester) async {
+        when(() => authRepository.signIn(email: email, password: password))
+            .thenAnswer((_) async {
+              emitUser(testUser);
+              return const Ok(testUser);
+            });
+        final router = await pumpApp(tester);
+        await tapTab(tester, 'Profile');
+        router.go('/profile/favorite-list');
+        await tester.pumpAndSettle();
+        await tester.tap(signInButton);
+        await tester.pumpAndSettle();
+        analytics.screens.clear();
 
-      await tester.enterText(find.byType(TextField).at(0), email);
-      await tester.enterText(find.byType(TextField).at(1), password);
-      await tester.tap(signInButton);
-      await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField).at(0), email);
+        await tester.enterText(find.byType(TextField).at(1), password);
+        await tester.tap(signInButton);
+        await tester.pumpAndSettle();
 
-      expect(analytics.screens, ['profile']);
-    });
+        expect(analytics.screens, ['profile']);
+      },
+    );
   });
 }

@@ -24,7 +24,7 @@ void main() {
     ('unknown', unknown),
     ('signed out', signedOut),
   ]) {
-    test('NAV-4: $name: every page stays', () {
+    test('NAV-4.1: $name: every page stays', () {
       for (final location in [...authPages, ...appPages]) {
         expect(redirect(auth, location), isNull, reason: location);
       }
@@ -32,13 +32,13 @@ void main() {
   }
 
   group('signed in', () {
-    test('NAV-5: auth pages go to the profile', () {
+    test('NAV-5.1: auth pages go to the profile', () {
       for (final location in authPages) {
         expect(redirect(signedIn, location), '/profile', reason: location);
       }
     });
 
-    test('NAV-5: app pages stay', () {
+    test('app pages stay', () {
       for (final location in appPages) {
         expect(redirect(signedIn, location), isNull, reason: location);
       }

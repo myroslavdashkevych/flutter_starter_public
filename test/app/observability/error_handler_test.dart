@@ -3,13 +3,14 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_starter/app/observability/crash_reporting_talker_observer.dart';
 import 'package:flutter_starter/app/observability/error_handler.dart';
+import 'package:flutter_starter/domain/use_case/crash_reporting/record_error_use_case.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:talker/talker.dart';
 
-import '../../helper/fake_crash_reporting_service.dart';
+import '../../helper/fake_crash_reporting_repository.dart';
 
 void main() {
-  late FakeCrashReportingService crashReporting;
+  late FakeCrashReportingRepository crashReporting;
   late Talker talker;
   late FlutterExceptionHandler? previousFlutterHandler;
   late ErrorCallback? previousDispatcherHandler;
@@ -20,12 +21,13 @@ void main() {
     previousDispatcherHandler = PlatformDispatcher.instance.onError;
     previousDebugPrint = debugPrint;
     debugPrint = (_, {wrapWidth}) {};
-    crashReporting = FakeCrashReportingService();
+    crashReporting = FakeCrashReportingRepository();
+    final recordError = RecordErrorUseCase(crashReporting);
     talker = Talker(
-      observer: CrashReportingTalkerObserver(crashReporting),
+      observer: CrashReportingTalkerObserver(recordError),
       settings: TalkerSettings(useConsoleLogs: false),
     );
-    installErrorHandlers(crashReporting: crashReporting, talker: talker);
+    installErrorHandlers(recordError: recordError, talker: talker);
   });
 
   tearDown(() {
@@ -34,7 +36,7 @@ void main() {
     debugPrint = previousDebugPrint;
   });
 
-  test('OBS-1: a Flutter error is reported once as fatal and logged', () {
+  test('OBS-1.1: a Flutter error is reported once as fatal and logged', () {
     final error = StateError('boom');
 
     FlutterError.onError!(
@@ -47,7 +49,7 @@ void main() {
     expect(talker.history, hasLength(1));
   });
 
-  test('OBS-1: an uncaught error is reported once as fatal and handled', () {
+  test('OBS-1.1: an uncaught error is reported once as fatal and handled', () {
     final error = StateError('boom');
 
     final handled = PlatformDispatcher.instance.onError!(

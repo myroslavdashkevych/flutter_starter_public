@@ -31,7 +31,7 @@ class RetryInterceptor extends Interceptor {
 
   /// A longer `Retry-After` is not waited for: the user would see a loader
   /// for too long, so the error is shown and the user can retry by hand.
-  static const maxRetryAfter = Duration(seconds: 3);
+  static const _maxRetryAfter = Duration(seconds: 3);
 
   static const _retryableMethods = {'GET', 'HEAD'};
   static const _retryableStatuses = {408, 429, 502, 503, 504};
@@ -92,7 +92,7 @@ class RetryInterceptor extends Interceptor {
     final seconds = int.tryParse(retryAfter.trim());
     if (seconds == null || seconds < 0) return null;
     final wait = Duration(seconds: seconds);
-    return wait <= maxRetryAfter ? wait : null;
+    return wait <= _maxRetryAfter ? wait : null;
   }
 
   bool _isCancelled(RequestOptions options) =>

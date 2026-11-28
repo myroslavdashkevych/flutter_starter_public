@@ -7,16 +7,18 @@ import 'package:flutter_starter/app/router/app_router.dart';
 import 'package:flutter_starter/domain/_shared/wrapper/result/failure.dart';
 import 'package:flutter_starter/domain/_shared/wrapper/result/result.dart';
 import 'package:flutter_starter/domain/repository/auth_repository.dart';
+import 'package:flutter_starter/domain/use_case/analytics/track_character_opened_use_case.dart';
+import 'package:flutter_starter/domain/use_case/analytics/track_screen_view_use_case.dart';
+import 'package:flutter_starter/domain/use_case/analytics/track_search_use_case.dart';
 import 'package:flutter_starter/domain/use_case/auth/delete_account_use_case.dart';
+import 'package:flutter_starter/domain/use_case/auth/reload_user_use_case.dart';
+import 'package:flutter_starter/domain/use_case/auth/send_email_verification_use_case.dart';
 import 'package:flutter_starter/domain/use_case/auth/sign_out_use_case.dart';
 import 'package:flutter_starter/domain/use_case/auth/watch_auth_state_use_case.dart';
 import 'package:flutter_starter/domain/use_case/character/get_character_detail_use_case.dart';
 import 'package:flutter_starter/domain/use_case/character/get_character_page_use_case.dart';
-import 'package:flutter_starter/domain/use_case/character/track_character_opened_use_case.dart';
-import 'package:flutter_starter/domain/use_case/character/track_search_use_case.dart';
 import 'package:flutter_starter/domain/use_case/notification/request_notification_permission_use_case.dart';
 import 'package:flutter_starter/domain/use_case/notification/should_ask_notification_permission_use_case.dart';
-import 'package:flutter_starter/domain/use_case/observability/track_screen_view_use_case.dart';
 import 'package:flutter_starter/domain/use_case/settings/load_settings_use_case.dart';
 import 'package:flutter_starter/domain/use_case/settings/save_settings_use_case.dart';
 import 'package:flutter_starter/presentation/auth/bloc/auth_bloc.dart';
@@ -33,13 +35,13 @@ import 'package:talker/talker.dart';
 
 import '../../helper/auth_fixture.dart';
 import '../../helper/character_fixture.dart';
-import '../../helper/fake_analytics_service.dart';
+import '../../helper/fake_analytics_repository.dart';
 import '../../helper/fake_favorite_repository.dart';
 import '../../helper/fake_notification_repository.dart';
 import '../../helper/mock.dart';
 
 void main() {
-  late FakeAnalyticsService analytics;
+  late FakeAnalyticsRepository analytics;
   late SettingsBloc settingsBloc;
   late MockCharacterRepository characterRepository;
   late AuthBloc authBloc;
@@ -64,7 +66,7 @@ void main() {
         ),
       )
       ..registerSingleton(
-        TrackScreenViewUseCase(analytics = FakeAnalyticsService()),
+        TrackScreenViewUseCase(analytics = FakeAnalyticsRepository()),
       )
       ..registerSingleton(Talker());
     characterRepository = MockCharacterRepository();
@@ -76,13 +78,13 @@ void main() {
       ..registerFactory(
         () => CharacterListBloc(
           GetCharacterPageUseCase(characterRepository),
-          TrackSearchUseCase(FakeAnalyticsService()),
+          TrackSearchUseCase(FakeAnalyticsRepository()),
         ),
       )
       ..registerFactory(
         () => CharacterDetailBloc(
           GetCharacterDetailUseCase(characterRepository),
-          TrackCharacterOpenedUseCase(FakeAnalyticsService()),
+          TrackCharacterOpenedUseCase(FakeAnalyticsRepository()),
         ),
       )
       ..registerFactory(
@@ -103,8 +105,10 @@ void main() {
         DeleteAccountUseCase(
           authRepository,
           favoriteRepository,
-          FakeAnalyticsService(),
+          FakeAnalyticsRepository(),
         ),
+        SendEmailVerificationUseCase(authRepository),
+        ReloadUserUseCase(authRepository),
       ),
     );
     registerFavoriteBlocs(getIt, authRepository, favoriteRepository);
@@ -145,7 +149,7 @@ void main() {
 
   String location() => router.routerDelegate.currentConfiguration.uri.path;
 
-  testWidgets('NAV-1: starts on the characters tab', (tester) async {
+  testWidgets('NAV-1.1: starts on the characters tab', (tester) async {
     await pumpApp(tester);
 
     expect(location(), '/character-list');
@@ -154,7 +158,7 @@ void main() {
 
   // FCM copies `data.route` to the launch intent, and FlutterActivity reads the
   // `route` extra as the platform default route.
-  testWidgets('NAV-1: ignores the platform default route', (tester) async {
+  testWidgets('NAV-1.1: ignores the platform default route', (tester) async {
     tester.platformDispatcher.defaultRouteNameTestValue = '/unknown';
     addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
     router.dispose();
@@ -166,7 +170,7 @@ void main() {
     expect(find.text(openCharacter), findsOneWidget);
   });
 
-  testWidgets('every tab opens its page', (tester) async {
+  testWidgets('NAV-2.2: every tab opens its page', (tester) async {
     await pumpApp(tester);
 
     await tapTab(tester, 'Profile');
@@ -182,17 +186,18 @@ void main() {
     expect(location(), '/character-list');
   });
 
-  testWidgets('CHR-1: a character opens by its id inside the characters tab', (
-    tester,
-  ) async {
-    await pumpApp(tester);
+  testWidgets(
+    'CHR-1.1: a character opens by its id inside the characters tab',
+    (tester) async {
+      await pumpApp(tester);
 
-    await openFirstCharacter(tester);
+      await openFirstCharacter(tester);
 
-    expect(location(), '/character-list/1');
-    expect(characterDetail, findsOneWidget);
-    expect(find.byType(NavigationBar), findsOneWidget);
-  });
+      expect(location(), '/character-list/1');
+      expect(characterDetail, findsOneWidget);
+      expect(find.byType(NavigationBar), findsOneWidget);
+    },
+  );
 
   group('notification permission', () {
     late FakeNotificationRepository notAsked;
@@ -209,7 +214,7 @@ void main() {
     });
 
     testWidgets(
-      'NTF-1, NTF-2, NTF-3: the first opened character asks; "Not now" '
+      'NTF-1.1, NTF-2.2, NTF-3.1: the first opened character asks; "Not now" '
       'keeps the system request',
       (tester) async {
         await pumpApp(tester);
@@ -230,7 +235,7 @@ void main() {
       },
     );
 
-    testWidgets('NTF-1: a failed load and its retry do not ask', (
+    testWidgets('NTF-1.2: a failed load and its retry do not ask', (
       tester,
     ) async {
       when(() => characterRepository.getById(1))
@@ -249,7 +254,7 @@ void main() {
       expect(notAsked.asked, isFalse);
     });
 
-    testWidgets('NTF-2: "Allow" leads to the system request', (tester) async {
+    testWidgets('NTF-2.1: "Allow" leads to the system request', (tester) async {
       await pumpApp(tester);
       await openFirstCharacter(tester);
 
@@ -259,7 +264,7 @@ void main() {
       expect(notAsked.permissionRequests, 1);
     });
 
-    testWidgets('NTF-2: the next opened character does not ask again', (
+    testWidgets('NTF-2.3: the next opened character does not ask again', (
       tester,
     ) async {
       await pumpApp(tester);
@@ -275,7 +280,7 @@ void main() {
     });
   });
 
-  testWidgets('NAV-3: a tab keeps its own stack', (tester) async {
+  testWidgets('NAV-3.1: a tab keeps its own stack', (tester) async {
     await pumpApp(tester);
     await openFirstCharacter(tester);
 
@@ -287,7 +292,9 @@ void main() {
     expect(characterDetail, findsOneWidget);
   });
 
-  testWidgets('the app bar back button returns to the list', (tester) async {
+  testWidgets('NAV-9.1: the app bar back button returns to the list', (
+    tester,
+  ) async {
     await pumpApp(tester);
     await openFirstCharacter(tester);
 
@@ -298,7 +305,9 @@ void main() {
     expect(find.text(openCharacter), findsOneWidget);
   });
 
-  testWidgets('the system back button returns to the list', (tester) async {
+  testWidgets('NAV-9.2: the system back button returns to the list', (
+    tester,
+  ) async {
     await pumpApp(tester);
     await openFirstCharacter(tester);
 
@@ -309,7 +318,9 @@ void main() {
     expect(find.text(openCharacter), findsOneWidget);
   });
 
-  testWidgets('tapping the active tab returns to its root', (tester) async {
+  testWidgets('NAV-10.1: tapping the active tab returns to its root', (
+    tester,
+  ) async {
     await pumpApp(tester);
     await openFirstCharacter(tester);
 
@@ -319,7 +330,9 @@ void main() {
     expect(find.text(openCharacter), findsOneWidget);
   });
 
-  testWidgets('changing the theme keeps the current location', (tester) async {
+  testWidgets('NAV-11.1: changing the theme keeps the current location', (
+    tester,
+  ) async {
     await pumpApp(tester);
     await openFirstCharacter(tester);
     await tapTab(tester, 'Settings');
@@ -330,10 +343,11 @@ void main() {
     expect(location(), '/settings');
     await tapTab(tester, 'Characters');
     expect(location(), '/character-list/1');
+    expect(characterDetail, findsOneWidget);
   });
 
-  group('OBS-3: screen views', () {
-    testWidgets('the first screen is reported once by its name', (
+  group('screen views', () {
+    testWidgets('OBS-3.1: the first screen is reported once by its name', (
       tester,
     ) async {
       await pumpApp(tester);
@@ -341,16 +355,19 @@ void main() {
       expect(analytics.screens, ['character_list']);
     });
 
-    testWidgets('a pushed character reports the route name, not the id', (
+    testWidgets(
+      'OBS-3.1: a pushed character reports the route name, not the id',
+      (tester) async {
+        await pumpApp(tester);
+        await openFirstCharacter(tester);
+
+        expect(analytics.screens, ['character_list', 'character_detail']);
+      },
+    );
+
+    testWidgets('OBS-3.2: going back reports the previous screen', (
       tester,
     ) async {
-      await pumpApp(tester);
-      await openFirstCharacter(tester);
-
-      expect(analytics.screens, ['character_list', 'character_detail']);
-    });
-
-    testWidgets('going back reports the previous screen', (tester) async {
       await pumpApp(tester);
       await openFirstCharacter(tester);
       analytics.screens.clear();
@@ -361,7 +378,9 @@ void main() {
       expect(analytics.screens, ['character_list']);
     });
 
-    testWidgets('a tab shown for the first time reports once', (tester) async {
+    testWidgets('OBS-3.3: a tab shown for the first time reports once', (
+      tester,
+    ) async {
       await pumpApp(tester);
       analytics.screens.clear();
 
@@ -370,7 +389,9 @@ void main() {
       expect(analytics.screens, ['settings']);
     });
 
-    testWidgets('returning to a tab reports its top route', (tester) async {
+    testWidgets('OBS-3.3: returning to a tab reports its top route', (
+      tester,
+    ) async {
       await pumpApp(tester);
       await openFirstCharacter(tester);
       await tapTab(tester, 'Settings');
@@ -381,19 +402,20 @@ void main() {
       expect(analytics.screens, ['character_detail']);
     });
 
-    testWidgets('tapping the active tab on a nested route reports its root', (
-      tester,
-    ) async {
-      await pumpApp(tester);
-      await openFirstCharacter(tester);
-      analytics.screens.clear();
+    testWidgets(
+      'OBS-3.2: tapping the active tab on a nested route reports its root',
+      (tester) async {
+        await pumpApp(tester);
+        await openFirstCharacter(tester);
+        analytics.screens.clear();
 
-      await tapTab(tester, 'Characters');
+        await tapTab(tester, 'Characters');
 
-      expect(analytics.screens, ['character_list']);
-    });
+        expect(analytics.screens, ['character_list']);
+      },
+    );
 
-    testWidgets('tapping the active tab on its root reports nothing', (
+    testWidgets('OBS-3.4: tapping the active tab on its root reports nothing', (
       tester,
     ) async {
       await pumpApp(tester);
@@ -406,23 +428,22 @@ void main() {
   });
 
   group('logs', () {
+    testWidgets('SET-11.1: dev shows the entry and opens the logs', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      await tapTab(tester, 'Settings');
+
+      await tester.scrollUntilVisible(find.text('Logs'), 100);
+      await tester.tap(find.text('Logs'));
+      await tester.pumpAndSettle();
+
+      expect(location(), '/settings/logs');
+      expect(analytics.screens.last, 'logs');
+    });
+
     testWidgets(
-      'NAV-7, OBS-6, SET-11: dev shows the entry and opens the logs',
-      (tester) async {
-        await pumpApp(tester);
-        await tapTab(tester, 'Settings');
-
-        await tester.scrollUntilVisible(find.text('Logs'), 100);
-        await tester.tap(find.text('Logs'));
-        await tester.pumpAndSettle();
-
-        expect(location(), '/settings/logs');
-        expect(analytics.screens.last, 'logs');
-      },
-    );
-
-    testWidgets(
-      'NAV-7, SET-11: prod hides the entries and redirects the route',
+      'NAV-7.1, SET-11.2: prod hides the entries and redirects the route',
       (tester) async {
         await getIt.unregister<AppConfig>();
         getIt.registerSingleton(

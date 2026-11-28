@@ -1,7 +1,7 @@
 import 'package:flutter_starter/data/settings/data_source/settings_prefs_data_source.dart';
 import 'package:flutter_starter/domain/_shared/wrapper/result/failure.dart';
 import 'package:flutter_starter/domain/_shared/wrapper/result/result.dart';
-import 'package:flutter_starter/domain/entity/app_settings.dart';
+import 'package:flutter_starter/domain/entity/settings.dart';
 import 'package:flutter_starter/domain/repository/settings_repository.dart';
 import 'package:injectable/injectable.dart';
 import 'package:talker/talker.dart';
@@ -24,13 +24,13 @@ class SettingsRepositoryImpl implements SettingsRepository {
   static const usageDataSharingDefaultName = 'usageDataSharingDefault';
 
   @override
-  Future<Result<AppSettings>> load() async {
+  Future<Result<Settings>> load() async {
     try {
       final theme = await _localDataSource.readTheme();
       final locale = await _localDataSource.readLocale();
       final usageDataSharing = await _localDataSource.readUsageDataSharing();
       return Ok(
-        AppSettings(
+        Settings(
           themePreference:
               ThemePreference.values.asNameMap()[theme] ??
               ThemePreference.system,
@@ -42,12 +42,12 @@ class SettingsRepositoryImpl implements SettingsRepository {
       );
     } on Object catch (error, stackTrace) {
       _talker.handle(error, stackTrace, 'Could not load settings');
-      return Ok(AppSettings(usageDataSharing: _usageDataSharingDefault));
+      return Ok(Settings(usageDataSharing: _usageDataSharingDefault));
     }
   }
 
   @override
-  Future<Result<void>> save(AppSettings settings) async {
+  Future<Result<void>> save(Settings settings) async {
     try {
       await _localDataSource.writeTheme(settings.themePreference.name);
       await _localDataSource.writeLocale(settings.localePreference.name);

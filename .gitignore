@@ -67,3 +67,6 @@ key.properties
 *.freezed.dart
 *.config.dart
 lib/l10n/gen/
+
+# Claude Code: each developer's own permissions
+.claude/settings.local.json

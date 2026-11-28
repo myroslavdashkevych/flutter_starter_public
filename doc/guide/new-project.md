@@ -13,14 +13,14 @@ stays for good, and every change, including the steps below, goes on its own bra
 
 A template copies files, not repository settings. Set them in the new repository:
 
-- [ ] Dependabot in Settings → Code security ([setup.md](setup.md), Dependabot).
+- [ ] Dependabot in Settings → Code security ([ci.md](ci.md), Dependabot).
 - [ ] Branch protection for `develop` and `main`, if your GitHub plan has it
-  ([setup.md](setup.md), Branch protection).
+  ([ci.md](ci.md), Branch protection).
 
 ## 2. Rename with `tool/init_project.dart`
 
 `tool/init_project.dart` is pure Dart, with no extra dependencies. It is a project-wide
-rename, so an agent runs it only when the user explicitly asks. Run it from the project
+rename (what an agent may run: `CLAUDE.md`, Working on code). Run it from the project
 root of a fresh copy, first with `--dry-run`, which prints all changes and writes nothing:
 
 ```bash
@@ -47,8 +47,8 @@ the project is already initialized. The IDs must also differ from the starter's.
 It updates:
 
 - `pubspec.yaml`: `name` and `description`;
-- own package imports in tracked Dart files, and the package name in
-  `tool/check_imports.dart` and its test;
+- own package imports in tracked Dart files, and the package name in `tool/src/project.dart`
+  and the tests of `tool/`;
 - Android: `namespace`, `applicationId`, flavor app names, and the package of `MainActivity`,
   whose file moves to the new package path;
 - iOS: bundle IDs of all six build configurations of `Runner` and `RunnerTests`,
@@ -81,7 +81,11 @@ fvm flutter gen-l10n
 Create the two Firebase projects ([setup.md](setup.md), Firebase, "Done by the user"), then
 run the `flutterfire configure` commands the script printed ([setup.md](setup.md), Firebase,
 "Generate configs"), then restrict the API keys of both projects ([setup.md](setup.md),
-Restrict the API keys).
+Restrict the API keys), set up Google sign-in ([setup.md](setup.md), Google sign-in) and
+check the language of the auth emails ([setup.md](setup.md), Auth email language).
+Sign in with Apple stays off until the project has an Apple Developer Program membership
+([setup.md](setup.md), Enable Sign in with Apple). Saving passwords on iOS also stays off
+until then ([setup.md](setup.md), Associated domains).
 
 The starter ships without Firebase configs ([setup.md](setup.md), Committing Firebase
 configs), and the script warns about it. Until they are generated:
@@ -107,9 +111,10 @@ configs), and the script warns about it. Until they are generated:
   channel only. Check how it looks in the status bar; a dedicated white-on-transparent
   icon may be needed.
 - [ ] **Splash logo and colors.** [setup.md](setup.md), Native splash.
-- [ ] **Spacing tokens.** Replace the values in
-  `lib/presentation/_shared/theme/const/app_spacing.dart` with the scale of your design; keep
-  the role names or rename them across `lib/presentation/`.
+- [ ] **Spacing and size tokens.** Replace the values in
+  `lib/presentation/_shared/theme/const/app_spacing.dart` and `app_size.dart` with those of
+  your design; keep the role names or rename them across `lib/presentation/`. The Google
+  button values in `AppSize` stay: Google's branding guidelines set them.
 - [ ] **Colors.** Replace the seeds in
   `lib/presentation/_shared/theme/const/app_color.dart` ([setup.md](setup.md), Colors).
 - [ ] **Fonts.** Replace the files in `assets/font/`, the families under `flutter: fonts:` in
@@ -124,8 +129,9 @@ configs), and the script warns about it. Until they are generated:
   project only.
 - [ ] **URLs in config.** `PRIVACY_POLICY_URL` in both `config/*.json` points at the prod
   page.
-- [ ] **Contact.** The contact email on all three hosting pages and in both store
-  consoles.
+- [ ] **Contact.** The contact email on all three hosting pages, in both store consoles and
+  as the support email of the Google provider in both Firebase projects
+  ([setup.md](setup.md), Google sign-in).
 - [ ] **Root README.md and CLAUDE.md.** The project name and description.
 - [ ] **Backend data.** If a backend stores user data, account deletion must delete it as
   well ([spec/behavior/profile.md](../spec/behavior/profile.md), Scope), and
@@ -147,11 +153,11 @@ Do this together with the demo blocks ("Demo and optional blocks" below).
   (`doc/spec/behavior/<area>.md`, `doc/spec/implementation/<area>.md`), and write your own behavior
   specs with requirement IDs, scenarios and screens ([doc/workflow.md](../workflow.md), Requirements, Screens). Update the
   files of the blocks you keep where your app differs. A requirement lands together with a test
-  named by its ID, or with its ID on the `Manual` line, or CI fails with `coverage:`; so write
-  the spec of a new area in the change that implements it.
+  named by each of its scenario IDs, or with its ID on the `Manual` line, or CI fails with
+  `coverage:`; so write the spec of a new area in the change that implements it.
 - [ ] **Baseline.** Keep `doc/spec/architecture.md` and `doc/spec/tech-stack.md` as your
-  baseline; change them through the usual change process. Write your own decisions as
-  `ADR-001` onwards in `doc/decision/`.
+  baseline; change them through the usual change process. Your own decisions are ADRs in
+  `doc/decision/`, from `ADR-001`.
 - [ ] **Design.** Empty `doc/design/screen/` (keep `.gitkeep`) and record your design tool in
   `doc/design/README.md`.
 - [ ] **Check.** Search the spec for what is left of the demo:
@@ -180,20 +186,19 @@ optional block when the app does not need it.
 | A. Characters (Rick and Morty API) | Demo, replaced by your first feature | — | Analyzer only: it is the first tab ("A. Characters") |
 | B. Favorites | Demo | A, D | Analyze, import check, format, all tests |
 | C. Push notifications | Optional | A (the permission trigger only) | Analyze, import check, format, all tests, dev debug APK |
-| D. Auth and profile | Optional | — (remove B first) | Analyze, import check, format, all tests, with B removed |
+| D. Auth and profile | Optional | — (remove B first) | Compile errors and import check after deleting the files, with B removed ("D. Auth and profile") |
 
 Everything else is the core and stays: `app/` (DI, router, bootstrap, observability,
-link), `shared/`, `domain/_shared`, `domain/use_case/settings`,
-`domain/use_case/observability`,
-`data/_shared`, `presentation/_shared` (theme, l10n, component, widget), settings, the home
-shell, crash reporting, analytics and the hosting setup.
+link), `shared/`, `domain/_shared`, `data/_shared`, the settings, analytics and crash
+reporting areas in `domain` and `data`, `presentation/_shared` (theme, l10n, component,
+widget), the settings feature, the home shell and the hosting setup.
 
 `domain` has no area folders ([spec/architecture.md](../spec/architecture.md), Inside
 `domain`), so a block's domain part is a list of files in `domain/entity` and
 `domain/repository` and its use case group in `domain/use_case/<area>`, given for each
 block below, with the same group in `test/domain/use_case`. Its analytics events are
-variants of `domain/_shared/service/analytics/analytics_event.dart` with their cases in
-`data/_shared/service/analytics/firebase_analytics_service.dart` and its test.
+variants of `domain/entity/analytics_event.dart` with their cases in
+`data/analytics/mapper/analytics_event_mapper.dart` and its test.
 
 Order: B before A and before D, because favorites store characters for a signed-in user. Do A
 when your first feature is ready to take its tab.
@@ -211,11 +216,11 @@ a time; the "Removal checked" column says how far.
    and `fvm flutter analyze` does not show it, because generated files are excluded from
    analysis.
 5. Run `fvm flutter gen-l10n`, then [doc/workflow.md](../workflow.md), Verification: analyze,
-   the import check, all tests and the format check. Run every test: some references fail only at
+   the code checks, all tests and the format check. Run every test: some references fail only at
    run time, such as a DI registration or a list of tabs.
 6. Update the docs and the hosting pages listed for the block.
-7. Remove the packages that are no longer used. This is a `pubspec.yaml` change: an agent
-   asks first. Then run `fvm flutter pub get`.
+7. Remove the packages that are no longer used. This is a `pubspec.yaml` change (`CLAUDE.md`,
+   Safety). Then run `fvm flutter pub get`.
 
 ### B. Favorites
 
@@ -228,7 +233,7 @@ Delete `lib/data/favorite`, `lib/presentation/favorite_list`,
 Edit:
 
 - `app/router/routes.dart`: `FavoriteListRoute` and `FavoriteDetailRoute` with their entries in
-  the profile branch, their screen names, `_favoriteToggle` and every
+  the profile branch, their screen names, `_FavoriteToggleProvider` and every
   `favoriteToggleBuilder` argument.
 - `presentation/character_list/page/character_list_page.dart` and
   `presentation/character_detail/page/character_detail_page.dart`: the `favoriteToggleBuilder`
@@ -245,12 +250,16 @@ Edit:
   tests; the toggle groups and "opened from favorites" in the characters list and character
   details page tests; `delete_account_use_case_test.dart`.
 
-Docs and pages: `doc/spec/behavior/favorite.md` and `doc/spec/implementation/favorite.md`, and the
-favorites parts of `doc/spec/behavior/navigation.md`, `character.md` (toggle and details states),
-`profile.md` and `doc/spec/implementation/profile.md`; the favorites rows and examples in
-`doc/spec/architecture.md` (`component/favorite_toggle/` in Folder structure and Inside
-`presentation/_shared`; the storage table in Local storage;
-Routing); the feature list in `doc/spec/product.md`; `hosting/privacy.html` and `hosting/delete-account.html`.
+Docs and pages:
+
+- `doc/spec/behavior/favorite.md` and `doc/spec/implementation/favorite.md`;
+- the favorites parts of `doc/spec/behavior/navigation.md`, `character.md` (toggle and
+  details states), `profile.md` and `doc/spec/implementation/profile.md`;
+- the favorites rows and examples in `doc/spec/architecture.md`: `component/favorite_toggle/`
+  in Folder structure and Inside `presentation/_shared`, the storage table in Local storage,
+  and Routing;
+- the feature list in `doc/spec/product.md`;
+- `hosting/privacy.html` and `hosting/delete-account.html`.
 
 Packages: none become unused; `hive_ce` still holds the characters cache.
 
@@ -277,13 +286,14 @@ Edit:
 - `app/router/app_router.dart`: `initialLocation`.
 - `app/bootstrap.dart`: `CharacterHiveDataSource` in `_evictExpiredCaches`. If your feature
   caches API data, its data source implements `ExpiringCache` and takes this place
-  (`doc/spec/architecture.md`, Local storage); `check_imports` fails until it does.
+  (`doc/spec/architecture.md`, Local storage); `check_architecture` fails until it does.
 - `presentation/home_shell/page/home_shell_page.dart`: the Characters destination.
 - `AppConfig`, `config/*.json` and `app/di/config_module/character_module.dart`:
   `CHARACTER_CACHE_TTL_MINUTES`.
   `RICK_AND_MORTY_API_BASE_URL` feeds `publicDio`: point it at your third-party API and rename
   it, or remove both.
-- Analytics: `searched` and `characterOpened`.
+- Analytics: `searched` and `characterOpened`, with `TrackSearchUseCase`,
+  `TrackCharacterOpenedUseCase` and their tests.
 - ARB keys: `navCharacterList`, `characterListSearchHint`, `characterListEmpty`,
   `characterListNoResults`, the three `characterStatus*` and the seven `characterDetail*` keys.
 - Tests: `MockCharacterRepository` in `test/helper/mock.dart`; `app_test.dart`,
@@ -291,12 +301,19 @@ Edit:
   `/character-list`; `app_config_test.dart` and `injection_test.dart` (config values);
   `notification_wiring_test.dart` uses `/character-list` routes only as examples.
 
-Docs and pages: `doc/spec/behavior/character.md`, `doc/spec/implementation/character.md` and the
-characters parts of `doc/spec/behavior/navigation.md`; the feature list in
-`doc/spec/product.md`; the sentence about the character use cases in
-`doc/spec/architecture.md`, Data flow (its naming examples may stay), and `image/` and
-`tile/` in its Folder structure and Inside `presentation/_shared`; the **Behavior:** line of
-`doc/spec/implementation/network.md`, which links `behavior/character.md`; `hosting/privacy.html` (the Rick and Morty API and the cached characters); `doc/README.md`, One request, end to end, and Reading order, which trace the characters list: retrace them through one of your own screens.
+Docs and pages:
+
+- `doc/spec/behavior/character.md`, `doc/spec/implementation/character.md` and the
+  characters parts of `doc/spec/behavior/navigation.md`;
+- the feature list in `doc/spec/product.md`;
+- `image/` and `tile/` in `doc/spec/architecture.md`, Folder structure and Inside
+  `presentation/_shared`; the character names it uses as examples of a rule (Use cases,
+  State management, Routing) may stay;
+- the **Behavior:** line of `doc/spec/implementation/network.md`, which links
+  `behavior/character.md`;
+- `hosting/privacy.html`: the Rick and Morty API and the cached characters;
+- `doc/README.md`, One request, end to end, and Reading order, which trace the characters
+  list: retrace them through one of your own screens.
 
 Packages that may become unused: `cached_network_image_ce`, `stream_transform`; with B gone
 too, `hive_ce` and `hive_ce_flutter` (then also `initHive` in `bootstrap.dart` and the
@@ -347,19 +364,25 @@ check.
 
 Remove B first.
 
-Delete `lib/data/auth`, `lib/presentation/auth`,
-`lib/presentation/profile`, `lib/app/router/auth_redirect.dart`,
-`lib/app/observability/crash_reporting_user_sync.dart`; in `lib/domain` the entity
-`app_user.dart`, the contract `auth_repository.dart`, the use case group `use_case/auth` and
-`use_case/observability/set_crash_reporting_user_use_case.dart` with their tests; under
-`test/` the same three
-folders, `test/app/router/auth_redirect_test.dart`, `test/app/router/app_router_auth_test.dart`,
-`test/app/observability/crash_reporting_user_sync_test.dart` and
-`test/helper/auth_fixture.dart`.
+Delete `lib/data/auth`, `lib/presentation/auth`, `lib/presentation/profile`, `lib/app/auth`,
+`lib/presentation/_shared/widget/field/password_field.dart`,
+`lib/presentation/_shared/widget/state/failure_text.dart`,
+`lib/app/router/auth_redirect.dart`, `lib/app/observability/crash_reporting_user_sync.dart`,
+`assets/image/auth/`; in `lib/domain` the entities `user.dart`, `sign_in_method.dart`,
+`provider_sign_in.dart` and `apple_credential_state.dart`, the contract
+`auth_repository.dart`, the use case group `use_case/auth` and
+`use_case/crash_reporting/set_crash_reporting_user_use_case.dart` with their tests; under
+`test/` the same four folders, `test/domain/entity/user_test.dart`,
+`test/app/router/auth_redirect_test.dart`, `test/app/router/app_router_auth_test.dart`,
+`test/app/observability/crash_reporting_user_sync_test.dart`,
+`test/presentation/_shared/widget/field/password_field_test.dart`, and in `test/helper/`
+`auth_fixture.dart`, `auth_form.dart` and `platform_view.dart`.
 
 Edit:
 
-- `app/bootstrap.dart`: `getIt<AuthBloc>()` for the router and `syncCrashReportingUser`.
+- `app/bootstrap.dart`: `getIt<AuthBloc>()` for the router, `syncCrashReportingUser`, and
+  `checkAppleCredential` with its `messengerKey`; in `app/app.dart` the
+  `scaffoldMessengerKey` that only that check uses.
 - `app/router/app_router.dart`: the `AuthBloc` parameter and the redirect.
 - `app/router/routes.dart`: the sign-in, sign-up and reset-password routes, the Profile
   branch with its observer, and their screen names.
@@ -369,28 +392,57 @@ Edit:
   `TokenProvider` and
   `createBackendDio` stay in `data/_shared/data_source/network` as the pattern for a backend
   with sign-in.
-- Analytics: `signedIn`, `signedUp`, `passwordResetRequested` and `accountDeleted`.
-- ARB keys: `navProfile`, the seven `auth*`, four `signIn*`, three `signUp*`, four
-  `resetPassword*` and eight `profile*` keys.
-- Tests: the auth mocks and the `EmailAuthProvider` fallback value in
-  `test/helper/mock.dart`; `app_test.dart` and `app_router_test.dart` (`createAppRouter()`
-  without `AuthBloc`, the Profile tab). Two tests fail only at run time:
-  `injection_test.dart` (the `backendDio` check) and `home_shell_page_test.dart` (the list
-  of tabs).
+- Analytics: `signedIn`, `signedUp`, `passwordResetRequested`, `accountDeleted`,
+  `accountLinked`, `accountUnlinked`, `passwordChanged` and `emailChangeRequested`, and the
+  import of `sign_in_method.dart` in `analytics_event.dart`, with their cases in
+  `analytics_event_mapper.dart` and its test.
+- Google and Apple sign-in: `authGoogleEnabled`, `authAppleEnabled` and `signInProviders` in
+  `AppConfig` and the flags' keys in `config/*.json` (and in `app_config_test.dart`); the
+  Google button roles in `AppColor` and `AppColorExtension`; `flutter: assets:` in
+  `pubspec.yaml`; in `ios/Runner/AppDelegate.swift` the `AppleSignInButtonFactory` and `AppleCredentialChannel`
+  registrations and their types; in `ios/Runner/Info.plist` `GIDClientID` and the
+  `CFBundleURLTypes` entry; in `ios/Runner.xcodeproj/project.pbxproj` the `GOOGLE_CLIENT_ID`
+  and `GOOGLE_REVERSED_CLIENT_ID` build settings. The `store-login` warning in
+  `tool/check_setup.dart` stays silent without the flags.
+- ARB keys: `navProfile`, the thirteen `auth*`, 39 `signIn*` (the
+  Sign-in methods screen included), three `signUp*`, four `resetPassword*` and fifteen
+  `profile*` keys.
+- Tests: the auth and Google Sign-In mocks and the `EmailAuthProvider` and
+  `AppleAuthProvider` fallback values in `test/helper/mock.dart`; `app_test.dart` and
+  `app_router_test.dart` (`createAppRouter()` without `AuthBloc`, the Profile tab); the auth
+  and profile cases of `test/app/observability/bloc_log_test.dart` (OBS-7), which use their
+  events as the examples of a secret left out of `toString()`. Two tests fail only at run
+  time: `injection_test.dart` (the `backendDio` check) and `home_shell_page_test.dart` (the
+  list of tabs).
 - Optional: `AuthFailure` in `domain/_shared/wrapper/result/failure.dart`, its messages and the
   `failureAuth*` keys can stay; nothing produces them any more.
 
-Docs and pages: `doc/spec/behavior/auth.md`, `profile.md`, the auth parts of
-`navigation.md` and `observability.md`; `doc/spec/implementation/auth.md` and `profile.md`;
-`doc/spec/architecture.md`, Dependency injection and Networking;
-`doc/spec/security.md`, Tokens and Personal data (the Firebase UID in crash reports);
-`doc/spec/implementation/network.md`, AuthInterceptor; the Email Address, User ID and linked Crash
-Data rows in `doc/guide/store-release.md`, "Declare the data"; the
-authentication line in `doc/spec/product.md`. Without sign-up, the in-app account deletion
-requirement does not apply: remove `hosting/delete-account.html` and its link in the store
-consoles.
+Docs and pages:
 
-Packages: `firebase_auth`.
+- `doc/spec/behavior/auth.md`, `profile.md`, the auth parts of `navigation.md` and
+  `observability.md`;
+- `doc/spec/implementation/auth.md` and `profile.md`, and `network.md`, AuthInterceptor;
+- `doc/spec/architecture.md`, Dependency injection and Networking;
+- `doc/spec/security.md`, Tokens, Sign-in methods, Personal data (the Firebase UID in crash
+  reports) and the sign-in request quotas of Release hardening;
+- `doc/guide/store-release.md`: the Email Address, User ID and linked Crash Data rows and the
+  Name rows in "Declare the data", the quota and password policy sentences in "Prepare the
+  project" and the Sign in with Apple item in iOS;
+- `doc/guide/setup.md`, Auth email language, Google sign-in, Enable Sign in with Apple,
+  Password policy and Limit sign-in requests;
+- the `google_sign_in` and Sign in with Apple notes in `doc/spec/tech-stack.md`;
+- the authentication lines of the scope and the Sign in with Apple on Android item of
+  Non-goals in `doc/spec/product.md`;
+- the Google and Apple sentences in `hosting/privacy.html`.
+
+Without sign-up, the in-app account deletion requirement does not apply: remove
+`hosting/delete-account.html` and its link in the store consoles.
+
+Packages: `firebase_auth`, `google_sign_in`.
+
+Checked on 2026-11-25 in a scratch copy: after deleting the files of B and D and running
+`build_runner`, compile errors appear only in files the Edit lists of B and D name, and the
+import check passes. The edits themselves and the tests after them were not run.
 
 ## 6. Release
 

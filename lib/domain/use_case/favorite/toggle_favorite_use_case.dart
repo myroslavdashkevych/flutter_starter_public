@@ -1,11 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter_starter/domain/_shared/base/use_case/use_case.dart';
-import 'package:flutter_starter/domain/_shared/service/analytics/analytics_event.dart';
-import 'package:flutter_starter/domain/_shared/service/analytics/analytics_service.dart';
 import 'package:flutter_starter/domain/_shared/wrapper/result/failure.dart';
 import 'package:flutter_starter/domain/_shared/wrapper/result/result.dart';
+import 'package:flutter_starter/domain/entity/analytics_event.dart';
 import 'package:flutter_starter/domain/entity/character.dart';
+import 'package:flutter_starter/domain/repository/analytics_repository.dart';
 import 'package:flutter_starter/domain/repository/auth_repository.dart';
 import 'package:flutter_starter/domain/repository/favorite_repository.dart';
 import 'package:injectable/injectable.dart';
@@ -21,7 +21,7 @@ class ToggleFavoriteUseCase implements UseCase<bool, ({Character character})> {
 
   final AuthRepository _authRepository;
   final FavoriteRepository _favoriteRepository;
-  final AnalyticsService _analytics;
+  final AnalyticsRepository _analytics;
 
   @override
   Future<Result<bool>> call(({Character character}) params) async {

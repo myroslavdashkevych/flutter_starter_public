@@ -22,14 +22,14 @@ void main() {
     ).thenAnswer((_) async => Ok(testPage(1)));
   });
 
-  test('CHR-2: trims the query and passes the other arguments', () async {
+  test('trims the query and passes the other arguments', () async {
     await useCase((page: 2, query: '  rick ', forceRefresh: true));
 
     verify(() => repository.getPage(page: 2, query: 'rick', forceRefresh: true))
         .called(1);
   });
 
-  test('CHR-2: a blank query means no search', () async {
+  test('a blank query means no search', () async {
     await useCase((page: 1, query: '   ', forceRefresh: false));
 
     verify(() => repository.getPage(page: 1)).called(1);

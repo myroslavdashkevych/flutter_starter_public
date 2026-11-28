@@ -24,12 +24,20 @@
   "authConfirmPasswordLabel": "Confirm password",
   "authEmailEmpty": "Enter your email.",
   "authEmailInvalid": "Enter a valid email address.",
+  "authEmailTooLong": "Use at most 254 characters.",
+  "authPasswordEmpty": "Enter your password.",
   "authPasswordTooShort": "Use at least 6 characters.",
+  "authPasswordTooLong": "Use at most 128 characters.",
   "authPasswordsDoNotMatch": "Passwords do not match.",
+  "authShowPassword": "Show password",
+  "authHidePassword": "Hide password",
   "signInTitle": "Sign in",
   "signInSubmit": "Sign in",
   "signInForgotPassword": "Forgot password?",
   "signInCreateAccount": "Create an account",
+  "signInContinueWithGoogle": "Continue with Google",
+  "signInContinueWithApple": "Continue with Apple",
+  "authAppleCredentialSignedOut":"You were signed out because Sign in with Apple is no longer used for this app on this device.",
   "signUpTitle": "Create account",
   "signUpSubmit": "Create account",
   "signUpHaveAccount": "I already have an account",
@@ -44,7 +52,88 @@
   "profileDeleteAccount": "Delete account",
   "profileDeleteAccountTitle": "Delete account?",
   "profileDeleteAccountWarning": "This permanently deletes your account and cannot be undone. Enter your password to confirm.",
+  "profileDeleteAccountProviderWarning": "This permanently deletes your account and cannot be undone. Sign in again with Google or Apple to confirm.",
   "profileDeleteAccountConfirm": "Delete",
+  "profileEmailNotVerified": "Your email is not verified. Open the link in the email we sent you.",
+  "profileEmailVerificationSend": "Send again",
+  "profileEmailVerificationCheck": "I have verified",
+  "profileEmailVerificationSent": "Verification email sent",
+  "profileEmailNotVerifiedYet": "Your email is not verified yet",
+  "profileSignInMethods": "Sign-in methods",
+  "signInPendingLink": "This email already has an account. Sign in to it the way you did before, and {provider} will be linked to it.",
+  "@signInPendingLink": {
+    "placeholders": {
+      "provider": {"type": "String"}
+    }
+  },
+  "signInLinked": "{provider} is now linked to your account.",
+  "@signInLinked": {
+    "placeholders": {
+      "provider": {"type": "String"}
+    }
+  },
+  "signInNotLinked": "{provider} was not linked. You can link it in Sign-in methods.",
+  "@signInNotLinked": {
+    "placeholders": {
+      "provider": {"type": "String"}
+    }
+  },
+  "signInMethodTitle": "Sign-in methods",
+  "signInMethodPassword": "Password",
+  "signInMethodGoogle": "Google",
+  "signInMethodApple": "Apple",
+  "signInMethodLinked": "Linked",
+  "signInMethodNotLinked": "Not linked",
+  "signInMethodLink": "Link",
+  "signInMethodAdd": "Add",
+  "signInMethodUnlink": "Unlink",
+  "signInMethodContinue": "Continue",
+  "signInMethodLinkTitle": "Link {provider}?",
+  "@signInMethodLinkTitle": {
+    "placeholders": {
+      "provider": {"type": "String"}
+    }
+  },
+  "signInMethodConfirmWithPassword": "To confirm it's you, enter your password first.",
+  "signInMethodConfirmWithProvider": "To confirm it's you, sign in again with {provider} first.",
+  "@signInMethodConfirmWithProvider": {
+    "placeholders": {
+      "provider": {"type": "String"}
+    }
+  },
+  "signInMethodAddPasswordTitle": "Add a password",
+  "signInMethodAddPasswordMessage": "You will also sign in with {email} and this password. To confirm it's you, you then sign in again with {provider}.",
+  "@signInMethodAddPasswordMessage": {
+    "placeholders": {
+      "email": {"type": "String"},
+      "provider": {"type": "String"}
+    }
+  },
+  "signInMethodUnlinkTitle": "Unlink {method}?",
+  "@signInMethodUnlinkTitle": {
+    "placeholders": {
+      "method": {"type": "String"}
+    }
+  },
+  "signInMethodUnlinkProviderMessage": "You will no longer sign in with {provider}. To confirm it's you, sign in again with it first.",
+  "@signInMethodUnlinkProviderMessage": {
+    "placeholders": {
+      "provider": {"type": "String"}
+    }
+  },
+  "signInMethodUnlinkPasswordMessage": "You will no longer sign in with your password. Enter it to confirm.",
+  "signInMethodChangePassword": "Change password",
+  "signInMethodChangePasswordMessage": "To confirm it's you, enter your current password. Your other devices will be signed out.",
+  "signInMethodChange": "Change",
+  "signInMethodCurrentPassword": "Current password",
+  "signInMethodNewPassword": "New password",
+  "signInMethodPasswordChanged": "Password changed. Your other devices will be signed out within an hour.",
+  "signInMethodChangeEmail": "Change email",
+  "signInMethodChangeEmailMessage": "To confirm it's you, enter your password. We will send a link to the new address; your email changes when you open it.",
+  "signInMethodNewEmail": "New email",
+  "signInMethodSendLink": "Send link",
+  "signInMethodEmailChangeRequested": "Open the link sent to the new address to change your email, then sign in again with that address.",
+  "signInMethodEmailUnchanged": "This is your current email",
   "favoriteListTitle": "Favorites",
   "favoriteListGuestMessage": "Sign in to save favorites",
   "favoriteListEmpty": "No favorites yet. Tap the heart on a character to save it here.",
@@ -83,8 +172,12 @@
   "failureAuthInvalidCredentials": "Wrong email or password.",
   "failureAuthEmailAlreadyInUse": "This email is already in use.",
   "failureAuthWeakPassword": "This password is too weak.",
+  "failureAuthPasswordDoesNotMeetRequirements": "This password does not meet the password requirements.",
   "failureAuthInvalidEmail": "This email address is not valid.",
   "failureAuthUserDisabled": "This account has been disabled.",
   "failureAuthTooManyRequests": "Too many attempts. Try again later.",
-  "failureAuthRequiresRecentLogin": "Sign in again to continue."
+  "failureAuthRequiresRecentLogin": "Sign in again to continue.",
+  "failureAuthAccountExistsWithDifferentCredential": "This email already has an account. Sign in the way you used before.",
+  "failureAuthUserMismatch": "This is a different account. Sign in with the account you use in this app.",
+  "failureAuthCredentialAlreadyInUse": "This Google or Apple account is already linked to another account."
 }

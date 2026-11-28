@@ -1,9 +1,11 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_starter/domain/entity/app_settings.dart';
+import 'package:flutter_starter/domain/entity/settings.dart';
+import 'package:flutter_starter/presentation/_shared/l10n/build_context_l10n.dart';
 import 'package:flutter_starter/presentation/_shared/l10n/failure_message.dart';
-import 'package:flutter_starter/presentation/_shared/l10n/l10n_extension.dart';
+import 'package:flutter_starter/presentation/_shared/theme/build_context_page_padding.dart';
 import 'package:flutter_starter/presentation/_shared/theme/const/app_spacing.dart';
+import 'package:flutter_starter/presentation/_shared/widget/snack_bar/scaffold_messenger_state_message.dart';
 import 'package:flutter_starter/presentation/settings/bloc/settings_bloc.dart';
 import 'package:flutter_starter/presentation/settings/bloc/settings_event.dart';
 import 'package:flutter_starter/presentation/settings/bloc/settings_state.dart';
@@ -35,15 +37,12 @@ class SettingsPage extends StatelessWidget {
     final opened = await onOpenLink(privacyPolicyUrl);
     if (opened || !context.mounted) return;
     final l10n = context.l10n;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(l10n.settingsLinkOpenFailed),
-        action: SnackBarAction(
-          label: l10n.settingsCopyLink,
-          onPressed: () => Clipboard.setData(
-            ClipboardData(text: privacyPolicyUrl.toString()),
-          ),
-        ),
+    ScaffoldMessenger.of(context).showMessage(
+      l10n.settingsLinkOpenFailed,
+      action: SnackBarAction(
+        label: l10n.settingsCopyLink,
+        onPressed: () =>
+            Clipboard.setData(ClipboardData(text: privacyPolicyUrl.toString())),
       ),
     );
   }
@@ -51,7 +50,6 @@ class SettingsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final textTheme = Theme.of(context).textTheme;
     final bloc = context.read<SettingsBloc>();
 
     return Scaffold(
@@ -61,70 +59,37 @@ class SettingsPage extends StatelessWidget {
             current.saveFailure != null &&
             previous.saveFailure != current.saveFailure,
         listener: (context, state) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(state.saveFailure!.message(context.l10n))),
-          );
+          ScaffoldMessenger.of(context)
+              .showMessage(state.saveFailure!.message(context.l10n));
         },
         builder: (context, state) {
           final settings = state.settings;
           return ListView(
+            // The first section title has its own top gap.
+            padding: context.pagePadding(top: 0),
             children: [
               _SectionTitle(l10n.settingsAppearanceSection),
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.content),
-                child: Text(
-                  l10n.settingsThemeSection,
-                  style: textTheme.titleSmall,
-                ),
-              ),
-              RadioGroup<ThemePreference>(
-                groupValue: settings.themePreference,
+              _SubsectionTitle(l10n.settingsThemeSection),
+              _ChoiceGroup(
+                value: settings.themePreference,
+                choices: [
+                  (ThemePreference.system, l10n.settingsThemeSystem),
+                  (ThemePreference.light, l10n.settingsThemeLight),
+                  (ThemePreference.dark, l10n.settingsThemeDark),
+                ],
                 onChanged: (preference) =>
-                    bloc.add(SettingsThemeChanged(preference!)),
-                child: Column(
-                  children: [
-                    RadioListTile(
-                      value: ThemePreference.system,
-                      title: Text(l10n.settingsThemeSystem),
-                    ),
-                    RadioListTile(
-                      value: ThemePreference.light,
-                      title: Text(l10n.settingsThemeLight),
-                    ),
-                    RadioListTile(
-                      value: ThemePreference.dark,
-                      title: Text(l10n.settingsThemeDark),
-                    ),
-                  ],
-                ),
+                    bloc.add(SettingsThemeChanged(preference)),
               ),
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.content),
-                child: Text(
-                  l10n.settingsLanguageSection,
-                  style: textTheme.titleSmall,
-                ),
-              ),
-              RadioGroup<LocalePreference>(
-                groupValue: settings.localePreference,
+              _SubsectionTitle(l10n.settingsLanguageSection),
+              _ChoiceGroup(
+                value: settings.localePreference,
+                choices: [
+                  (LocalePreference.system, l10n.settingsLanguageSystem),
+                  (LocalePreference.en, l10n.settingsLanguageEnglish),
+                  (LocalePreference.uk, l10n.settingsLanguageUkrainian),
+                ],
                 onChanged: (preference) =>
-                    bloc.add(SettingsLocaleChanged(preference!)),
-                child: Column(
-                  children: [
-                    RadioListTile(
-                      value: LocalePreference.system,
-                      title: Text(l10n.settingsLanguageSystem),
-                    ),
-                    RadioListTile(
-                      value: LocalePreference.en,
-                      title: Text(l10n.settingsLanguageEnglish),
-                    ),
-                    RadioListTile(
-                      value: LocalePreference.uk,
-                      title: Text(l10n.settingsLanguageUkrainian),
-                    ),
-                  ],
-                ),
+                    bloc.add(SettingsLocaleChanged(preference)),
               ),
               _SectionTitle(l10n.settingsPrivacySection),
               SwitchListTile(
@@ -159,9 +124,9 @@ class SettingsPage extends StatelessWidget {
 }
 
 class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
+  const _SectionTitle(this._text);
 
-  final String text;
+  final String _text;
 
   @override
   Widget build(BuildContext context) {
@@ -174,11 +139,54 @@ class _SectionTitle extends StatelessWidget {
         0,
       ),
       child: Text(
-        text,
+        _text,
         style: theme.textTheme.titleMedium?.copyWith(
           color: theme.colorScheme.primary,
         ),
       ),
+    );
+  }
+}
+
+/// One choice of several, each value shown with its label in the given order.
+class _ChoiceGroup<T extends Object> extends StatelessWidget {
+  const _ChoiceGroup({
+    required this._value,
+    required this._choices,
+    required this._onChanged,
+  });
+
+  final T _value;
+  final List<(T, String)> _choices;
+  final ValueChanged<T> _onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return RadioGroup<T>(
+      groupValue: _value,
+      // A tile that is not toggleable never reports null.
+      onChanged: (value) => _onChanged(value!),
+      child: Column(
+        children: [
+          for (final (value, label) in _choices)
+            RadioListTile<T>(value: value, title: Text(label)),
+        ],
+      ),
+    );
+  }
+}
+
+/// The title of a group of choices inside a section.
+class _SubsectionTitle extends StatelessWidget {
+  const _SubsectionTitle(this._text);
+
+  final String _text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(AppSpacing.content),
+      child: Text(_text, style: Theme.of(context).textTheme.titleSmall),
     );
   }
 }

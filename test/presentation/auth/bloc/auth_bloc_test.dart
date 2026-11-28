@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
-import 'package:flutter_starter/domain/entity/app_user.dart';
+import 'package:flutter_starter/domain/entity/user.dart';
 import 'package:flutter_starter/domain/use_case/auth/watch_auth_state_use_case.dart';
 import 'package:flutter_starter/presentation/auth/bloc/auth_bloc.dart';
 import 'package:flutter_starter/presentation/auth/bloc/auth_state.dart';
@@ -13,11 +13,11 @@ import '../../../helper/mock.dart';
 
 void main() {
   late MockAuthRepository repository;
-  late StreamController<AppUser?> users;
+  late StreamController<User?> users;
 
   setUp(() {
     repository = MockAuthRepository();
-    users = StreamController<AppUser?>();
+    users = StreamController<User?>();
     when(repository.authStateChanges).thenAnswer((_) => users.stream);
   });
 

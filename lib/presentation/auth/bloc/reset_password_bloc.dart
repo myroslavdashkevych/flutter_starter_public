@@ -28,7 +28,10 @@ class ResetPasswordBloc extends Bloc<ResetPasswordEvent, ResetPasswordState> {
     }
 
     emit(const ResetPasswordState(isSubmitting: true));
-    final result = await _sendPasswordReset((email: event.email));
+    final result = await _sendPasswordReset((
+      email: event.email,
+      languageCode: event.languageCode,
+    ));
     emit(switch (result) {
       Ok() => const ResetPasswordState(isSent: true),
       Err(:final failure) => ResetPasswordState(failure: failure),

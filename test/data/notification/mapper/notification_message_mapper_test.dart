@@ -26,7 +26,7 @@ void main() {
     expect(message.toEntity(), const NotificationMessage());
   });
 
-  test('a route that is not a string is ignored', () {
+  test('NTF-7.3: a route that is not a string is ignored', () {
     const message = RemoteMessage(data: {'route': 1});
 
     expect(message.toEntity().route, isNull);

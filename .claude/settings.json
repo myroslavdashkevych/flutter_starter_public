@@ -8,7 +8,10 @@
       "Bash(fvm dart format*)",
       "Bash(fvm dart run build_runner build)",
       "Bash(fvm flutter gen-l10n)",
-      "Bash(fvm dart run tool/check_imports.dart*)",
+      "Bash(fvm dart run tool/check_architecture.dart*)",
+      "Bash(fvm dart run tool/check_naming.dart*)",
+      "Bash(fvm dart run tool/check_test_lint.dart*)",
+      "Bash(fvm dart run tool/check_setup.dart*)",
       "Bash(fvm dart run tool/check_spec.dart*)",
       "Bash(fvm dart run tool/review_diff.dart*)"
     ],

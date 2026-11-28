@@ -46,7 +46,7 @@ void main() {
     return talker.history.map((data) => data.key).toList();
   }
 
-  test('OBS-6: prod logs Bloc errors but no transitions', () async {
+  test('OBS-6.2: prod logs Bloc errors but no transitions', () async {
     final keys = await logKeys(Flavor.prod);
 
     expect(keys, contains(TalkerKey.error));
@@ -54,7 +54,7 @@ void main() {
     expect(keys, isNot(contains(TalkerKey.blocTransition)));
   });
 
-  test('OBS-6: dev logs Bloc transitions', () async {
+  test('OBS-6.4: dev logs Bloc transitions', () async {
     final keys = await logKeys(Flavor.dev);
 
     expect(keys, contains(TalkerKey.blocEvent));

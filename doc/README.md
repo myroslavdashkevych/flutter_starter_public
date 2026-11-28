@@ -57,8 +57,9 @@ cache works is in [implementation/character.md](spec/implementation/character.md
 
 1. [product.md](spec/product.md): what the app is and what it is not.
 2. One behavior file, for example [behavior/character.md](spec/behavior/character.md):
-   requirements with IDs (`CHR-1`) and their scenarios. Tests carry these IDs in their
-   names, so a search for an ID finds its tests.
+   requirements with IDs (`CHR-1`) and their scenarios, each with an ID of its own
+   (`CHR-1.1`). Tests carry the scenario IDs in their names, so a search for an ID finds its
+   tests.
 3. The matching implementation file, for example
    [implementation/character.md](spec/implementation/character.md): the
    contracts, data sources and storage behind that behavior.
@@ -73,20 +74,18 @@ documents to read for which files. You can skip it.
 ## How a change goes
 
 Every change has a size, and the size sets how much process it needs
-([workflow.md](workflow.md), Scale by risk, which decides):
+([workflow.md](workflow.md), Scale by risk).
 
-- **S** needs no change folder: a bug fix that restores specified behavior, a typo, a
-  refactor without behavior change, or a docs change that changes no rule, requirement or
-  screen.
-- **M** and **L** start with a `proposal.md` (why, and the exact new requirements) and a
-  `change-plan.md`: every behavior change, a structural refactor, a new feature.
+When a change adds or modifies requirements, an agent writes their tests before the code
+exists, and another agent writes the code without touching the tests
+([workflow.md](workflow.md), Changes).
 
-Every change gets its own branch and pull request. Before the pull request, the
-`change-reviewer` agent reviews it, and the checks of [workflow.md](workflow.md),
-Verification, run; CI runs those checks again ([guide/setup.md](guide/setup.md), CI).
+Every change gets its own branch and pull request. Before the pull request, the checks of
+[workflow.md](workflow.md), Verification, run, and then the `change-reviewer` agent reviews
+it; CI runs those checks again ([guide/ci.md](guide/ci.md), Workflow).
 
 Dependabot pull requests follow a rule of their own ([workflow.md](workflow.md), Changes;
-[guide/setup.md](guide/setup.md), Dependabot).
+[guide/ci.md](guide/ci.md), Dependabot).
 
 ## Where does it go?
 
@@ -97,7 +96,7 @@ Dependabot pull requests follow a rule of their own ([workflow.md](workflow.md),
 | A secret, an API key or a config value | [security.md](spec/security.md), Secrets and the repository |
 | Stored data | [architecture.md](spec/architecture.md), Local storage: decide first whether it is a cache or user data |
 | Logging, storing or sending personal data | [security.md](spec/security.md), Personal data and Local storage |
-| A package | [tech-stack.md](spec/tech-stack.md) and [architecture.md](spec/architecture.md), External packages; a `pubspec.yaml` change needs approval. Updates of existing packages come from Dependabot ([guide/setup.md](guide/setup.md), Dependabot) |
+| A package | [tech-stack.md](spec/tech-stack.md) and [architecture.md](spec/architecture.md), External packages; a `pubspec.yaml` change needs approval. Updates of existing packages come from Dependabot ([guide/ci.md](guide/ci.md), Dependabot) |
 | A text on screen | [architecture.md](spec/architecture.md), Localization, and [workflow.md](workflow.md), Verification |
 | A decision worth explaining later | An ADR in `doc/decision/` ([workflow.md](workflow.md), ADRs) |
 
@@ -111,7 +110,9 @@ What to expect:
 - What it may do alone, only after your click, or never is one policy,
   `.claude/settings.json`, with its shell commands in a sandbox
   ([spec/security.md](spec/security.md), Agent access).
-- The agent runs the `change-reviewer` agent only after your yes (`CLAUDE.md`, Change
-  workflow).
+- The agent runs every subagent (`change-reviewer`, `test-writer`, `implementer` or a
+  built-in one) only after your yes to that run (`CLAUDE.md`, Change workflow).
 - The `change-reviewer` agent only reports; the session that made the change fixes the
-  findings ([guide/setup.md](guide/setup.md), Change reviewer).
+  findings ([guide/agent.md](guide/agent.md), Change reviewer).
+- The session asks your yes before the skeleton and tests commits of a change, and brings you
+  every test the `implementer` agent thinks wrong (`CLAUDE.md`, Change workflow).

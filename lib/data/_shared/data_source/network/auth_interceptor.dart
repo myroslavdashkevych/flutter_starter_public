@@ -57,7 +57,7 @@ class AuthInterceptor extends QueuedInterceptor {
           : await _tokenProvider.getToken(forceRefresh: true);
 
       if (token == null) {
-        await _tokenProvider.onUnauthorized();
+        await _tokenProvider.endSession();
         handler.next(err);
         return;
       }
@@ -66,7 +66,7 @@ class AuthInterceptor extends QueuedInterceptor {
       handler.resolve(await _retryDio.fetch<dynamic>(options));
     } on DioException catch (retryError) {
       if (retryError.response?.statusCode == HttpStatus.unauthorized) {
-        await _tokenProvider.onUnauthorized();
+        await _tokenProvider.endSession();
       }
       handler.next(retryError);
     } on Object catch (error, stackTrace) {

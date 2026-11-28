@@ -3,5 +3,8 @@
   "BACKEND_BASE_URL": "https://example.invalid/api",
   "CHARACTER_CACHE_TTL_MINUTES": 30,
   "PRIVACY_POLICY_URL": "https://your-firebase-project.web.app/privacy",
-  "USAGE_DATA_SHARING_DEFAULT": true
+  "USAGE_DATA_SHARING_DEFAULT": true,
+  "AUTH_GOOGLE_ENABLED": true,
+  "AUTH_APPLE_ENABLED": false,
+  "APP_CHECK_ENABLED": false
 }

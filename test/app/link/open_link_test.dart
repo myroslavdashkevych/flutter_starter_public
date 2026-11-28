@@ -9,7 +9,7 @@ void main() {
   final talker = Talker();
 
   test(
-    'SET-9: opens the in-app browser first and stops when it works',
+    'SET-9.1: opens the in-app browser first and stops when it works',
     () async {
       final modes = <LaunchMode>[];
 
@@ -28,7 +28,7 @@ void main() {
   );
 
   test(
-    'SET-9: falls back to an external browser when the in-app one fails',
+    'SET-9.2: falls back to an external browser when the in-app one fails',
     () async {
       final modes = <LaunchMode>[];
 
@@ -50,7 +50,7 @@ void main() {
   );
 
   test(
-    'falls back to an external browser when the in-app one throws',
+    'SET-9.2: falls back to an external browser when the in-app one throws',
     () async {
       final opened = await openLink(
         url,
@@ -67,7 +67,7 @@ void main() {
     },
   );
 
-  test('SET-9: returns false when neither browser opens', () async {
+  test('SET-9.3: returns false when neither browser opens', () async {
     final opened = await openLink(
       url,
       talker: talker,

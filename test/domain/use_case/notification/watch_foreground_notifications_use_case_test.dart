@@ -17,7 +17,7 @@ void main() {
 
   setUp(() => repository = _MockRepository());
 
-  test('NTF-4: drops a message without title and body', () async {
+  test('NTF-4.2: drops a message without title and body', () async {
     final messages = await watch([
       const NotificationMessage(route: '/character-list/1'),
     ]);
@@ -25,7 +25,7 @@ void main() {
     expect(messages, isEmpty);
   });
 
-  test('NTF-4: messages with a title or a body pass', () async {
+  test('NTF-4.1: messages with a title or a body pass', () async {
     const withTitle = NotificationMessage(title: 'T');
     const withBody = NotificationMessage(body: 'B', route: '/character-list/1');
     const dataOnly = NotificationMessage(route: '/character-list/2');

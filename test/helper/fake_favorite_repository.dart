@@ -16,7 +16,7 @@ import 'package:flutter_starter/presentation/_shared/component/favorite_toggle/w
 import 'package:flutter_starter/presentation/favorite_list/bloc/favorite_list_bloc.dart';
 import 'package:get_it/get_it.dart';
 
-import 'fake_analytics_service.dart';
+import 'fake_analytics_repository.dart';
 
 /// In-memory favorites, newest first, shared by every user id: tests of
 /// separate users use the real repository or the use case tests.
@@ -73,7 +73,7 @@ ToggleFavoriteUseCase toggleFavoriteUseCase(
 ) => ToggleFavoriteUseCase(
   authRepository,
   favoriteRepository,
-  FakeAnalyticsService(),
+  FakeAnalyticsRepository(),
 );
 
 FavoriteToggleBloc favoriteToggleBloc(

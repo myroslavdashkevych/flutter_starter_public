@@ -103,7 +103,7 @@ void main() {
   });
 
   group('getPage', () {
-    test('CHR-10: a fresh cache hit does not use the network', () async {
+    test('CHR-10.1: a fresh cache hit does not use the network', () async {
       stubCachedPage(cachedPage);
 
       final result = await getPage();
@@ -122,7 +122,7 @@ void main() {
           .called(1);
     });
 
-    test('CHR-10: a record exactly at the TTL is not fresh', () async {
+    test('CHR-10.1: a record exactly at the TTL is not fresh', () async {
       stubCachedPage(cachedPage, fetchedAt: now.subtract(ttl));
 
       final result = await getPage();
@@ -131,7 +131,7 @@ void main() {
       verify(() => api.getCharacters(1, 'rick')).called(1);
     });
 
-    test('CHR-10: a record one second before the TTL is fresh', () async {
+    test('CHR-10.1: a record one second before the TTL is fresh', () async {
       stubCachedPage(
         cachedPage,
         fetchedAt: now.subtract(ttl).add(const Duration(seconds: 1)),
@@ -143,7 +143,7 @@ void main() {
       verifyNever(() => api.getCharacters(any(), any()));
     });
 
-    test('CHR-10: an expired cache fetches again', () async {
+    test('CHR-10.1: an expired cache fetches again', () async {
       stubCachedPage(cachedPage, fetchedAt: expired());
 
       final result = await getPage();
@@ -151,7 +151,7 @@ void main() {
       expect((result as Ok<Paginated<Character>>).value, pageWith(1));
     });
 
-    test('CHR-4: forceRefresh skips a fresh cache', () async {
+    test('CHR-4.1: forceRefresh skips a fresh cache', () async {
       stubCachedPage(cachedPage);
 
       final result = await getPage(forceRefresh: true);
@@ -159,7 +159,7 @@ void main() {
       expect((result as Ok<Paginated<Character>>).value, pageWith(1));
     });
 
-    test('CHR-11: a network failure returns the stale cache', () async {
+    test('CHR-11.1: a network failure returns the stale cache', () async {
       stubCachedPage(cachedPage, fetchedAt: expired());
       when(() => api.getCharacters(1, 'rick')).thenThrow(connectionError);
 
@@ -169,7 +169,7 @@ void main() {
     });
 
     test(
-      'CHR-4, CHR-11: a refresh without a connection returns the cache',
+      'CHR-11.1: a refresh without a connection returns the cache',
       () async {
         stubCachedPage(cachedPage);
         when(() => api.getCharacters(1, 'rick')).thenThrow(connectionError);
@@ -180,7 +180,7 @@ void main() {
       },
     );
 
-    test('CHR-11: a server failure returns the stale cache', () async {
+    test('CHR-11.1: a server failure returns the stale cache', () async {
       stubCachedPage(cachedPage, fetchedAt: expired());
       when(() => api.getCharacters(1, 'rick')).thenThrow(httpError(500));
 
@@ -189,7 +189,7 @@ void main() {
       expect((result as Ok<Paginated<Character>>).value, pageWith(2));
     });
 
-    test('CHR-11: a network failure without cache is a failure', () async {
+    test('CHR-7.1: a network failure without cache is a failure', () async {
       stubCachedPage(null);
       when(() => api.getCharacters(1, 'rick')).thenThrow(connectionError);
 
@@ -198,7 +198,7 @@ void main() {
       expect((result as Err).failure, const Failure.network());
     });
 
-    test('CHR-11: an unexpected failure ignores the stale cache', () async {
+    test('an unexpected failure ignores the stale cache', () async {
       stubCachedPage(cachedPage, fetchedAt: expired());
       when(() => api.getCharacters(1, 'rick'))
           .thenThrow(const FormatException());
@@ -208,7 +208,7 @@ void main() {
       expect((result as Err).failure, const Failure.unexpected());
     });
 
-    test('CHR-6: a 404 is an empty last page and is not cached', () async {
+    test('CHR-6.1: a 404 is an empty last page and is not cached', () async {
       stubCachedPage(null);
       when(() => api.getCharacters(1, 'rick')).thenThrow(httpError(404));
 
@@ -229,7 +229,7 @@ void main() {
   });
 
   group('getById', () {
-    test('CHR-10: a fresh cache hit does not use the network', () async {
+    test('CHR-10.1: a fresh cache hit does not use the network', () async {
       stubCachedCharacter(fetchedAt: fresh());
 
       final result = await repository.getById(2);
@@ -238,19 +238,22 @@ void main() {
       verifyNever(() => api.getCharacter(any()));
     });
 
-    test('CHR-10: an expired cache fetches and stores the character', () async {
-      stubCachedCharacter(fetchedAt: expired());
-      when(() => api.getCharacter(2))
-          .thenAnswer((_) async => testCharacterDto(2));
+    test(
+      'CHR-10.1: an expired cache fetches and stores the character',
+      () async {
+        stubCachedCharacter(fetchedAt: expired());
+        when(() => api.getCharacter(2))
+            .thenAnswer((_) async => testCharacterDto(2));
 
-      final result = await repository.getById(2);
+        final result = await repository.getById(2);
 
-      expect((result as Ok<Character>).value, testCharacter(2));
-      verify(() => api.getCharacter(2)).called(1);
-      verify(() => local.writeCharacter(testCharacterDto(2))).called(1);
-    });
+        expect((result as Ok<Character>).value, testCharacter(2));
+        verify(() => api.getCharacter(2)).called(1);
+        verify(() => local.writeCharacter(testCharacterDto(2))).called(1);
+      },
+    );
 
-    test('CHR-11: a network failure returns the stale cache', () async {
+    test('CHR-12.1: a network failure returns the stale cache', () async {
       stubCachedCharacter(fetchedAt: expired());
       when(() => api.getCharacter(2)).thenThrow(connectionError);
 
@@ -259,7 +262,7 @@ void main() {
       expect((result as Ok<Character>).value, testCharacter(2));
     });
 
-    test('CHR-16: a 404 is a failure, even with a stale cache', () async {
+    test('CHR-16.1: a 404 is a failure, even with a stale cache', () async {
       stubCachedCharacter(fetchedAt: expired());
       when(() => api.getCharacter(2)).thenThrow(httpError(404));
 

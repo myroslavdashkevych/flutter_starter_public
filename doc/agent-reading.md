@@ -29,10 +29,11 @@ Code:
 |---|---|
 | a file or folder that the **Code:** line of a `spec/implementation/<area>.md` names (its paths are relative to `lib/`) | that file, and the behavior file its **Behavior:** link names. A folder that no **Code:** line names has no implementation file; `spec/architecture.md` covers it. |
 | `*_page.dart`, `lib/app/router/**` | `spec/behavior/navigation.md` |
-| `lib/app/observability/**`, `lib/shared/logging/**`, `lib/data/_shared/service/**`, `lib/domain/_shared/service/**`, or a file that adds a Talker or `CrashReportingService` call | `spec/behavior/observability.md` |
+| `lib/app/observability/**`, `lib/shared/logging/**`, or a file that adds a Talker or `RecordErrorUseCase` call | `spec/behavior/observability.md` |
 | any file in `lib/presentation/` except `*_bloc.dart`, `*_state.dart`, `*_event.dart` and `lib/presentation/_shared/l10n/**` | `design/README.md`, `spec/behavior/accessibility.md` |
 | a new folder directly under `lib/data/` or `lib/presentation/`, or a new contract in `lib/domain/repository/` | `spec/product.md` |
 | a new screen (`SCR-n`) or a new requirement prefix | `spec/product.md` |
+| `lib/domain/entity/analytics_event.dart`, `lib/domain/use_case/analytics/**`, `lib/app/router/screen_view_observer.dart`, `lib/data/analytics/**`, `lib/data/crash_reporting/**`, `lib/app/observability/**`, `hosting/privacy.html` | `guide/store-release.md`: Declare the data |
 
 Packages:
 
@@ -54,21 +55,21 @@ Project setup:
 | `.gitignore`, `android/key.properties` | `setup.md`: Security checklist |
 | `build.yaml` | `setup.md`: Generated code |
 | `analysis_options.yaml` | `setup.md`: Lints |
-| `.github/**` | `setup.md`: CI (GitHub Actions) |
+| `.github/**`, `tool/red_first.dart` | `guide/ci.md` |
 | `flutter_native_splash.yaml`, `assets/splash/**` | `setup.md`: Native splash; `spec/behavior/splash.md` |
 | `flutter_launcher_icons-*.yaml`, `assets/icons/**` | `setup.md`: Launcher icons |
 | `lib/presentation/_shared/theme/**`, `assets/font/**` | `setup.md`: Theme |
-| `hosting/**`, `firebase.json`, `.firebaserc` | `setup.md`: Hosted pages |
+| `hosting/**`, `firebase.json`, `.firebaserc` | `setup.md`: Hosted pages; Associated domains |
 | `ios/Runner/PrivacyInfo.xcprivacy` | `setup.md`: iOS privacy manifest |
-| `.claude/**`, `tool/review_diff.dart` | `setup.md`: Change reviewer; Agent sandbox |
+| `.claude/**`, `tool/review_diff.dart` | `guide/agent.md` |
 | a file in `doc/` | that file, whole |
 
 **3. By task.**
 
 - The task names a requirement or screen ID: the behavior file of its prefix (`NAV`
   navigation, `AUTH` auth, `CHR` character, `PRF` profile, `SET` settings, `NTF` notification,
-  `OBS` observability, `SPL` splash, `FAV` favorite, `ACC` accessibility; `SCR-n` is defined
-  in one of them).
+  `OBS` observability, `SPL` splash, `FAV` favorite, `ACC` accessibility, `FDB` feedback;
+  `SCR-n` is defined in one of them).
 - The change adds, modifies or removes a requirement: the behavior file that holds it.
 - A spec line you read links an ADR, and the change touches what that line describes: that
   ADR.

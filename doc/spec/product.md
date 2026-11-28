@@ -8,14 +8,24 @@ what is not included yet.
 
 ## Vision
 
-`flutter_starter` is a GitHub template for small and medium Flutter apps (Android and iOS)
-that need to reach the App Store and Google Play fast. It is a small working demo app that
-shows the agreed architecture, stack and conventions end to end. Every new project starts as a
-copy of it, so clarity and consistency matter more than feature count.
+`flutter_starter` is a GitHub template for starting small and medium Flutter apps (Android
+and iOS), prepared for release to the App Store and Google Play
+([guide/store-release.md](../guide/store-release.md)). It is meant for solo developers and
+small teams who build the app together with AI agents in Claude Code. It is a small working
+demo app that shows the agreed architecture, stack and conventions end to end. A new project
+starts as a copy of it and removes the blocks it does not need
+([guide/new-project.md](../guide/new-project.md), Demo and optional blocks).
 
-It is built for developers and AI agents, with the focus on developers working together with
-agents: both follow the same documented rules and change process, with the focus on
-maintainability and scalability.
+The architecture is Clean Architecture, layer-first: the code is split into `domain`, `data`
+and `presentation`, and the presentation layer by feature ([architecture.md](architecture.md)).
+The workflow is spec-driven and test-first: every behavior change starts in the spec, and a
+new test of a scenario fails before its code exists ([workflow.md](../workflow.md), Changes). The documents in `doc/` and the Claude Code
+subagents support both.
+
+A new app needs setup before it works: its own two Firebase projects with Google sign-in
+([guide/new-project.md](../guide/new-project.md), Connect your own Firebase projects). An App
+Store release needs an Apple Developer Program membership and, with Google sign-in, Sign in with
+Apple ([guide/store-release.md](../guide/store-release.md)).
 
 ## Users
 
@@ -28,12 +38,15 @@ maintainability and scalability.
 
 What the demo app does (details in [behavior/](behavior/)):
 
-- Optional email/password authentication with Firebase Auth: sign in, sign up, password reset.
+- Optional authentication with Firebase Auth: email and password (sign in, sign up, password
+  reset), Google, and Apple on iOS. Apple is off until a project has an Apple Developer
+  Program membership ([guide/setup.md](../guide/setup.md), Enable Sign in with Apple).
+- Linking a password, Google and Apple to one account, and unlinking them.
 - Bottom navigation with three tabs: Characters, Profile, Settings.
 - Characters: a paginated, searchable list from the public Rick and Morty API, cached locally.
 - Character details screen.
-- Profile: sign-in entry for guests; account info, favorites, sign out and account deletion
-  when signed in.
+- Profile: sign-in entry for guests; account info, favorites, sign-in methods, sign out and
+  account deletion when signed in.
 - Favorites for signed-in users.
 - Settings: theme (system / light / dark), language (system / English / Ukrainian), a "Share
   usage data" switch and the privacy policy.
@@ -50,11 +63,17 @@ Every user-facing string comes from ARB files in English (template) and Ukrainia
 ## Non-goals
 
 - Web and desktop targets.
+- Sign in with Apple on Android: a user with Apple signs in there with a password or Google
+  added to the account on an iPhone ([behavior/profile.md](behavior/profile.md), PRF-16,
+  PRF-17).
+- A feature-first architecture and domain-driven design (DDD): they pay off in much larger
+  apps than the starter targets.
 
 ## Not included yet
 
 - An own backend: account deletion removes the Firebase Auth account and local favorites only
   ([behavior/profile.md](behavior/profile.md)).
-- Google Sign-In and Sign in with Apple (deferred, [tech-stack.md](tech-stack.md), Deferred).
-- Native deep links (Android intent filters, iOS URL schemes).
+- Native deep links (Android intent filters, iOS URL schemes); the one iOS URL scheme is the
+  Google Sign-In redirect ([behavior/navigation.md](behavior/navigation.md), NAV-8). How a
+  project adds them: [guide/setup.md](../guide/setup.md), Deep links.
 - iOS push delivery: the code is present, but an APNs key is not configured.

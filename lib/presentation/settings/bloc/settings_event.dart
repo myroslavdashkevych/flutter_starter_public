@@ -1,4 +1,4 @@
-import 'package:flutter_starter/domain/entity/app_settings.dart';
+import 'package:flutter_starter/domain/entity/settings.dart';
 
 /// All settings events share one sequential handler, so changes are saved in
 /// the order they were made (SET-12).

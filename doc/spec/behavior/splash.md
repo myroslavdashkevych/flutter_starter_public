@@ -6,16 +6,16 @@ Configuration and regeneration: [guide/setup.md](../../guide/setup.md), Native s
 
 - **SPL-1** The operating system shows the logo centered on the theme's `surface` color until
   Flutter draws its first frame, so a cold start has no white frame.
-  - WHEN the app cold-starts THEN the logo on the `surface` color is shown until the first frame
+  - **SPL-1.1** WHEN the app cold-starts THEN the logo on the `surface` color is shown until the first frame
 - **SPL-2** Logo and background follow the **system** theme, not the theme chosen in Settings.
   With an explicit theme that differs from the system one, the background changes when the
   first app screen appears.
-  - GIVEN the device is in light mode and the app theme is Dark WHEN the app starts THEN the
+  - **SPL-2.1** GIVEN the device is in light mode and the app theme is Dark WHEN the app starts THEN the
     splash is light and the background turns dark with the first screen
 - **SPL-3** Android 12+ shows the logo through the system splash API, which clips it to a circle.
-  - GIVEN Android 12 or later WHEN the app starts THEN the logo is shown clipped to a circle
+  - **SPL-3.1** GIVEN Android 12 or later WHEN the app starts THEN the logo is shown clipped to a circle
 
-A launch from a notification on Android may show the splash without the logo (NTF-8).
+The splash on a launch from a notification: NTF-8.
 
 ## Implementation notes
 

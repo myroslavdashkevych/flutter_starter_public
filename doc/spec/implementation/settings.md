@@ -1,20 +1,19 @@
 # Implementation: settings
 
-**Code:** `domain/entity/app_settings.dart`, `domain/repository/settings_repository.dart`,
-`domain/use_case/settings` (usage data collection:
-[observability.md](observability.md)), `data/settings`, `presentation/settings`. Behavior:
+**Code:** `domain/entity/settings.dart`, `domain/repository/settings_repository.dart`,
+`domain/use_case/settings`, `data/settings`, `presentation/settings`. Behavior:
 [behavior/settings.md](../behavior/settings.md).
 
 ## Domain
 
-- `AppSettings` entity: `themePreference` (`system`, `light`, `dark`), `localePreference`
+- `Settings` entity: `themePreference` (`system`, `light`, `dark`), `localePreference`
   (`system`, `en`, `uk`), `usageDataSharing`.
 - Default: `system` for both preferences. `usageDataSharing` defaults to
   `USAGE_DATA_SHARING_DEFAULT` from `config/*.json` (`true` in the starter).
 - `SettingsRepository`:
-  - `Future<Result<AppSettings>> load()` never fails: unknown or missing values and a storage
+  - `Future<Result<Settings>> load()` never fails: unknown or missing values and a storage
     error (logged) fall back to the defaults
-  - `Future<Result<void>> save(AppSettings settings)`
+  - `Future<Result<void>> save(Settings settings)`
 - `LoadSettingsUseCase` and `SaveSettingsUseCase` pass the result of the repository through.
   The config default reaches the repository under `usageDataSharingDefaultName`, declared in
   `SettingsRepositoryImpl`.
@@ -30,7 +29,7 @@
 ## Presentation and wiring
 
 - `SettingsBloc` (global singleton) loads and saves through `LoadSettingsUseCase` and
-  `SaveSettingsUseCase` and holds `AppSettings`, the last save failure and
+  `SaveSettingsUseCase` and holds `Settings`, the last save failure and
   `isLoaded`; `app.dart` maps the settings to `ThemeMode` and `Locale?`. All its events share
   one `sequential` handler, so saves run in the order of the changes (SET-12).
 - Settings are loaded in `bootstrap.dart` **before** `runApp` (SET-4): it adds the load event

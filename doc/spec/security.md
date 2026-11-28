@@ -12,7 +12,7 @@ trigger.
 
 **Not here:** the mechanics these rules constrain ([architecture.md](architecture.md):
 Networking, Logging and errors, Local storage); procedures
-([guide/setup.md](../guide/setup.md), Security checklist and CI;
+([guide/setup.md](../guide/setup.md), Security checklist; [guide/ci.md](../guide/ci.md);
 [guide/store-release.md](../guide/store-release.md)); other rules for agents (`CLAUDE.md`);
 the policy's entries (`.claude/settings.json`).
 
@@ -35,7 +35,9 @@ the policy's entries (`.claude/settings.json`).
 ## Agent access
 
 Secrets must never reach an AI agent's context. The whole policy is `.claude/settings.json`;
-what each sandbox entry is for: [guide/setup.md](../guide/setup.md), Agent sandbox.
+what each sandbox entry is for: [guide/agent.md](../guide/agent.md), Agent sandbox. The rules
+an agent follows are in the project's `CLAUDE.md`, so the agent of every developer and machine
+gets the same ones.
 
 - `permissions.deny`: never allowed. Every secret file is a `Read(...)` entry here and nowhere
   else; with the sandbox on, these entries also stop every shell command and its child
@@ -44,11 +46,15 @@ what each sandbox entry is for: [guide/setup.md](../guide/setup.md), Agent sandb
 - `permissions.ask`: only after the user's click in the chat, also in auto mode and after
   "Yes, and don't ask again". `disableBypassPermissionsMode` keeps every prompt.
 - `permissions.allow`: no prompt.
-- `sandbox`: on, with no unsandboxed retry and no command outside it. The agent does not
-  build or run the app; the user does, because a build outside the sandbox would execute
-  code that sandboxed commands may change (the Flutter and pub caches). The files that decide
-  what a build executes (build scripts, the Gradle wrapper, `local.properties`,
-  `Package.swift`, native-assets hooks) are `ask` entries, since the user's builds run them.
+- `sandbox`: on, with no unsandboxed retry and no command outside it
+  (`allowUnsandboxedCommands: false`). Where it cannot run (native Windows, WSL1, Linux
+  without its packages; [guide/agent.md](../guide/agent.md), Agent sandbox), Claude Code
+  stops at startup instead of running commands without it (`failIfUnavailable: true`). The
+  agent does not build or run the app; the user does, because a build outside the sandbox
+  would execute code that sandboxed commands may change (the Flutter and pub caches). The
+  files that decide what a build executes (build scripts, the Gradle wrapper,
+  `local.properties`, `Package.swift`, native-assets hooks) are `ask` entries, since the
+  user's builds run them.
 
 An item changes its level by moving to another list. A new kind of secret also gets a
 `Read(...)` entry in the change that adds its `.gitignore` pattern (Secrets and the
@@ -64,11 +70,45 @@ repository).
 - `firebase` and `flutterfire` are denied: the user runs them with their Google login.
 - `Bash(...)` entries match the command text, so they stop the usual form of a command, not
   every way to run it (for example, environment dumps). The boundary is the sandbox.
-
 ## Tokens
 
 - The Firebase ID token goes only to the app's own backend, through `backendDio`. It is
   **never** attached to a third-party API: `publicDio` carries no auth header.
+- The Google ID token and the Apple authorization code go only to Firebase Auth. The app never
+  logs or stores them.
+- The credential of a pending Google or Apple sign-in (AUTH-17) stays in memory only, until it
+  is linked or the sign-in page closes; it is never logged or stored.
+
+## Sign-in methods
+
+- A session started with Apple ends when Apple reports its credential revoked or not found,
+  so a user who stopped using Apple for the app, or another person on a handed-over iPhone,
+  keeps no session (AUTH-21, AUTH-22).
+- Every change of an account's sign-in methods re-authenticates the user first, because a
+  Google or Apple sign-in proves control of the new method, not of the account (PRF-16 to
+  PRF-18).
+- A password or email change re-authenticates the user with the current password first,
+  whatever other methods the account has, and an email changes only through a link to the new
+  address, so a person with an unlocked phone cannot take the account over (PRF-21,
+  PRF-22). Firebase requires a recent sign-in for a password change, so that check is also
+  enforced by the server.
+- A pending sign-in is linked only to an account with its email (AUTH-18), so on a shared
+  device it never reaches another person's account.
+- **Server-side check of a change: not used.** OWASP MASVS (MASVS-AUTH-3) asks that the extra
+  check before a sensitive action is enforced by the server. Firebase requires a recent
+  sign-in for account deletion; its docs do not list linking or unlinking among the actions
+  that need one, so the check before them is treated as running in the app only, which a
+  modified build could skip. Trigger: a project adds its own
+  backend, which then performs the change after its own check.
+- **Verified email before use: not required.** A user whose email is not verified (PRF-11)
+  uses every feature. The starter keeps no user data on a server, only favorites on the
+  device, so an unverified address gives no one access to another person's data. Trigger: a
+  project stores user data on its own backend; the backend then checks the `email_verified`
+  claim of the Firebase ID token before it serves that data.
+- **Out-of-band notice: not used.** NIST SP 800-63B and the OWASP Multifactor Authentication
+  Cheat Sheet recommend telling the user, by email or push, that a sign-in method was linked or
+  unlinked. Firebase sends no such email and the starter has no backend; the app shows only an
+  in-app confirmation. Trigger: a project adds its own backend.
 
 ## Logs and reports
 
@@ -76,6 +116,19 @@ repository).
 - An event never prints a secret in `toString()`, because events are logged outside `prod`
   (OBS-7).
 - `TalkerBlocObserver` logs only errors in `prod` (OBS-6), because states hold user data.
+
+## Deep links
+
+The starter registers none
+([behavior/navigation.md](behavior/navigation.md), NAV-8); these rules apply to the change
+that adds them ([guide/setup.md](../guide/setup.md), Deep links).
+
+- Only verified `https` links: Android App Links and iOS Universal Links. No custom URL
+  scheme besides the Google Sign-In redirect (NAV-8), because any app can register the same
+  scheme and receive the link.
+- A link is input from outside the app: its path and query open a route only after the check
+  of NTF-7 ([behavior/notification.md](behavior/notification.md)), both at launch and while
+  the app runs.
 
 ## Personal data
 
@@ -110,8 +163,18 @@ New data that reaches crash reports or analytics updates the store data forms
 - **Obfuscation:** store builds are built with `--obfuscate --split-debug-info`, and the
   symbols are uploaded to Crashlytics
   ([guide/store-release.md](../guide/store-release.md), Crashlytics symbols).
-- **Firebase App Check:** not used. The starter has no own backend and no Firestore, Storage
-  or Functions, which App Check protects. Trigger: a project adds one of them.
+- **Firebase App Check:** in place and off (`APP_CHECK_ENABLED` `false` in both flavors),
+  because turning it on needs console setup and, on iOS, an Apple Developer Program
+  membership. Enforced for Authentication (a Preview feature, checked 2026-11-24), it rejects
+  sign-in and sign-up calls that do not come from the app, so a script with the app's API key
+  cannot guess passwords. A project turns it on before release
+  ([guide/setup.md](../guide/setup.md), App Check). A debug token is a secret: it goes only
+  into the Firebase console and the developer's own run setup, never into the repository.
+- **Sign-in request quotas:** the prod project lowers the default quotas of the Identity
+  Toolkit API to the app's expected traffic before release, so a script that guesses
+  passwords with the app's API key is stopped sooner. Firebase security checklist,
+  Authentication, checked 2026-11-24; the steps: [guide/setup.md](../guide/setup.md), Limit
+  sign-in requests.
 - **Certificate pinning:** not used. The starter calls a public API and Firebase, and pinning
   breaks the app when a certificate rotates. Trigger: a project adds its own backend.
 
@@ -126,7 +189,7 @@ New data that reaches crash reports or analytics updates the store data forms
   updates the SHA and the comment together.
 - Dependencies (`pub`) and actions (`github-actions`) are updated by Dependabot: monthly
   version update pull requests into `develop`
-  ([guide/setup.md](../guide/setup.md), Dependabot). Dependabot alerts report known
+  ([guide/ci.md](../guide/ci.md), Dependabot). Dependabot alerts report known
   vulnerabilities. Automatic security update pull requests are off, because GitHub always
   opens them against the default branch (`main`), which receives only merges from
   `develop`; an alert is fixed by the next version update or by a change of its own.

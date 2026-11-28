@@ -35,7 +35,7 @@ void main() {
   TalkerDioLoggerSettings loggerSettings(Dio dio) =>
       dio.interceptors.whereType<TalkerDioLogger>().single.settings;
 
-  test('OBS-6: prod logs requests without their bodies', () {
+  test('OBS-6.3: prod logs requests without their bodies', () {
     for (final dio in clients(Flavor.prod)) {
       final settings = loggerSettings(dio);
 
@@ -45,7 +45,7 @@ void main() {
     }
   });
 
-  test('OBS-6: dev logs requests with their bodies', () {
+  test('OBS-6.1: dev logs requests with their bodies', () {
     for (final dio in clients(Flavor.dev)) {
       final settings = loggerSettings(dio);
 
