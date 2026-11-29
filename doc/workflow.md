@@ -29,6 +29,7 @@ agents and commands (`CLAUDE.md`); what an agent reads, and when
 | [spec/tech-stack.md](spec/tech-stack.md) | Approved dependencies, the verified toolchain, compatibility notes | `pubspec.yaml` or a toolchain version changes |
 | [decision/](decision/) | The project's ADRs (`ADR-nnn`): why a decision was made, what was rejected | A decision is made or replaced |
 | [design/](design/README.md) | Approved screen designs and design conventions | A design is approved |
+| [image/](image/) | The images of the root `README.md`: the project structure and the demo app's screens | The folder structure or a screen they show changes |
 | [change/](change/) | One folder per change in flight; deleted by its last pull request | During a change |
 | [guide/](guide/) | How-tos: [setup](guide/setup.md), [CI](guide/ci.md), [AI agents](guide/agent.md), [new project](guide/new-project.md), [store release](guide/store-release.md), [troubleshooting](guide/troubleshooting.md) | A procedure changes |
 
