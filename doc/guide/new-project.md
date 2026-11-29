@@ -132,7 +132,9 @@ configs), and the script warns about it. Until they are generated:
 - [ ] **Contact.** The contact email on all three hosting pages, in both store consoles and
   as the support email of the Google provider in both Firebase projects
   ([setup.md](setup.md), Google sign-in).
-- [ ] **Root README.md and CLAUDE.md.** The project name and description.
+- [ ] **Root README.md and CLAUDE.md.** The project name and description. The images in
+  `doc/image/` show the starter: replace them with your app's, or delete the folder, its
+  links in `README.md` and its row in [doc/workflow.md](../workflow.md), Map.
 - [ ] **Backend data.** If a backend stores user data, account deletion must delete it as
   well ([spec/behavior/profile.md](../spec/behavior/profile.md), Scope), and
   `delete-account.html` must say so.
