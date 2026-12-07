@@ -131,8 +131,9 @@ flutter:
         - asset: assets/font/inter/Inter_18pt-Regular.ttf
         - asset: assets/font/inter/Inter_18pt-Medium.ttf
           weight: 500
-    - family: Lora
+        - asset: assets/font/inter/Inter_18pt-SemiBold.ttf
+          weight: 600
+    - family: JetBrains Mono
       fonts:
-        - asset: assets/font/lora/Lora-Regular.ttf
-        - asset: assets/font/lora/Lora-Medium.ttf
+        - asset: assets/font/jetbrains_mono/JetBrainsMono-Medium.ttf
           weight: 500

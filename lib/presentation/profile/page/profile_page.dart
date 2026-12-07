@@ -112,21 +112,25 @@ class ProfilePage extends StatelessWidget {
                   title: Text(l10n.authEmailLabel),
                   subtitle: Text(user.email ?? ''),
                 ),
+                const Divider(),
                 ListTile(
                   leading: const Icon(Icons.favorite_border),
                   title: Text(l10n.favoriteListTitle),
                   onTap: onFavorites,
                 ),
+                const Divider(),
                 ListTile(
                   leading: const Icon(Icons.key_outlined),
                   title: Text(l10n.profileSignInMethods),
                   onTap: onSignInMethods,
                 ),
+                const Divider(),
                 ListTile(
                   leading: const Icon(Icons.logout_outlined),
                   title: Text(l10n.profileSignOut),
                   onTap: () => _handleSignOutTap(context),
                 ),
+                const Divider(),
                 ListTile(
                   leading: const Icon(Icons.delete_outline),
                   title: Text(l10n.profileDeleteAccount),

@@ -86,11 +86,15 @@ Every rule names its source in brackets:
 
 ### Design tokens
 
-- A constant of `AppColor`, `AppFont`, `AppSpacing` and `AppSize` and a field of
-  `AppColorExtension` is named by its role (`section`, `heading`, `successSeed`,
-  `thumbnail`) or by a step of a scale that an approved design defines (`small`, `large`),
-  never by its value or its look (`blue`, `spacing24`, `inter`). (project: a value changes
-  with the design; a role and a scale step do not)
+- A token is named by its role (`section`, `onSurface`, `control`, `thumbnail`) or by a step
+  of a scale that an approved design defines (`small`, `large`), never by its value or its
+  look (`blue`, `spacing24`, `inter`). The same holds for a field of `AppColorExtension`.
+  (project: a value changes with the design; a role and a scale step do not)
+- The token classes (`AppColor`, `AppFont`, `AppTypeScale`, `AppSpacing`, `AppRadius`,
+  `AppSize`) mirror `doc/design/system/tokens.json` one family per class, each constant
+  named as its token in lowerCamelCase (`empty-state` -> `emptyState`); how each family
+  maps: [guide/setup.md](../guide/setup.md), Tokens. Checked by `tool/check_design.dart`.
+  (project: one name for a token in the design and in the code, so a search finds both)
 
 ### Files and types
 
@@ -210,12 +214,15 @@ Members follow this order, with a blank line between groups (Flutter style guide
 - A local variable inside `build` that names a widget is allowed. (project: it names a part
   of the tree without the cost of a class, and rebuilds with `build` anyway)
 - Spacing comes from `AppSpacing` (`presentation/_shared/theme/const/app_spacing.dart`),
-  element sizes, their corner radii and the paddings a brand sets from `AppSize`
-  (`app_size.dart` next to it), colors from `Theme.of(context).colorScheme` or, for the
-  roles it lacks (`success`, `warning`), from `Theme.of(context).appColor`, text styles and
-  their fonts from `textTheme`; no literal design values in widgets. `AppColor` and
-  `AppFont` are read only by the theme files (checked in review). (project: the theme owns
-  the look, [doc/workflow.md](../workflow.md), Source of truth)
+  corner radii from `AppRadius` (`app_radius.dart` next to it), element sizes, the border
+  width and the paddings a brand sets from `AppSize` (`app_size.dart`), colors from
+  `Theme.of(context).colorScheme` or, for the roles it lacks (`success`, `warning`, the
+  Google button), from `Theme.of(context).appColor`, text styles and their fonts from
+  `textTheme`; no literal design values in widgets (the common forms are checked by
+  `tool/check_design.dart`: [design.md](design.md), Design and code in
+  step; the rest in review). `AppColor`, `AppFont` and `AppTypeScale` are read only by the
+  theme files (checked in review). (project: the theme
+  owns the look, [doc/workflow.md](../workflow.md), Source of truth)
 - A widget takes the existing token whose role matches its use, never one chosen by its value
   (`AppSpacing.content` for a gap between items, because both are 16). A new token is added
   only when no existing role fits, with a value that an approved design sets; without a

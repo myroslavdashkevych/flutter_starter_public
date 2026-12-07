@@ -237,6 +237,13 @@ Usage data collection. What this means for users:
   ([setup.md](setup.md), Restrict the API keys) and to the Firebase Android app of the prod
   project ([setup.md](setup.md), Google sign-in): without it, Google sign-in fails in builds
   installed from Google Play.
+- [ ] **Tablets.** Android cannot keep a phone-only app off tablets in code
+  ([spec/product.md](../spec/product.md), Devices). Without a declared tablet, exclude
+  tablets in Play Console → Device catalog: open each tablet model and choose "Exclude
+  device"; exclusion rules go by RAM and system on chip, not by form factor, and do not
+  apply to internal testers ([source](https://support.google.com/googleplay/android-developer/answer/7353455),
+  checked 2026-12-07). With a declared tablet, add tablet screenshots to the store
+  listing.
 - [ ] **App content forms.** Privacy policy, App access (the test account), Ads, Content
   rating (the IARC questionnaire), Target audience, Data safety, Advertising ID.
 - [ ] **Closed testing for new personal accounts.** Before production access, a personal
@@ -256,7 +263,12 @@ Usage data collection. What this means for users:
 - [ ] **Xcode 26 or later.** Uploads must be built with the iOS 26 SDK (required since
   April 28, 2026).
 - [ ] **App Store Connect.** Create the app record with the prod bundle ID; fill in the
-  metadata, screenshots, age rating questions and export compliance.
+  metadata, screenshots, age rating questions and export compliance. Screenshots are
+  needed for each declared device ([spec/product.md](../spec/product.md), Devices): the
+  iPhone's, and the 13-inch iPad's only when the app runs on iPad
+  ([source](https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications/),
+  checked 2026-12-07). The devices of the first release bind every update
+  ([new-project.md](new-project.md), Devices).
   - **Check the version on the app page.** It must not be higher than `version` in
     `pubspec.yaml` (App Store Connect may suggest 1.0 for a new app, while the project
     starts at 0.0.1). A build with a lower version is not rejected with an error: the
@@ -335,6 +347,8 @@ These steps have not been run on the starter.
   (checked on 2026-11-20)
 - [Apple: upcoming requirements](https://developer.apple.com/news/upcoming-requirements/)
 - [Apple: SDKs that need a privacy manifest](https://developer.apple.com/support/third-party-SDK-requirements/)
+- [Apple: screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications/)
+  (checked on 2026-12-07)
 - [Firebase: data collected by SDKs on Android](https://firebase.google.com/docs/android/play-data-disclosure)
 - [Firebase: data collected by SDKs on iOS](https://firebase.google.com/docs/ios/app-store-data-collection)
 - [Firebase: privacy and security](https://firebase.google.com/support/privacy)
@@ -349,6 +363,8 @@ These steps have not been run on the starter.
 - [Google Analytics: data collection](https://support.google.com/analytics/answer/11593727)
 - [Play Console: get started](https://support.google.com/googleplay/android-developer/answer/6112435)
   (checked on 2026-11-20)
+- [Play Console: device catalog](https://support.google.com/googleplay/android-developer/answer/7353455)
+  (checked on 2026-12-07)
 - [Play Console: Advertising ID](https://support.google.com/googleplay/android-developer/answer/6048248)
 - [Play Console: testing requirements for new personal accounts](https://support.google.com/googleplay/android-developer/answer/14151465)
 - [Play Console: account deletion requirements](https://support.google.com/googleplay/android-developer/answer/13327111)

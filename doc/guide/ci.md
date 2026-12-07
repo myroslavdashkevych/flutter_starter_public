@@ -13,16 +13,20 @@ project setup ([setup.md](setup.md)).
 `.github/workflows/ci.yml` runs on every pull request and on pushes to `main` and
 `develop`. It installs the Flutter version from `.fvmrc` with `subosito/flutter-action`,
 which reads that file directly, generates code and localizations, and then runs the
-checks of [doc/workflow.md](../workflow.md), Verification: the format check, analyze, the
-code checks (`tool/check_architecture.dart`, `tool/check_naming.dart`,
+command checks of [doc/workflow.md](../workflow.md), Verification: the format check,
+analyze, the code checks (`tool/check_architecture.dart`, `tool/check_naming.dart`,
 `tool/check_test_lint.dart`; [spec/architecture.md](../spec/architecture.md), Import rules),
 the spec conventions (`tool/check_spec.dart`, [doc/workflow.md](../workflow.md),
-Requirements), the setup warnings and the tests. `tool/check_setup.dart` warns when the
-Flutter or Dart version in [spec/tech-stack.md](../spec/tech-stack.md), Verified toolchain,
-differs from the SDK it runs on, and when `config/prod.json` enables Google sign-in without
-Apple sign-in ([store-release.md](store-release.md), iOS); a warning appears as an annotation
-and never fails the job. The tests run with `--coverage`, and the next step writes the line
-coverage to the run summary, without a threshold. It counts only the hand-written files that
+Requirements), design and code in step (`tool/check_design.dart`,
+[spec/design.md](../spec/design.md), Design and code in step), the setup warnings and
+the tests. `tool/check_setup.dart` warns when the Flutter or Dart version in
+[spec/tech-stack.md](../spec/tech-stack.md), Verified toolchain, differs from the SDK it runs
+on, and when `config/prod.json` enables Google sign-in without Apple sign-in
+([store-release.md](store-release.md), iOS); a warning appears as an annotation and never
+fails the job. Its third warning, about a `.claude` folder below the repository root
+([agent.md](agent.md), Agent sandbox), shows only locally: such a folder is never
+committed. The tests run with `--coverage`, and the next step writes the line coverage to
+the run summary, without a threshold. It counts only the hand-written files that
 some test loads (generated files and `lib/app/config/firebase/` are left out), so a file that
 no test imports, such as `lib/main.dart`, is not in the figure.
 

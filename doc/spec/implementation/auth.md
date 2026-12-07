@@ -340,12 +340,14 @@ Rules checked 2026-11-19: Google, "Sign in with Google Branding Guidelines"; App
 Interface Guidelines, "Sign in with Apple".
 
 - Both buttons say "Continue with …" (localized), have the same width and a visual height of
-  44 with a 48 tap target (ACC-2), and are stadiums like the app's other buttons. Apple's
+  44 with a 48 tap target (ACC-2), and are stadiums, which both rule sets allow; the app's
+  own buttons have the `control` radius of `AppRadius`. Apple's
   comes first: both rule sets ask for equal prominence. Their sizes, Google's brand values
   below included, are in `AppSize`.
 - `GoogleSignInButton` is drawn by Flutter in Google's "Light" theme in both app themes:
-  fill, text and outline colors are the brand values `AppColor.googleButton`,
-  `onGoogleButton` and `googleButtonOutline`, read through `AppColorExtension`. Apple has no
+  fill, text and outline colors are the brand values `googleButton`, `onGoogleButton` and
+  `googleButtonOutline`, the same in both `AppColor` records, read through
+  `AppColorExtension`. Apple has no
   dark style for a dark background, so white is the only pair with the same visual weight in
   both themes. The text uses the theme's `labelLarge` (Inter Medium): Google names Google Sans
   Medium, whose open version (Google Sans Flex) lists no Cyrillic. The padding before the logo,

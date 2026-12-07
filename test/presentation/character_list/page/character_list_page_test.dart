@@ -10,6 +10,7 @@ import 'package:flutter_starter/domain/use_case/analytics/track_search_use_case.
 import 'package:flutter_starter/domain/use_case/character/get_character_page_use_case.dart';
 import 'package:flutter_starter/l10n/gen/app_localizations.dart';
 import 'package:flutter_starter/presentation/_shared/l10n/app_localizations_delegate.dart';
+import 'package:flutter_starter/presentation/_shared/theme/app_theme.dart';
 import 'package:flutter_starter/presentation/character_list/bloc/character_list_bloc.dart';
 import 'package:flutter_starter/presentation/character_list/bloc/character_list_state.dart';
 import 'package:flutter_starter/presentation/character_list/page/character_list_page.dart';
@@ -301,6 +302,8 @@ void main() {
       loaded.copyWith(
         characters: List.generate(30, (index) => testCharacter(index)),
       ),
+      // The app's dividers, so the list has the height it has in the app.
+      theme: AppTheme.light,
     );
 
     await tester.drag(find.byType(ListView), const Offset(0, -200));

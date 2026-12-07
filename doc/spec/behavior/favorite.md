@@ -91,7 +91,7 @@ Favorites belong to signed-in users. Implementation: [implementation/favorite.md
 - Route: `/profile/favorite-list`.
 - States: loading (FAV-12); guest prompt (FAV-6); empty hint (FAV-13); list (FAV-5, FAV-14,
   FAV-15).
-- Design: pending
+- Design: doc/design/screen/favorite/phone/canvas/favorite-list--loading.dc.html, doc/design/screen/favorite/phone/canvas/favorite-list--loading--dark.dc.html, doc/design/screen/favorite/phone/canvas/favorite-list--guest.dc.html, doc/design/screen/favorite/phone/canvas/favorite-list--guest--dark.dc.html, doc/design/screen/favorite/phone/canvas/favorite-list--empty.dc.html, doc/design/screen/favorite/phone/canvas/favorite-list--empty--dark.dc.html, doc/design/screen/favorite/phone/canvas/favorite-list--list.dc.html, doc/design/screen/favorite/phone/canvas/favorite-list--list--dark.dc.html
 
 The details of a favorite use SCR-6 ([character.md](character.md)) with the FAV-10 states.
 

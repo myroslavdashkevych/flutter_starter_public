@@ -5,6 +5,9 @@ import 'package:flutter_starter/presentation/_shared/l10n/build_context_l10n.dar
 import 'package:flutter_starter/presentation/_shared/l10n/character_status_label.dart';
 import 'package:flutter_starter/presentation/_shared/l10n/failure_message.dart';
 import 'package:flutter_starter/presentation/_shared/theme/build_context_page_padding.dart';
+import 'package:flutter_starter/presentation/_shared/theme/const/app_radius.dart';
+import 'package:flutter_starter/presentation/_shared/theme/const/app_size.dart';
+import 'package:flutter_starter/presentation/_shared/theme/const/app_spacing.dart';
 import 'package:flutter_starter/presentation/_shared/widget/image/character_image.dart';
 import 'package:flutter_starter/presentation/_shared/widget/state/failure_view.dart';
 import 'package:flutter_starter/presentation/_shared/widget/state/loading_view.dart';
@@ -73,37 +76,36 @@ class _CharacterDetail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final fields = [
+      (l10n.characterDetailStatus, _character.status.label(l10n)),
+      (l10n.characterDetailSpecies, _character.species),
+      (l10n.characterDetailGender, _character.gender),
+      (l10n.characterDetailOrigin, _character.originName),
+      (l10n.characterDetailLocation, _character.locationName),
+      (l10n.characterDetailEpisodes, '${_character.episodeCount}'),
+    ];
     return ListView(
       padding: context.pagePadding(),
       children: [
-        AspectRatio(
-          aspectRatio: 1,
-          child: CharacterImage(url: _character.imageUrl),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.content,
+            0,
+            AppSpacing.content,
+            AppSpacing.content,
+          ),
+          child: AspectRatio(
+            aspectRatio: 1,
+            child: CharacterImage(
+              url: _character.imageUrl,
+              borderRadius: BorderRadius.circular(AppRadius.image),
+            ),
+          ),
         ),
-        _CharacterField(
-          label: l10n.characterDetailStatus,
-          value: _character.status.label(l10n),
-        ),
-        _CharacterField(
-          label: l10n.characterDetailSpecies,
-          value: _character.species,
-        ),
-        _CharacterField(
-          label: l10n.characterDetailGender,
-          value: _character.gender,
-        ),
-        _CharacterField(
-          label: l10n.characterDetailOrigin,
-          value: _character.originName,
-        ),
-        _CharacterField(
-          label: l10n.characterDetailLocation,
-          value: _character.locationName,
-        ),
-        _CharacterField(
-          label: l10n.characterDetailEpisodes,
-          value: '${_character.episodeCount}',
-        ),
+        for (final (label, value) in fields) ...[
+          _CharacterField(label: label, value: value),
+          const Divider(),
+        ],
       ],
     );
   }
@@ -117,6 +119,35 @@ class _CharacterField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(title: Text(_label), subtitle: Text(_value));
+    final theme = Theme.of(context);
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: AppSize.fieldRow),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.content,
+          vertical: AppSpacing.inline,
+        ),
+        child: Row(
+          spacing: AppSpacing.content,
+          children: [
+            Expanded(
+              child: Text(
+                _label,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                _value,
+                textAlign: TextAlign.end,
+                style: theme.textTheme.titleSmall,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

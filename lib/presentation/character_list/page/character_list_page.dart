@@ -38,7 +38,7 @@ class CharacterListPage extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.content,
-              0,
+              AppSpacing.content,
               AppSpacing.content,
               AppSpacing.inline,
             ),
@@ -130,12 +130,13 @@ class _CharacterList extends StatelessWidget {
               onNotification: (notification) =>
                   _handleScroll(context, notification),
               // The search field above the list keeps its top gap.
-              child: ListView.builder(
+              child: ListView.separated(
                 padding: context.pagePadding(top: 0),
                 physics: const AlwaysScrollableScrollPhysics(),
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
                 itemCount: _state.characters.length + (hasFooter ? 1 : 0),
+                separatorBuilder: (_, _) => const Divider(),
                 itemBuilder: (context, index) {
                   if (index == _state.characters.length) {
                     return _ListFooter(state: _state);
@@ -164,16 +165,22 @@ class _EmptyList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    // A list, so pull-to-refresh works on an empty result too.
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      children: [
-        MessageView.empty(
-          text: _query.trim().isEmpty
-              ? l10n.characterListEmpty
-              : l10n.characterListNoResults,
+    // Always scrollable, so pull-to-refresh works on an empty result too, and
+    // at least as tall as its space, so the message stays centered.
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Center(
+            child: MessageView.empty(
+              text: _query.trim().isEmpty
+                  ? l10n.characterListEmpty
+                  : l10n.characterListNoResults,
+            ),
+          ),
         ),
-      ],
+      ),
     );
   }
 }

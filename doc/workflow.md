@@ -20,16 +20,17 @@ agents and commands (`CLAUDE.md`); what an agent reads, and when
 |---|---|---|
 | [README.md](README.md) | Onboarding for people: the mental model, one request through the code, reading order, how a change goes, where common things belong | The structure or a traced flow changes |
 | [agent-reading.md](agent-reading.md) | Reading rules for agents: what to read for which change | A document is added, moved or split |
-| [spec/product.md](spec/product.md) | Vision, users, scope, non-goals, localization | Scope changes |
+| [spec/product.md](spec/product.md) | Vision, users, scope, the supported devices and orientations, non-goals, localization | Scope or the supported devices change |
 | [spec/behavior/](spec/behavior/) | One file per area or cross-cutting topic: requirements with IDs and scenarios, screens | Any behavior change |
 | [spec/implementation/](spec/implementation/) | One file per area or cross-cutting part: how it is built (contracts, data sources, storage keys, wiring) | How a part is built changes |
 | [spec/architecture.md](spec/architecture.md) | Rules every change needs: layers, folders, import rules, data flow, and one section per cross-cutting pattern (errors, DI, networking, storage, time, state, routing, logging, testing) | Structure or a pattern changes |
 | [spec/code-style.md](spec/code-style.md) | How code is written inside a file: naming, class member order, methods, widgets, language usage, with the source of each rule | A style rule or a lint changes |
+| [spec/design.md](spec/design.md) | The design tool, the layout of `design/`, the rules that keep design and code in step, how screen mockups are named, ordered and stored, the sheets and the README images | The design tool or a rule for the design files changes |
 | [spec/security.md](spec/security.md) | Every security rule of the app and the repository: secrets, agent access, tokens, logs and reports, personal data, storage, release hardening, CI; decisions on protections not used, with their triggers | A security rule or decision changes |
-| [spec/tech-stack.md](spec/tech-stack.md) | Approved dependencies, the verified toolchain, compatibility notes | `pubspec.yaml` or a toolchain version changes |
+| [spec/tech-stack.md](spec/tech-stack.md) | Approved dependencies, core choices with their reasons, the verified toolchain, compatibility notes | `pubspec.yaml` or a toolchain version changes |
 | [decision/](decision/) | The project's ADRs (`ADR-nnn`): why a decision was made, what was rejected | A decision is made or replaced |
-| [design/](design/README.md) | Approved screen designs and design conventions | A design is approved |
-| [image/](image/) | The images of the root `README.md`: the project structure and the demo app's screens | The folder structure or a screen they show changes |
+| [design/](design/) | The design files: the tokens and element styles of the design system (`system/`), the element catalog (`element.md`), per area and device the canvas with the sources of its approved screen mockups and the overview sheet rendered from them (`screen/<area>/<device>/`) | A design is approved, a token changes, or a design element or its widget changes |
+| [image/](image/) | The images of the root `README.md`, each next to its source (the showcase of the demo app's mockups, `showcase.json`; the project structure, `structure.html`; the change workflow, `workflow.html`), and their `render.json` | The folder structure or the change workflow changes, or a mockup the showcase shows changes (a re-render) |
 | [change/](change/) | One folder per change in flight; deleted by its last pull request | During a change |
 | [guide/](guide/) | How-tos: [setup](guide/setup.md), [CI](guide/ci.md), [AI agents](guide/agent.md), [new project](guide/new-project.md), [store release](guide/store-release.md), [troubleshooting](guide/troubleshooting.md) | A procedure changes |
 
@@ -38,11 +39,16 @@ agents and commands (`CLAUDE.md`); what an agent reads, and when
 - The **spec** owns behavior, states and navigation.
 - The **ARB files** (`lib/l10n/arb`) own the wording of user-facing texts. The spec quotes a
   text only where a behavior depends on it.
-- The **design** (`design/screen/`) owns the look.
-- **Theme tokens in code** (`lib/presentation/_shared/theme`: `AppTheme` and
-  `AppColorExtension`, and `AppColor`, `AppFont`, `AppSpacing` and `AppSize` in
-  `theme/const/`) own
-  colors, typography, fonts, spacing and sizes.
+- The **design** owns the look: the `.dc.html` sources of the mockups in `design/screen/`
+  (each device folder's `sheet.webp` is rendered from them for people) and the token
+  values of `design/system/tokens.json` (colors, typography, fonts, spacing, radii and
+  sizes), which the **theme tokens in code** (`lib/presentation/_shared/theme`: `AppTheme`
+  and `AppColorExtension`, and `AppColor`, `AppFont`, `AppTypeScale`, `AppSpacing`,
+  `AppRadius` and `AppSize` in `theme/const/`) mirror. Design and code change together, in the same
+  pull request: a change of the design brings the matching change of the code, and a
+  change of the code that alters the look brings the matching change of the design. What
+  each kind of change updates: [spec/design.md](spec/design.md), Design and code in
+  step.
 
 When two of them disagree, when the spec and the code disagree, or when a built screen differs
 from its approved design, stop and ask the user. Never resolve a conflict silently.
@@ -109,7 +115,14 @@ Each screen has a global ID `SCR-n`, defined in the behavior file that owns it, 
 its states and the requirement IDs they relate to, and a design line:
 
 - `Design: pending`: no approved design; the screen uses theme tokens and shared widgets only.
-- Later: a path under `design/screen/` plus a Figma node link or a Claude Design link.
+- Approved: its mockup sources under `design/screen/` (names and order:
+  [spec/design.md](spec/design.md), Screens), one per state and theme for every device that
+  [spec/product.md](spec/product.md), Devices declares, separated by `, `:
+  `Design: doc/design/screen/favorite/phone/canvas/favorite-list--loading.dc.html,
+  doc/design/screen/favorite/phone/canvas/favorite-list--loading--dark.dc.html, …` (written
+  on one line).
+- `Design: package (<package>)`: a screen that a package builds whole, whose look the design
+  cannot set (SCR-10, `TalkerScreen` of `talker_flutter`). It has no mockups.
 
 A dialog that no screen lists among its states (one that `app` shows, such as the
 notification permission dialog) has no `SCR-n`. It is an item under `## Dialogs` in the
@@ -118,14 +131,20 @@ IDs they relate to, and the same design line.
 
 ## Changes
 
-Every change, of any size, goes on its own branch from `develop`, named `<type>/<slug>` with the
-type of its commit prefix, and reaches `develop` through a pull request. Dependabot pull
-requests are the exception to the branch name: GitHub names them `dependabot/...`; their
-commits use the `chore:` and `ci:` prefixes ([guide/ci.md](guide/ci.md), Dependabot).
+Every change, of any size, goes on its own branch from `develop`, named `<type>/<slug>` with
+the type of its commit prefix, and reaches `develop` through a pull request; a change in
+several pull requests (step 3) has a branch for each, whose slug names its part
+(`feat/design-auth`). Dependabot pull requests are the exception to the branch name: GitHub
+names them `dependabot/...`; their commits use the `chore:` and `ci:` prefixes
+([guide/ci.md](guide/ci.md), Dependabot).
 They need no proposal and no review: the user checks CI and the changelog and merges them.
 `main` receives only merges from `develop`. Commit messages are Conventional Commits in
 English: `feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`, `ci:`. Below the subject
 line, after a blank line, a body says what the commit changes and why.
+
+The **main session** is the Claude Code session that makes a change, or one pull request of a
+change in several pull requests; the session that coordinates such a change (step 3) is not
+one.
 
 1. **Proposal** (`change/<yyyy-mm-dd>-<slug>/proposal.md`, from
    [the template](change/_template/proposal.md)): why, the spec delta grouped by target file
@@ -138,17 +157,42 @@ line, after a blank line, a body says what the commit changes and why.
 3. **Implement** with tests named by scenario IDs. In the same pull request, merge the delta
    into `spec/`, write ADRs for durable reasoning and update the other docs ("Before review" in
    [the change plan template](change/_template/change-plan.md)), so the review sees the final
-   spec. A large change may land in several pull requests: each merges the part of the delta
-   it implements, so `develop` keeps a spec that matches the code, and `change-plan.md` marks
-   each step with the pull request that lands it (`(PR 1)`).
+   spec. A change may land in several pull requests, and an L change always does: each merges
+   the part of the delta it implements, so `develop` keeps a spec that matches the code, and
+   `change-plan.md` marks each step with the pull request that lands it (`(PR 1)`).
+
+   Each pull request of such a change runs steps 3-5 in a Claude Code session of its own,
+   its main session. The session that wrote `change-plan.md` coordinates and implements
+   nothing. After the user approves the plan, it asks for a yes to commit the change folder
+   and commits it on a new branch from `develop` for the first pull request. For each pull
+   request in turn it proposes a new session in the Claude Code app, whose prompt names the
+   change folder, the pull request (`PR 1`), its steps in the plan, its branch and when it
+   is done: Verification passed, the review without open `blocker` or `should fix`
+   findings, the description written, and in the last pull request the change folder
+   deleted. The user starts each session. The first session continues the branch with the
+   change folder; a later one creates its branch, under the name in its prompt, from
+   `develop` updated after the previous merge. A session records its deviations from the
+   plan in `change-plan.md` on its branch. Before the user merges the pull request, the
+   coordinator reads the branch's diff and the deviations against the plan. A problem in
+   the pull request itself (a step left out, a deviation not recorded) goes back to its
+   session, which the user continues: it fixes the problem, runs Verification again, and
+   the review again when the diff changed. A deviation that changes a later pull request
+   goes to the user for approval before the merge, and the session of that pull request
+   writes the changed plan. The coordinator proposes the next session only after the
+   merge, so every branch holds the parts before it. The sessions run one after another in
+   the same checkout.
 
    A change with a folder whose delta adds or modifies requirements is implemented in three
    steps per pull request, so a test is never fitted to code that already exists. A size S
    change and a change without a requirement delta skip them.
 
    - **Skeleton:** the main session writes the classes and signatures that `change-plan.md`
-     names, with new bodies that throw `UnimplementedError`, and keeps the existing tests
-     compiling. Its commit has the trailer `Change-step: skeleton`.
+     names, with new bodies that throw `UnimplementedError`, keeps the existing tests
+     compiling and merges the pull request's part of the spec delta into `spec/`, so
+     `test-writer` reads the final requirements. It also removes the tests of the scenarios
+     the delta removes and lists them under "Test changes" (Records, below). Until the tests
+     commit, `check_spec` reports the new scenarios as untested. Its commit has the trailer
+     `Change-step: skeleton`.
    - **Tests:** the `test-writer` agent
      ([.claude/agents/test-writer.md](../.claude/agents/test-writer.md)) writes the tests of
      the pull request's scenarios from the spec and the signatures, without reading
@@ -198,13 +242,22 @@ Before a change is called done:
    `fvm flutter gen-l10n`
 2. `fvm flutter analyze` (no issues)
 3. `fvm dart run tool/check_architecture.dart`, `fvm dart run tool/check_naming.dart`,
-   `fvm dart run tool/check_test_lint.dart`, `fvm dart run tool/check_spec.dart --base develop`
-   and `fvm dart run tool/check_setup.dart` (warnings only: read them)
+   `fvm dart run tool/check_test_lint.dart`, `fvm dart run tool/check_spec.dart --base develop`,
+   `fvm dart run tool/check_design.dart` and `fvm dart run tool/check_setup.dart` (warnings
+   only: read them)
 4. `fvm flutter test`
 5. `fvm dart format` on changed files only
 6. New user-facing strings exist in both `app_en.arb` and `app_uk.arb`
 7. Docs match the change: the "Before review" list of
    [the change plan template](change/_template/change-plan.md)
+8. A change of what a screen or dialog shows: the developer runs the app on Android and iOS
+   and compares each changed screen and dialog with its mockups, light and dark: their tiles
+   on the `sheet.webp` of its area and device, or a single mockup rendered on request
+   ([guide/setup.md](guide/setup.md), Design mockups). Tests render text with a test font,
+   and agents do not run the app ([spec/security.md](spec/security.md), Agent access), so
+   no other step sees the result; the change is not done until the developer has checked
+   it. A screen or dialog whose `Design:` line is `pending` or `package (…)` has no mockups
+   (Screens) and is not compared. CI cannot run this step.
 
 ### Scale by risk
 
@@ -232,8 +285,8 @@ Each rule lives in one place: one document, or `CLAUDE.md` for a rule that appli
 agents. Every other place, code and config comments included, links to it (Links) instead of
 repeating it. There are two exceptions. The comments of `pubspec.yaml` may restate a rule
 (what a package is for, why a version is held back), so its reader does not look it up.
-`.claude/agents/_rules.md` may restate rules of the project `CLAUDE.md`, because
-an agent with `omitClaudeMd: true` does not load them.
+`.claude/agents/_rules.md` may restate rules of the project `CLAUDE.md` and of the
+documents it imports, because an agent with `omitClaudeMd: true` does not load them.
 
 ## Links
 

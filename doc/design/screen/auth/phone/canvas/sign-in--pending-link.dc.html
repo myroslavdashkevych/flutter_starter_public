@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sign in, pending link</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ds/flutterstarter/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.fs-icon-btn{border:0;background:none;padding:0;cursor:pointer}
+.fs-btn{box-sizing:border-box}
+.fs-field .box{box-sizing:border-box}
+.fs-field.empty .box{color:var(--on-surface-variant)}
+.fs-field.off .box{border-color:color-mix(in srgb,var(--on-surface) 12%,transparent);color:color-mix(in srgb,var(--on-surface) 38%,transparent)}
+.fs-field.off .label,.fs-field.off .trail{color:color-mix(in srgb,var(--on-surface) 38%,transparent)}
+.fs-google,.fs-apple{box-sizing:border-box;cursor:pointer}
+.fs-google{gap:var(--google-button-ios-padding-gap);padding:0 var(--google-button-ios-padding-end) 0 var(--google-button-ios-padding-start)}
+</style>
+</helmet>
+<div data-theme="light" style="width: 390px; height: 844px; display: flex; flex-direction: column; background: var(--surface); color: var(--on-surface); font-family: var(--font-sans); overflow: hidden">
+<header class="fs-appbar" style="flex: none; padding: 0 4px; gap: 20px"><button class="fs-icon-btn" aria-label="Back" style="color: var(--on-surface)"><span class="fs-icon" aria-hidden="true">arrow_back</span></button><h1 class="title" style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Sign in</h1></header>
+<main style="flex: 1; min-height: 0; position: relative; overflow: hidden">
+<div style="padding: var(--content); display: flex; flex-direction: column; gap: var(--item)">
+<div class="fs-field"><div class="box">rick@example.com</div><div class="label">Email</div></div>
+<div class="fs-field"><div class="box">••••••••<span class="trail"><span class="fs-icon" aria-hidden="true">visibility</span></span></div><div class="label">Password</div></div>
+<p style="margin: 0; font-size: 14px; line-height: 20px; color: var(--on-surface)">This email already has an account. Sign in to it the way you did before, and Google will be linked to it.</p>
+<button class="fs-btn fs-btn-filled block">Sign in</button>
+<div style="height: var(--sign-in-button-tap-target); display: flex; align-items: center;"><button class="fs-apple" aria-label="Continue with Apple"><span>Continue with Apple</span></button></div>
+<div style="height: var(--sign-in-button-tap-target); display: flex; align-items: center;"><button class="fs-google"><img src="data:image/png;base64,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" alt="" width="20" height="20"><span>Continue with Google</span></button></div>
+<button class="fs-btn fs-btn-text" style="width: 100%; justify-content: center">Forgot password?</button>
+<button class="fs-btn fs-btn-text" style="width: 100%; justify-content: center">Create an account</button>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

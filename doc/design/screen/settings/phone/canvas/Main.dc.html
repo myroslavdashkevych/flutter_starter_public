@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings: cover</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ds/flutterstarter/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:var(--primary)}
+</style>
+</helmet>
+<div data-theme="light" style="width: 440px; min-height: 324px; box-sizing: border-box; padding: 32px; display: flex; flex-direction: column; gap: var(--section); background: var(--surface); color: var(--on-surface); font-family: var(--font-sans)">
+<header style="display: flex; flex-direction: column; gap: var(--inline)">
+<p class="fs-caption" style="margin: 0">flutter_starter · design</p>
+<h1 style="margin: 0; font-size: 32px; line-height: 40px; font-weight: 600">Settings</h1>
+<p style="margin: 0; font-size: 14px; line-height: 20px; color: var(--on-surface-variant)">The approved mockups of SCR-9 Settings: every state in the light and the dark theme.</p>
+</header>
+<section style="display: flex; flex-direction: column; gap: var(--inline)">
+<h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600">SCR-9 Settings</h2>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--inline); font-size: 14px; line-height: 20px">
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">sections</span><a href="settings--sections.dc.html">light</a><a href="settings--sections--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">save-failure</span><a href="settings--save-failure.dc.html">light</a><a href="settings--save-failure--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">open-link-failure</span><a href="settings--open-link-failure.dc.html">light</a><a href="settings--open-link-failure--dark.dc.html">dark</a></li>
+</ul>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":440,"height":324}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

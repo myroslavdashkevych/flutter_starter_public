@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Character: cover</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ds/flutterstarter/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:var(--primary)}
+</style>
+</helmet>
+<div data-theme="light" style="width: 440px; min-height: 584px; box-sizing: border-box; padding: 32px; display: flex; flex-direction: column; gap: var(--section); background: var(--surface); color: var(--on-surface); font-family: var(--font-sans)">
+<header style="display: flex; flex-direction: column; gap: var(--inline)">
+<p class="fs-caption" style="margin: 0">flutter_starter · design</p>
+<h1 style="margin: 0; font-size: 32px; line-height: 40px; font-weight: 600">Character</h1>
+<p style="margin: 0; font-size: 14px; line-height: 20px; color: var(--on-surface-variant)">The approved mockups of SCR-5 Characters list and SCR-6 Character details: every state in the light and the dark theme.</p>
+</header>
+<section style="display: flex; flex-direction: column; gap: var(--inline)">
+<h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600">SCR-5 Characters list</h2>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--inline); font-size: 14px; line-height: 20px">
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">loading</span><a href="character-list--loading.dc.html">light</a><a href="character-list--loading--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">empty</span><a href="character-list--empty.dc.html">light</a><a href="character-list--empty--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">list</span><a href="character-list--list.dc.html">light</a><a href="character-list--list--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">error</span><a href="character-list--error.dc.html">light</a><a href="character-list--error--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">next-page-progress</span><a href="character-list--next-page-progress.dc.html">light</a><a href="character-list--next-page-progress--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">next-page-failure</span><a href="character-list--next-page-failure.dc.html">light</a><a href="character-list--next-page-failure--dark.dc.html">dark</a></li>
+</ul>
+</section>
+<section style="display: flex; flex-direction: column; gap: var(--inline)">
+<h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600">SCR-6 Character details</h2>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--inline); font-size: 14px; line-height: 20px">
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">loading</span><a href="character-detail--loading.dc.html">light</a><a href="character-detail--loading--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">not-found</span><a href="character-detail--not-found.dc.html">light</a><a href="character-detail--not-found--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">loaded</span><a href="character-detail--loaded.dc.html">light</a><a href="character-detail--loaded--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">error</span><a href="character-detail--error.dc.html">light</a><a href="character-detail--error--dark.dc.html">dark</a></li>
+</ul>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":440,"height":584}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

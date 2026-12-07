@@ -1,0 +1,97 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-05T19:18:00Z"
+  },
+  "title": "flutter_starter — navigation",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": -520,
+      "y": 300,
+      "w": 440,
+      "h": 324,
+      "title": "Navigation: cover"
+    },
+    "home-shell--characters.dc.html": {
+      "x": 0,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "home-shell--characters"
+    },
+    "home-shell--characters--dark.dc.html": {
+      "x": 0,
+      "y": 1524,
+      "w": 390,
+      "h": 844,
+      "title": "home-shell--characters--dark"
+    },
+    "home-shell--profile.dc.html": {
+      "x": 470,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "home-shell--profile"
+    },
+    "home-shell--profile--dark.dc.html": {
+      "x": 470,
+      "y": 1524,
+      "w": 390,
+      "h": 844,
+      "title": "home-shell--profile--dark"
+    },
+    "home-shell--settings.dc.html": {
+      "x": 940,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "home-shell--settings"
+    },
+    "home-shell--settings--dark.dc.html": {
+      "x": 940,
+      "y": 1524,
+      "w": 390,
+      "h": 844,
+      "title": "home-shell--settings--dark"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "home-shell--characters.dc.html",
+    "home-shell--profile.dc.html",
+    "home-shell--settings.dc.html",
+    "home-shell--characters--dark.dc.html",
+    "home-shell--profile--dark.dc.html",
+    "home-shell--settings--dark.dc.html"
+  ],
+  "notes": {
+    "lighthomeshell": {
+      "x": 0,
+      "y": 0,
+      "text": "home-shell · light",
+      "kind": "title1",
+      "maxW": 1330
+    },
+    "darkhomeshell": {
+      "x": 0,
+      "y": 1224,
+      "text": "home-shell · dark",
+      "kind": "title1",
+      "maxW": 1330
+    }
+  },
+  "designSystems": [
+    {
+      "title": "flutter_starter",
+      "namespace": "flutterstarter",
+      "artifact": "https://claude.ai/artifact/your-design-system",
+      "version": "1796495001-d5a3",
+      "copiedAt": "2026-12-05T19:17:28Z"
+    }
+  ]
+}

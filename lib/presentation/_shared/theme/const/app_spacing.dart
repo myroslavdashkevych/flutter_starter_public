@@ -1,5 +1,4 @@
-/// Spacing tokens, named by role. A new project replaces the values with the
-/// scale of its design.
+/// The spacing tokens of `doc/design/system/tokens.json`, named by role.
 abstract final class AppSpacing {
   /// Small gap between a message and its secondary action, or below a field
   /// that sits above a list.

@@ -1,0 +1,65 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-06T19:00:00Z"
+  },
+  "title": "flutter_starter — notification",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": -520,
+      "y": 300,
+      "w": 440,
+      "h": 268,
+      "title": "Notification: cover"
+    },
+    "notification-permission-dialog--default.dc.html": {
+      "x": 0,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "notification-permission-dialog--default"
+    },
+    "notification-permission-dialog--default--dark.dc.html": {
+      "x": 0,
+      "y": 1524,
+      "w": 390,
+      "h": 844,
+      "title": "notification-permission-dialog--default--dark"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "notification-permission-dialog--default.dc.html",
+    "notification-permission-dialog--default--dark.dc.html"
+  ],
+  "notes": {
+    "lightnotificationpermissiondialog": {
+      "x": 0,
+      "y": 0,
+      "text": "notification-permission-dialog · light",
+      "kind": "title1",
+      "maxW": 390
+    },
+    "darknotificationpermissiondialog": {
+      "x": 0,
+      "y": 1224,
+      "text": "notification-permission-dialog · dark",
+      "kind": "title1",
+      "maxW": 390
+    }
+  },
+  "designSystems": [
+    {
+      "title": "flutter_starter",
+      "namespace": "flutterstarter",
+      "artifact": "https://claude.ai/artifact/your-design-system",
+      "version": "1796542516-b990",
+      "copiedAt": "2026-12-06T18:00:00Z"
+    }
+  ]
+}

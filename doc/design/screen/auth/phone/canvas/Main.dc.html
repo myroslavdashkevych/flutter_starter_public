@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Auth: cover</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ds/flutterstarter/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:var(--primary)}
+</style>
+</helmet>
+<div data-theme="light" style="width: 440px; min-height: 704px; box-sizing: border-box; padding: 32px; display: flex; flex-direction: column; gap: var(--section); background: var(--surface); color: var(--on-surface); font-family: var(--font-sans)">
+<header style="display: flex; flex-direction: column; gap: var(--inline)">
+<p class="fs-caption" style="margin: 0">flutter_starter · design</p>
+<h1 style="margin: 0; font-size: 32px; line-height: 40px; font-weight: 600">Auth</h1>
+<p style="margin: 0; font-size: 14px; line-height: 20px; color: var(--on-surface-variant)">The approved mockups of SCR-1 Sign in, SCR-2 Sign up and SCR-3 Reset password: every state in the light and the dark theme.</p>
+</header>
+<section style="display: flex; flex-direction: column; gap: var(--inline)">
+<h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600">SCR-1 Sign in</h2>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--inline); font-size: 14px; line-height: 20px">
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">form</span><a href="sign-in--form.dc.html">light</a><a href="sign-in--form--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">provider</span><a href="sign-in--provider.dc.html">light</a><a href="sign-in--provider--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">pending-link</span><a href="sign-in--pending-link.dc.html">light</a><a href="sign-in--pending-link--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">sign-in-progress</span><a href="sign-in--sign-in-progress.dc.html">light</a><a href="sign-in--sign-in-progress--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">sign-in-failure</span><a href="sign-in--sign-in-failure.dc.html">light</a><a href="sign-in--sign-in-failure--dark.dc.html">dark</a></li>
+</ul>
+</section>
+<section style="display: flex; flex-direction: column; gap: var(--inline)">
+<h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600">SCR-2 Sign up</h2>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--inline); font-size: 14px; line-height: 20px">
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">form</span><a href="sign-up--form.dc.html">light</a><a href="sign-up--form--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">sign-up-progress</span><a href="sign-up--sign-up-progress.dc.html">light</a><a href="sign-up--sign-up-progress--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">sign-up-failure</span><a href="sign-up--sign-up-failure.dc.html">light</a><a href="sign-up--sign-up-failure--dark.dc.html">dark</a></li>
+</ul>
+</section>
+<section style="display: flex; flex-direction: column; gap: var(--inline)">
+<h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600">SCR-3 Reset password</h2>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--inline); font-size: 14px; line-height: 20px">
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">form</span><a href="reset-password--form.dc.html">light</a><a href="reset-password--form--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">reset-progress</span><a href="reset-password--reset-progress.dc.html">light</a><a href="reset-password--reset-progress--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">reset-success</span><a href="reset-password--reset-success.dc.html">light</a><a href="reset-password--reset-success--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">reset-failure</span><a href="reset-password--reset-failure.dc.html">light</a><a href="reset-password--reset-failure--dark.dc.html">dark</a></li>
+</ul>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":440,"height":704}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

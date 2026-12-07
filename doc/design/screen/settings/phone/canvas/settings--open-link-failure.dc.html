@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings, copy link</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ds/flutterstarter/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.fs-navbar .dest{border:0;background:none;padding:0;font:inherit;cursor:pointer}
+.fs-icon-btn{border:0;background:none;padding:0;cursor:pointer}
+.fs-btn{box-sizing:border-box}
+</style>
+</helmet>
+<div data-theme="light" style="width: 390px; height: 844px; position: relative; display: flex; flex-direction: column; background: var(--surface); color: var(--on-surface); font-family: var(--font-sans); overflow: hidden">
+<header class="fs-appbar" style="flex: none"><h1 class="title" style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 600">Settings</h1></header>
+<main style="flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; overflow: hidden">
+<div style="display: flex; flex-direction: column; padding-bottom: var(--content); flex: none; margin-top: -224px">
+<h2 style="margin: 0; padding: var(--section) var(--content) 0; font-size: 16px; line-height: 24px; font-weight: 500; color: var(--primary)">Appearance</h2>
+<h3 style="margin: 0; padding: var(--content); font-size: 14px; line-height: 20px; font-weight: 500">Theme</h3>
+<label class="fs-tile" style="border-bottom: 0; padding: 8px 24px 8px 16px; gap: 16px; box-sizing: border-box"><span style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center"><span class="fs-radio on"></span></span><span class="txt"><span class="t">System</span></span></label>
+<label class="fs-tile" style="border-bottom: 0; padding: 8px 24px 8px 16px; gap: 16px; box-sizing: border-box"><span style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center"><span class="fs-radio"></span></span><span class="txt"><span class="t">Light</span></span></label>
+<label class="fs-tile" style="border-bottom: 0; padding: 8px 24px 8px 16px; gap: 16px; box-sizing: border-box"><span style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center"><span class="fs-radio"></span></span><span class="txt"><span class="t">Dark</span></span></label>
+<h3 style="margin: 0; padding: var(--content); font-size: 14px; line-height: 20px; font-weight: 500">Language</h3>
+<label class="fs-tile" style="border-bottom: 0; padding: 8px 24px 8px 16px; gap: 16px; box-sizing: border-box"><span style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center"><span class="fs-radio on"></span></span><span class="txt"><span class="t">System</span></span></label>
+<label class="fs-tile" style="border-bottom: 0; padding: 8px 24px 8px 16px; gap: 16px; box-sizing: border-box"><span style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center"><span class="fs-radio"></span></span><span class="txt"><span class="t">English</span></span></label>
+<label class="fs-tile" style="border-bottom: 0; padding: 8px 24px 8px 16px; gap: 16px; box-sizing: border-box"><span style="width: 40px; height: 40px; display: flex; align-items: center; justify-content: center"><span class="fs-radio"></span></span><span class="txt"><span class="t">Українська</span></span></label>
+<div style="flex: none; height: var(--border); background: var(--outline-variant)"></div>
+<h2 style="margin: 0; padding: var(--section) var(--content) 0; font-size: 16px; line-height: 24px; font-weight: 500; color: var(--primary)">Privacy</h2>
+<div class="fs-tile" style="border-bottom: 0; padding: 8px 24px 8px 16px; min-height: 72px; box-sizing: border-box"><div class="txt"><div class="t">Share usage data</div><div class="s">Crash reports and usage statistics help improve the app</div></div><span class="fs-switch" role="switch" aria-checked="true" aria-label="Share usage data"></span></div>
+<div class="fs-tile" style="border-bottom: 0; padding: 8px 24px 8px 16px; min-height: 56px; box-sizing: border-box"><div class="txt"><div class="t">Privacy policy</div></div></div>
+<div style="flex: none; height: var(--border); background: var(--outline-variant)"></div>
+<h2 style="margin: 0; padding: var(--section) var(--content) 0; font-size: 16px; line-height: 24px; font-weight: 500; color: var(--primary)">About</h2>
+<div class="fs-tile" style="border-bottom: 0; padding: 8px 24px 8px 16px; min-height: 72px; box-sizing: border-box"><div class="txt"><div class="t">App version</div><div class="s" style="font-family: var(--font-mono); font-size: 12px; line-height: 16px; font-weight: 500">1.0.0</div></div></div>
+<div class="fs-tile" style="border-bottom: 0; padding: 8px 24px 8px 16px; min-height: 56px; box-sizing: border-box"><div class="txt"><div class="t">Logs</div></div></div>
+<div class="fs-tile" style="border-bottom: 0; padding: 8px 24px 8px 16px; min-height: 56px; box-sizing: border-box"><div class="txt"><div class="t">Test crash</div></div></div>
+</div>
+</main>
+<nav class="fs-navbar" style="flex: none" aria-label="Main">
+<button class="dest"><span class="ind"><span class="fs-icon" aria-hidden="true">list</span></span><span class="lab">Characters</span></button>
+<button class="dest"><span class="ind"><span class="fs-icon" aria-hidden="true">person</span></span><span class="lab">Profile</span></button>
+<button class="dest sel" aria-current="page"><span class="ind"><span class="fs-icon fill" aria-hidden="true">settings</span></span><span class="lab">Settings</span></button>
+</nav>
+<div class="fs-snack" role="status" style="position: absolute; left: 15px; right: 15px; bottom: 90px; max-width: none; padding: 6px 8px 6px 16px; min-height: 48px; box-sizing: border-box"><span style="flex: 1; padding: 8px 0">Could not open the page. Check your connection and try again.</span><button class="fs-btn fs-btn-text action" style="flex: none; padding: 0 8px; height: 36px">Copy link</button></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

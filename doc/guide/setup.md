@@ -2,8 +2,8 @@
 
 **Here:** how the project is set up and how a developer changes that setup: tools,
 identifiers, FVM, platforms, flavors, Firebase and its services, the security checklist,
-generated code, lints, the theme, the native splash, launcher icons, hosted pages,
-associated domains, deep links and the iOS privacy manifest.
+generated code, lints, the theme, design mockups, the native splash, launcher icons, hosted
+pages, associated domains, deep links and the iOS privacy manifest.
 
 **Not here:** CI, Dependabot and branch protection ([ci.md](ci.md)); the setup of the AI
 agents ([agent.md](agent.md)); turning a copy into a new app
@@ -86,8 +86,10 @@ for prod. The prod ID is user-facing: by default it forms the auth domain
   developer pins it, so every machine and CI build with the same version; the change that
   runs the Verification on a new version moves the pin.
 - All commands use `fvm flutter` / `fvm dart`.
-- To upgrade Flutter: change `.fvmrc`, run `fvm install`, then every step of
-  [doc/workflow.md](../workflow.md), Verification, and update the verified toolchain
+- To upgrade Flutter: change `.fvmrc`, run `fvm install`, re-render every sheet and the
+  README images with `fvm dart run tool/render_design.dart --all`, since the icon font
+  comes from the SDK ([spec/design.md](../spec/design.md), Screens), then run every step
+  of [doc/workflow.md](../workflow.md), Verification, and update the verified toolchain
   ([spec/tech-stack.md](../spec/tech-stack.md), Verified toolchain).
 
 ## Platforms
@@ -101,6 +103,26 @@ Android and iOS only. Web, macOS, Windows and Linux folders are not created.
   build configurations.
 - Android `compileSdk` and `targetSdk`: 37, set explicitly in
   `android/app/build.gradle.kts`. `flutter_local_notifications` 23 requires `compileSdk` 37.
+
+### Devices and orientations
+
+The platform settings follow the Devices table of
+[spec/product.md](../spec/product.md), Devices, and `tool/check_spec.dart` (rule
+`devices`) fails when they differ. Orientations are set only in these files, never with
+`SystemChrome.setPreferredOrientations`.
+
+| Setting | File | Phone only (the starter) | With a tablet |
+|---|---|---|---|
+| `TARGETED_DEVICE_FAMILY`, in all six build configurations | `ios/Runner.xcodeproj/project.pbxproj` | `1` | `"1,2"` (`2` for a tablet only) |
+| `UISupportedInterfaceOrientations`: the iPhone's | `ios/Runner/Info.plist` | `UIInterfaceOrientationPortrait`, `…LandscapeLeft`, `…LandscapeRight` | Same; absent without a phone |
+| `UISupportedInterfaceOrientations~ipad`: the iPad's | `ios/Runner/Info.plist` | Absent | `UIInterfaceOrientationPortrait`, `…PortraitUpsideDown`, `…LandscapeLeft`, `…LandscapeRight` |
+| `android:screenOrientation` on the activity | `android/app/src/main/AndroidManifest.xml` | Absent | Absent |
+
+The lists above are for both orientations. A device with `portrait` only lists the portrait
+values; with `landscape` only, the landscape ones. Android has one activity for every
+device: it sets `android:screenOrientation` to `portrait` or `landscape` only when the
+phone (or, without a phone, the tablet) declares that one orientation, and Android 17
+ignores the value on large screens ([spec/product.md](../spec/product.md), Devices).
 
 ## Flavors
 
@@ -480,43 +502,71 @@ The theme in `lib/presentation/_shared/theme` sets the colors and fonts of the U
 icons go there too. Who owns the look:
 [doc/workflow.md](../workflow.md), Source of truth; how widgets read it:
 [spec/code-style.md](../spec/code-style.md), Widgets. What every widget of a kind shares is
-set once as a component theme in `AppTheme` (`inputDecorationTheme`: the field border and
-`errorMaxLines`), never on each widget.
+set once as a component theme in `AppTheme` (`dialogTheme`: the flat dialog with its
+hairline border), never on each widget; [design/element.md](../design/element.md) lists
+them.
+
+### Tokens
+
+The token classes in `theme/const/` mirror `doc/design/system/tokens.json`, one family per
+class, each token under its name in lowerCamelCase (`empty-state` -> `emptyState`):
+
+| Family of `tokens.json` | Class | Form |
+|---|---|---|
+| `color` | `AppColor` | One record per theme id (`light`, `dark`) with a `Color` per token |
+| `type.families` | `AppFont` | The first family of each stack (`sans`, `mono`) |
+| `type.groups` | `AppTypeScale` | A `TextStyle` per style, `height` written as lineHeight / fontSize |
+| `spacing` | `AppSpacing` | A number per token |
+| `radius` | `AppRadius` | A number per token |
+| `size` | `AppSize` | A number per token; a record constant stands for the tokens `<constant>-<field>` |
+
+`fvm dart run tool/check_design.dart` fails when a name or a value differs on either side.
+
+To change the style:
+
+1. Edit your Design System artifact in Claude ([spec/design.md](../spec/design.md),
+   Tool), and approve it. Without one, start a Design System artifact from
+   `doc/design/system/tokens.json` and `doc/design/system/element.css` first.
+2. Copy its `tokens.json` to `doc/design/system/tokens.json`, and its
+   `components/bundle.css` to `doc/design/system/element.css` when the element styles
+   changed.
+3. Run `fvm dart run tool/render_design.dart --tokens`, which writes
+   `doc/design/system/tokens.css`, then `fvm dart run tool/render_design.dart --all`,
+   which re-renders every sheet and the README images ("Design mockups").
+4. Update the token classes to match, and `AppTheme` and `AppColorExtension` when a token
+   is added or removed.
+5. Run `fvm dart run tool/check_design.dart`.
 
 ### Colors
 
-- `theme/const/app_color.dart` (`AppColor`) holds every color value, as seeds, except the
-  brand colors of the Google sign-in button, which Google fixes
-  ([spec/implementation/auth.md](../spec/implementation/auth.md), Sign-in buttons). `AppTheme`
-  builds the light and the dark `ColorScheme` from `AppColor.seed` with
-  `ColorScheme.fromSeed`.
-- Roles that `ColorScheme` lacks (`success`, `warning`) are in `AppColorExtension`
-  (`theme/app_color_extension.dart`). Each role and its on-color are `primary` and
-  `onPrimary` of a scheme built from the role's seed. The Google button roles there are the
-  brand values, the same in both themes.
-- To change a color, replace its seed. `fromSeed` does not use the seed as is: `primary`
-  keeps its hue, with tone and chroma set by Material 3. When the design fixes an exact
-  color, override `primary:` in `AppTheme`; its contrast is then checked only by ACC-3.
-- To add a role: a seed in `AppColor`, a field in `AppColorExtension` (constructor, `of`,
-  `copyWith`, `lerp`), and the pair in `app_color_extension_test.dart`, which fails when an
-  on-color is below WCAG AA contrast. ACC-3 checks the text of every screen in both themes.
-- After changing `AppColor.seed`, check the splash colors ("Native splash").
+- `AppColor` holds every color value of both themes, the brand colors of the Google
+  sign-in button included, which Google fixes and which are the same in both themes
+  ([spec/implementation/auth.md](../spec/implementation/auth.md), Sign-in buttons).
+  `AppTheme` builds each `ColorScheme` from the exact roles of its record, never from a
+  seed.
+- Roles that `ColorScheme` lacks (`success`, `warning`, the Google button roles) are in
+  `AppColorExtension` (`theme/app_color_extension.dart`), taken from the same record.
+- To add a role that `ColorScheme` lacks: the token in both themes, its field in both
+  `AppColor` records, a field in `AppColorExtension` (constructor, `of`, `copyWith`,
+  `lerp`), and the pair in `app_color_extension_test.dart`, which fails when an on-color is
+  below WCAG AA contrast. ACC-3 checks the text of every screen in both themes.
+- After changing `surface`, update the splash colors ("Native splash").
 
 ### Fonts
 
-- Files: `assets/font/<family>/`, static TTFs of weights 400 and 500 (the ones the
-  Material 3 text theme uses), with the font's `OFL.txt` in the same folder. Static files
-  work with the `fontWeight` of the text theme without extra code.
+- Files: `assets/font/<family>/`, static TTFs of the weights the type scale uses, with the
+  font's `OFL.txt` in the same folder. Static files work with the `fontWeight` of the text
+  theme without extra code.
 - The license must allow bundling in an app, such as the SIL Open Font License 1.1, and the
   font must cover Cyrillic as long as the app ships Ukrainian. Fonts are bundled, not loaded by a
   package at run time: they work offline and send no request to a font service.
-- Each family is declared under `flutter: fonts:` in `pubspec.yaml`, with `weight: 500` on
-  the Medium file. The family name there equals the value in `theme/const/app_font.dart`
-  (`AppFont`).
-- `AppTheme` sets `AppFont.heading` on the display, headline and title roles and
-  `AppFont.body` on the rest. For one family, give both the same name.
+- Each family is declared under `flutter: fonts:` in `pubspec.yaml`, with the `weight` of
+  each file other than Regular. The family name there equals the value in
+  `theme/const/app_font.dart` (`AppFont`).
+- Each style of `AppTypeScale` names its family: `AppFont.mono` for `labelMedium` and
+  `labelSmall`, `AppFont.sans` for the rest.
 - Tests render text with the test font, so only the running app shows the fonts: check an
-  app bar title (heading) and list text (body) in both languages.
+  app bar title, list text and a navigation bar label (mono) in both languages.
 
 ### Icons
 
@@ -540,6 +590,66 @@ set once as a component theme in `AppTheme` (`inputDecorationTheme`: the field b
 - Multi-color icons and illustrations need an SVG package. Adding one is a `pubspec.yaml`
   change through the usual change process.
 - Launcher icons are separate: "Launcher icons".
+
+## Design mockups
+
+How the mockups of an area on one device go between a Design canvas and
+`doc/design/screen/<area>/<device>/canvas/` ([spec/design.md](../spec/design.md),
+Screens):
+
+- **Upload.** Artifacts are private to their owner, so a developer edits an area's device
+  on a canvas of their own: the agent creates a Design canvas and publishes to its
+  `project/` folder the files of the device folder's `canvas/` (`canvas.json`, the cover
+  `Main.dc.html` and the mockups) under their names,
+  `doc/design/system/tokens.css` as `tokens.css`, and `doc/design/system/tokens.json` and
+  `doc/design/system/element.css` as `ds/<folder>/tokens.json` and
+  `ds/<folder>/components/bundle.css`, where `<folder>` is the folder the artboards link
+  (`flutterstarter` in the starter).
+- **Edit.** Each artboard but the cover has the device's size, is titled like its mockup
+  (`<screen>--<state>`, with `--landscape` for a tablet in landscape and `--dark` for the
+  dark theme) and named after it (`<screen>--<state>.dc.html`); a
+  mockup added or removed is also added to or removed from the cover
+  ([spec/design.md](../spec/design.md), Screens). The cover and every mockup are static and
+  self-contained (the markup inside `<x-dc>` holds no script and loads no file; the
+  canvas's own scripts in the head stay), link only `tokens.css` and
+  `ds/<folder>/components/bundle.css`, and draw icons as `fs-icon` spans named like
+  Flutter's `Icons`.
+- **Export.** After the approval, the owner of the canvas, or a person it is shared with,
+  has the agent save the canvas's `project/` files to `<folder>/project/`, where
+  `<folder>` is a scratch folder outside the repository, and run
+  `fvm dart run tool/render_design.dart --canvas <folder> --area <area> --device <device>`.
+  The tool refuses
+  a canvas that does not open on its cover (`Main.dc.html` first in the `order` of
+  `canvas.json`), has an artboard not named after its mockup, or whose copies
+  of the tokens or element styles differ from `doc/design/system/`; it copies
+  `canvas.json`, laid out by the template (order, positions and row notes;
+  [spec/design.md](../spec/design.md), Screens), the cover and every artboard under their
+  names into `doc/design/screen/<area>/<device>/canvas/`, removes the sources of mockups
+  the canvas no longer has and renders the device folder's sheet. A render that fails
+  after the import (an artboard the renderer rejects, a missing tool) leaves the imported
+  files, which `check_design` reports until the folder renders. The import may move
+  artboards and change their order: upload the folder again before the next edit on the
+  canvas.
+- **Render.** `fvm dart run tool/render_design.dart --area <area> --device <device>`
+  renders every mockup of the device folder (every artboard but the cover) with the app's
+  own fonts, places them at 1x on its overview sheet and writes it as lossless WebP to
+  `doc/design/screen/<area>/<device>/sheet.webp`, with `render.json`. `--images` renders
+  the README images of `doc/image/` from their sources, the showcase and each page
+  ([spec/design.md](../spec/design.md), README images); `--all` renders every device
+  folder of every area and then the README images, for a change of the tokens, the element
+  styles, the fonts or the renderer.
+- **A single mockup** is rendered only on request, to look at it closely or compare it
+  with a device:
+  `fvm dart run tool/render_design.dart --area <area> --device <device> --mockup <name>`
+  writes it at 2x, so text stays sharp (a 390×844 phone artboard gives 780×1688), to
+  `build/design/<area>/<device>/<name>.png`. An agent shows the file in the chat. `build/` is
+  ignored by git and removed by `fvm flutter clean`; the file is never committed
+  ([spec/design.md](../spec/design.md), Screens).
+- The tool needs `cwebp` and chrome-headless-shell (versions:
+  [spec/tech-stack.md](../spec/tech-stack.md), Verified toolchain). The developer installs
+  them once per machine, since the agent sandbox blocks the downloads: `brew install webp`
+  and
+  `npx @puppeteer/browsers install chrome-headless-shell@stable --path ~/.cache/chrome-headless-shell`.
 
 ## Native splash
 

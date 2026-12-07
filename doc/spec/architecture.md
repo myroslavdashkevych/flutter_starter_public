@@ -29,12 +29,30 @@ project's own decisions ([ADRs](../decision/)).
    feature or area are one consumer, and a widget that `app` passes to features through a
    builder counts once for each of them (the favorite toggle). Before writing an extension,
    search `lib/` for extensions on the same type (`on Failure`); before writing a helper,
-   search `shared/utils/` and the `_shared/` of its layer; before writing a widget, search
-   `presentation/_shared/widget/` and `presentation/_shared/component/`. A dialog, a
-   SnackBar, a form field, or a loading, empty, message or failure view uses the shared one
-   and adds to it only what the new place needs. One found in another feature or area is the
-   first use, and the new code promotes it instead of repeating it. Generated `…Patterns`
-   extensions of freezed do not count. Checked in review.
+   search `shared/utils/` and the `_shared/` of its layer. An extension or a helper found in
+   another feature or area is the first use, and the new code promotes it instead of
+   repeating it (a widget: step 3 below). Generated
+   `…Patterns` extensions of freezed do not count. Before writing a widget, follow the reuse
+   procedure:
+   1. Search the element catalog ([design/element.md](../design/element.md)),
+      `presentation/_shared/widget/`, `presentation/_shared/component/` and the `widget/`
+      and `page/` folders of every feature, private classes included, for a widget that
+      builds the same design element. A dialog, a SnackBar, a form field, or a loading,
+      empty, message or failure view always has a match: the shared one.
+   2. A match that does the job is used as it is. A close match, one that lacks something
+      the job needs, is either extended with optional parameters that leave its current
+      uses unchanged, or a new widget is written. The developer makes this choice every
+      time. The design guides it: the same design element with a variant is extended, a
+      different element gets a new widget.
+   3. A match that is used or extended and lives in another feature is first promoted to
+      `presentation/_shared/` (Inside `presentation/_shared`) and renamed by its role when
+      its name carries the old feature. A new widget leaves the match where it is.
+   4. The extend-or-new choice, and every other feature that an edited or promoted widget
+      touches, are recorded in `change-plan.md`, Files to touch, on the line of the
+      widget's file, or, for a change without a change folder, in the review prompt and
+      then in the pull request description.
+
+   Checked in review.
 6. **One public type per file.** A file that declares public classes, enums, mixins or
    typedefs declares the one named after the file (PascalCase of the file name); its other
    public types are only its sealed variants or enums its fields use. Extensions are exempt
@@ -75,7 +93,12 @@ Each term has one meaning in these docs and in the code.
   It orders the domain and limits no caller.
 - **DI module**: an injectable `@module` class (`<name>_module.dart`) that provides objects
   that cannot carry an annotation: SDK instances, Dio clients, values from the flavor config.
-- **Component**: a shared piece of UI with its own Bloc.
+- **Component**: a shared piece of UI with its own Bloc or page (Inside
+  `presentation/_shared`).
+- **Design element**: a UI part of the design system (a button, a field, a tile, a state
+  view, a dialog, a SnackBar), listed in [design/element.md](../design/element.md) with the
+  one widget, function or component theme of `ThemeData` that builds it. A design element is
+  not always a component: most are built by plain widgets.
 
 ## Folder structure
 
@@ -120,11 +143,13 @@ lib/
     gen/                        # generated AppLocalizations
 
 test/                           # mirrors lib/ (code-style.md, Files and types); not every file has a test
-tool/                           # code, spec and setup checkers with their shared src/, red-first check and their Dart lexer (CI), new project init script, review diff tool
+tool/                           # code, spec, design and setup checkers with their shared src/, red-first check and their Dart lexer (CI), new project init script, review diff tool, design renderer
 config/                         # non-secret runtime config per flavor
 ```
 
 A folder without tracked files keeps a `.gitkeep`; remove it once the folder has a file.
+The README draws this structure from `doc/image/structure.html`
+([design.md](design.md), README images).
 
 ### Inside `domain`
 
@@ -209,7 +234,7 @@ error enums, which the states carry and the widgets read (`auth/bloc/auth_field_
 
 ```
 theme/                  # AppTheme light/dark (Material 3), AppColorExtension (extra color roles), page scroll padding (context.pagePadding)
-  const/                # design constants: app_color.dart (AppColor), app_font.dart (AppFont), app_spacing.dart (AppSpacing), app_size.dart (AppSize)
+  const/                # design tokens, mirroring doc/design/system/tokens.json: app_color.dart (AppColor), app_font.dart (AppFont), app_type_scale.dart (AppTypeScale), app_spacing.dart (AppSpacing), app_radius.dart (AppRadius), app_size.dart (AppSize)
 l10n/                   # context.l10n extension, failure -> message mapping, appLocalizationsDelegates
 component/<subject>/    # components, by what they do: favorite_toggle/
 widget/<type>/          # plain widgets, by widget type: button/, dialog/, field/, image/, snack_bar/, state/, tile/
@@ -217,14 +242,16 @@ widget/<type>/          # plain widgets, by widget type: button/, dialog/, field
 
 A folder is created with its first file.
 
-- **A component** has two or more consumers (Principles) and a Bloc or a page of its own. It
-  has the layout of a feature (`bloc/`, `page/`, `widget/`) but no route: `app` builds the
-  route of a shared page. Its Bloc is a factory (Dependency injection), so every place that
-  shows the component gets its own instance. State that several features must see together
-  never goes through a component: each Bloc follows the same domain repository stream, as
-  the favorite toggle does. Shared UI state that belongs to no domain area is not decided
-  yet: ask before choosing.
-- **A plain widget** has no Bloc. When a widget gets one, it moves to `component/`.
+- **Widget or component**: shared UI with a Bloc or a page of its own is a component, in
+  `component/`; any other is a plain widget, in `widget/`. A plain widget that gets a Bloc
+  or a page moves to `component/`.
+- **A component** has two or more consumers (Principles). It has the layout of a feature
+  (`bloc/`, `page/`, `widget/`) but no route: `app` builds the route of a shared page. Its
+  Bloc is a factory (Dependency injection), so every place that shows the component gets
+  its own instance. State that several features must see together never goes through a
+  component: each Bloc follows the same domain repository stream, as the favorite toggle
+  does. Shared UI state that belongs to no domain area is not decided yet: ask before
+  choosing.
 - A widget of an area that has no feature of its own and is shown only by `app` lives here too
   (the notification permission dialog in `widget/dialog/`), so removing the area does not
   touch the screen that shows it.
@@ -245,7 +272,7 @@ import, a route path) takes it only where it starts in code.
 | `domain/**` | `shared/`, `domain/**` (Inside domain, below), allowed packages | `data`, `presentation`, `app`, `l10n`, Flutter, `dart:ui`, `dart:io`, `dart:ffi`, `dart:isolate`, `dart:html` |
 | `data/**` | `shared/`, from `domain` only its own contract, entities and wrappers (Inside data), `data/_shared`, its own packages | `presentation`, `app`, `l10n`, presentation packages, Flutter UI |
 | `presentation/**` | `shared/`, from `domain` only use cases (Bloc files), entities and wrappers (Inside presentation), `presentation/_shared`, `l10n`, its own packages | `data`, `app`, data packages |
-| `l10n/` | `flutter`, `flutter_localizations`, `intl` | everything else |
+| `l10n/` | `flutter`, `flutter_localizations`, `material_ui` (the generated code of gen-l10n imports it), `intl` | everything else |
 | `app/` | `shared/`, `presentation/**`, `l10n/`, any package; `domain/**` and `data/**` within the limits in the next column | `domain/repository/`, `domain/_shared/base/` (Inside domain, below); `data/**` outside `app/di/` and `app/bootstrap.dart` (`_appDataWiring` in `tool/check_architecture.dart`) |
 
 `main.dart` counts as `app`. Files outside these folders are rejected.
@@ -634,18 +661,47 @@ Tests of `tool/`, with `flutter_test`, cover:
 
 - the architecture, naming and test lint checkers: every rule, with code in strings and
   comments, and their shared `tool/src/project.dart`;
-- the spec linter: every rule (format through coverage and manual), and its `--base` runs on
-  a temp git repository, test counts and the tests commit included, also across a deleted
-  change folder;
-- the setup checker: both warnings, the toolchain one with SDK version files on a temp
-  folder;
+- the spec linter: every rule (format through coverage and manual, and devices: each
+  platform setting against the Devices table, read from a temp folder too), and its
+  `--base` runs on a temp git repository, test counts and the tests commit included, also
+  across a deleted change folder;
+- the Devices table reader shared by the spec linter and the design checker
+  (`tool/src/devices.dart`): every format error and the section's end;
+- the setup checker: every warning, the toolchain one with SDK version files and the
+  stray `.claude` one with folders on a temp folder;
+- the design checker: every rule, a token changed on either side of each family, color
+  aliases and theme fallback, record fields, comments in the token classes, literal values
+  in strings and comments, imports in strings and comments, `Design:` items that are not
+  mockup sources and their order against the canvas (a `canvas.json` that is not JSON
+  left to the render rule), the devices of a `Design:` line (one not declared, a missing
+  state or orientation, the order), each changed or missing input or image of a device
+  folder's render record and of the README images' (the showcase and the pages), a file
+  that does not belong in `doc/design/screen/`, an area folder, a device folder or its
+  `canvas/`, a device folder not declared, a mockup in an orientation its device has no
+  mockups for, a canvas off the template, a missing cover and its links, and its exit
+  codes on a temp folder, the Devices table of `product.md` included;
+- the design files shared by the renderer and the design checker
+  (`tool/src/design_files.dart`): the fingerprint against FNV-1a test vectors, the token
+  stylesheet with aliases and themes, the CSS variables it reads, the render record, the
+  mockup names with their modifiers, and the canvas template's order, positions and notes,
+  a dark artboard without its light pair included;
 - the Dart lexer: raw strings, triple quotes, interpolations with nested quotes, line and
   block comments;
 - the red-first tool: the list on a temp git repository, a moved test file included, and the
   check on reporter output;
 - the init script: renames on fixtures and argument validation;
 - the review diff tool: arguments, the never-read matcher (the policy's patterns, every glob
-  form and near misses) and output on a temp git repository with a secret fixture.
+  form and near misses) and output on a temp git repository with a secret fixture;
+- the design renderer: the canvas index, the showcase file, fonts, package root, icon code
+  points and PNG size it reads, the browser it finds, the pages it builds (a mockup, a
+  sheet with its size, its area and device, and each dark tile under its light one, the
+  showcase with escaped texts, a README page with its size; the Content Security Policy
+  included) and everything it rejects, the process timeout on fake time, and its runs on a
+  temp folder with a fake browser and cwebp: the import of a canvas into `canvas/` (the
+  cover and its place in the order, names, removed mockups, the layout, design system
+  copies that differ), the sheet from the repository, the render record, `--mockup` into
+  `build/design/`, `--images`, `--all` over every device folder, `--tokens`, failures and
+  arguments.
 
 ## Adding a feature
 
@@ -655,12 +711,15 @@ The order of work; each step points to its rule.
 2. Remote call: Networking, One remote call, one place.
 3. New area: Inside `domain`, Inside a data area.
 4. Feature folder: Inside a feature.
-5. Use cases and analytics: Use cases.
-6. Local data: Local storage, Cache or user data.
-7. Personal data, tokens and secrets: [security.md](security.md).
-8. New package: External packages.
-9. Routes: Routing.
-10. Strings: both ARB files (Localization).
-11. Tests: Testing.
-12. Implementation details: `spec/implementation/<area>.md`.
-13. [doc/workflow.md](../workflow.md), Verification, then the review.
+5. Design: the mockups of every new screen and dialog and their `Design:` lines
+   ([design.md](design.md), Design and code in step); every widget through the reuse
+   procedure (Principles).
+6. Use cases and analytics: Use cases.
+7. Local data: Local storage, Cache or user data.
+8. Personal data, tokens and secrets: [security.md](security.md).
+9. New package: External packages.
+10. Routes: Routing.
+11. Strings: both ARB files (Localization).
+12. Tests: Testing.
+13. Implementation details: `spec/implementation/<area>.md`.
+14. [doc/workflow.md](../workflow.md), Verification, then the review.

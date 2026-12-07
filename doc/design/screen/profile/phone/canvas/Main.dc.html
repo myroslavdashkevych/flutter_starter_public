@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Profile: cover</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ds/flutterstarter/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:var(--primary)}
+</style>
+</helmet>
+<div data-theme="light" style="width: 440px; min-height: 780px; box-sizing: border-box; padding: 32px; display: flex; flex-direction: column; gap: var(--section); background: var(--surface); color: var(--on-surface); font-family: var(--font-sans)">
+<header style="display: flex; flex-direction: column; gap: var(--inline)">
+<p class="fs-caption" style="margin: 0">flutter_starter · design</p>
+<h1 style="margin: 0; font-size: 32px; line-height: 40px; font-weight: 600">Profile</h1>
+<p style="margin: 0; font-size: 14px; line-height: 20px; color: var(--on-surface-variant)">The approved mockups of SCR-7 Profile and SCR-11 Sign-in methods: every state in the light and the dark theme.</p>
+</header>
+<section style="display: flex; flex-direction: column; gap: var(--inline)">
+<h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600">SCR-7 Profile</h2>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--inline); font-size: 14px; line-height: 20px">
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">unknown</span><a href="profile--unknown.dc.html">light</a><a href="profile--unknown--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">guest</span><a href="profile--guest.dc.html">light</a><a href="profile--guest--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">unverified</span><a href="profile--unverified.dc.html">light</a><a href="profile--unverified--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">verified</span><a href="profile--verified.dc.html">light</a><a href="profile--verified--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">sign-out-dialog</span><a href="profile--sign-out-dialog.dc.html">light</a><a href="profile--sign-out-dialog--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">sign-out-failure</span><a href="profile--sign-out-failure.dc.html">light</a><a href="profile--sign-out-failure--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">delete-password-dialog</span><a href="profile--delete-password-dialog.dc.html">light</a><a href="profile--delete-password-dialog--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">delete-provider-dialog</span><a href="profile--delete-provider-dialog.dc.html">light</a><a href="profile--delete-provider-dialog--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">delete-failure</span><a href="profile--delete-failure.dc.html">light</a><a href="profile--delete-failure--dark.dc.html">dark</a></li>
+</ul>
+</section>
+<section style="display: flex; flex-direction: column; gap: var(--inline)">
+<h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600">SCR-11 Sign-in methods</h2>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--inline); font-size: 14px; line-height: 20px">
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">list</span><a href="sign-in-method--list.dc.html">light</a><a href="sign-in-method--list--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">link-dialog</span><a href="sign-in-method--link-dialog.dc.html">light</a><a href="sign-in-method--link-dialog--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">link-progress</span><a href="sign-in-method--link-progress.dc.html">light</a><a href="sign-in-method--link-progress--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">link-failure</span><a href="sign-in-method--link-failure.dc.html">light</a><a href="sign-in-method--link-failure--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">unlink-dialog</span><a href="sign-in-method--unlink-dialog.dc.html">light</a><a href="sign-in-method--unlink-dialog--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">add-password-dialog</span><a href="sign-in-method--add-password-dialog.dc.html">light</a><a href="sign-in-method--add-password-dialog--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">change-password-dialog</span><a href="sign-in-method--change-password-dialog.dc.html">light</a><a href="sign-in-method--change-password-dialog--dark.dc.html">dark</a></li>
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">change-email-dialog</span><a href="sign-in-method--change-email-dialog.dc.html">light</a><a href="sign-in-method--change-email-dialog--dark.dc.html">dark</a></li>
+</ul>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":440,"height":780}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

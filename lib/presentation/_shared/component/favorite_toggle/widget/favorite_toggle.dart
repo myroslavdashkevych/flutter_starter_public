@@ -26,7 +26,12 @@ class FavoriteToggle extends StatelessWidget {
       builder: (context, state) {
         if (!state.isSignedIn) return const SizedBox.shrink();
         return IconButton(
-          icon: Icon(state.isFavorite ? Icons.favorite : Icons.favorite_border),
+          icon: state.isFavorite
+              ? Icon(
+                  Icons.favorite,
+                  color: Theme.of(context).colorScheme.primary,
+                )
+              : const Icon(Icons.favorite_border),
           tooltip: state.isFavorite ? l10n.favoriteRemove : l10n.favoriteAdd,
           onPressed: () => context.read<FavoriteToggleBloc>().add(
             FavoriteToggleTapped(character),

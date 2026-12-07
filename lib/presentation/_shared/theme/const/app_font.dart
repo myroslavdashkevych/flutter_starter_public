@@ -1,10 +1,10 @@
-/// Font families of the theme. Each name matches a `family` under
-/// `flutter: fonts:` in `pubspec.yaml`. A new project replaces the files in
-/// `assets/font/` and these names.
+/// The font families of `doc/design/system/tokens.json` (`type.families`),
+/// each the first family of its stack. Each name matches a `family` under
+/// `flutter: fonts:` in `pubspec.yaml`, whose files are in `assets/font/`.
 abstract final class AppFont {
-  /// Body text, labels and every role without its own family.
-  static const String body = 'Inter';
+  /// Every text role but the two mono labels.
+  static const String sans = 'Inter';
 
-  /// The display, headline and title roles of the text theme.
-  static const String heading = 'Lora';
+  /// Numbers and small labels: `labelMedium` and `labelSmall`.
+  static const String mono = 'JetBrains Mono';
 }

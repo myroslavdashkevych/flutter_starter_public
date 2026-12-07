@@ -111,12 +111,11 @@ configs), and the script warns about it. Until they are generated:
   channel only. Check how it looks in the status bar; a dedicated white-on-transparent
   icon may be needed.
 - [ ] **Splash logo and colors.** [setup.md](setup.md), Native splash.
-- [ ] **Spacing and size tokens.** Replace the values in
-  `lib/presentation/_shared/theme/const/app_spacing.dart` and `app_size.dart` with those of
-  your design; keep the role names or rename them across `lib/presentation/`. The Google
-  button values in `AppSize` stay: Google's branding guidelines set them.
-- [ ] **Colors.** Replace the seeds in
-  `lib/presentation/_shared/theme/const/app_color.dart` ([setup.md](setup.md), Colors).
+- [ ] **Style.** Replace the design system: change the colors, fonts, type scale, spacing,
+  radii and sizes by the steps of [setup.md](setup.md), Tokens, starting your own Design
+  System artifact in step 1. Keep the role names or rename them across
+  `lib/presentation/`. The Google button values in `AppColor` and `AppSize` stay: Google's
+  branding guidelines set them.
 - [ ] **Fonts.** Replace the files in `assets/font/`, the families under `flutter: fonts:` in
   `pubspec.yaml` and the names in `lib/presentation/_shared/theme/const/app_font.dart`
   ([setup.md](setup.md), Fonts).
@@ -133,8 +132,14 @@ configs), and the script warns about it. Until they are generated:
   as the support email of the Google provider in both Firebase projects
   ([setup.md](setup.md), Google sign-in).
 - [ ] **Root README.md and CLAUDE.md.** The project name and description. The images in
-  `doc/image/` show the starter: replace them with your app's, or delete the folder, its
-  links in `README.md` and its row in [doc/workflow.md](../workflow.md), Map.
+  `doc/image/` show the starter and are rendered from sources next to them
+  ([spec/design.md](../spec/design.md), README images): rewrite `showcase.json` (title,
+  subtitle, tags, your mockups and captions) and `structure.html` (the project name and
+  your folders), update their alt texts in `README.md`, then run
+  `fvm dart run tool/render_design.dart --images`. An image you do not want goes with its
+  source and its link in `README.md`, then `--images` runs again to rewrite
+  `render.json`; without images, delete the folder and its row in
+  [doc/workflow.md](../workflow.md), Map.
 - [ ] **Backend data.** If a backend stores user data, account deletion must delete it as
   well ([spec/behavior/profile.md](../spec/behavior/profile.md), Scope), and
   `delete-account.html` must say so.
@@ -150,7 +155,7 @@ firebase deploy --only hosting --project prod
 Do this together with the demo blocks ("Demo and optional blocks" below).
 
 - [ ] **Product.** Replace `doc/spec/product.md` with your app's vision, users, scope and
-  non-goals.
+  non-goals; keep its Devices section ("Devices" below).
 - [ ] **Behavior.** Delete the behavior and implementation files of every removed block
   (`doc/spec/behavior/<area>.md`, `doc/spec/implementation/<area>.md`), and write your own behavior
   specs with requirement IDs, scenarios and screens ([doc/workflow.md](../workflow.md), Requirements, Screens). Update the
@@ -160,8 +165,16 @@ Do this together with the demo blocks ("Demo and optional blocks" below).
 - [ ] **Baseline.** Keep `doc/spec/architecture.md` and `doc/spec/tech-stack.md` as your
   baseline; change them through the usual change process. Your own decisions are ADRs in
   `doc/decision/`, from `ADR-001`.
-- [ ] **Design.** Empty `doc/design/screen/` (keep `.gitkeep`) and record your design tool in
-  `doc/design/README.md`.
+- [ ] **Design.** For every area whose screens you redesign or remove, delete its folder
+  under `doc/design/screen/` (leave a `.gitkeep` in `doc/design/screen/` when it is empty)
+  and set the `Design:` lines of its screens and dialogs back to `Design: pending`; a
+  showcase tile that names a deleted mockup goes too. An area you keep as a starting point
+  keeps its sources: upload each of its device folders into your own canvas
+  ([setup.md](setup.md), Design mockups), replace the starter's Design System in the
+  `designSystems` entry of its `canvas.json` with yours, and re-render it after the Style
+  step. Keep only the rows of `doc/design/element.md` whose widgets you keep, and rewrite the Status section of
+  `doc/spec/design.md` for your design. Edit `doc/spec/design.md`, Tool only if you use
+  another design tool.
 - [ ] **Check.** Search the spec for what is left of the demo:
   ```bash
   grep -rnE 'CHR-|FAV-|SCR-(5|6|8)\b|Rick and Morty|character_list|character_detail|favorite' doc/spec
@@ -177,6 +190,30 @@ Do this together with the demo blocks ("Demo and optional blocks" below).
   and SCR-8 without characters and favorites) to the `Retired` line of a behavior file you keep. Do
   not renumber the remaining screens: the base comparison rejects it, as it reuses numbers.
   The local command is in [doc/workflow.md](../workflow.md), Requirements.
+
+### Devices
+
+The starter runs on phones, in portrait and landscape
+([spec/product.md](../spec/product.md), Devices). Decide your devices before the first
+App Store release: App Store Connect rejects an update that runs on fewer devices than the
+version before it, so an app released for iPad stays on iPad
+([Apple QA1623](https://developer.apple.com/library/archive/qa/qa1623/_index.html),
+archived; the same rejection reported in 2026 in the
+[Apple Developer Forums](https://developer.apple.com/forums/thread/852260); both checked
+2026-12-07).
+
+- [ ] **Declare.** Set the table of [spec/product.md](../spec/product.md), Devices.
+- [ ] **Platform settings.** Set them as [setup.md](setup.md), Devices and orientations
+  shows; `fvm dart run tool/check_spec.dart` reports each setting that differs.
+- [ ] **Tablet mockups.** With a tablet, every area with approved mockups gets
+  `doc/design/screen/<area>/tablet/`: a canvas of the tablet's size with its cover and a
+  light and a dark mockup of every state in each orientation the tablet declares
+  ([spec/design.md](../spec/design.md), Screens), imported with `--device tablet`, which
+  renders its sheet ([setup.md](setup.md), Design mockups). Every `Design:` line lists the
+  tablet sources after the phone ones; `fvm dart run tool/check_design.dart` reports each
+  missing mockup. The screens then follow the tablet mockups in code.
+- [ ] **Stores.** Without a tablet, keep Android tablets away in Google Play; with one,
+  add tablet screenshots ([store-release.md](store-release.md), Android; iOS).
 
 ## 5. Demo and optional blocks
 

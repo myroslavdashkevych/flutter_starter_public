@@ -75,7 +75,7 @@ StatefulShellRoute (bottom navigation, presentation/home_shell)
 
 - Route: `StatefulShellRoute` (`presentation/home_shell`), branches `/character-list`, `/profile`, `/settings`.
 - States: one per selected tab (NAV-2, NAV-3).
-- Design: pending
+- Design: doc/design/screen/navigation/phone/canvas/home-shell--characters.dc.html, doc/design/screen/navigation/phone/canvas/home-shell--characters--dark.dc.html, doc/design/screen/navigation/phone/canvas/home-shell--profile.dc.html, doc/design/screen/navigation/phone/canvas/home-shell--profile--dark.dc.html, doc/design/screen/navigation/phone/canvas/home-shell--settings.dc.html, doc/design/screen/navigation/phone/canvas/home-shell--settings--dark.dc.html
 
 ## Implementation notes
 

@@ -1,0 +1,22 @@
+{
+  "inputs": {
+    "assets/font/inter/Inter_18pt-Medium.ttf": "94b8d9717470f375",
+    "assets/font/inter/Inter_18pt-Regular.ttf": "6ef17ea5a26f9780",
+    "assets/font/inter/Inter_18pt-SemiBold.ttf": "bad98e95167cd80c",
+    "assets/font/jetbrains_mono/JetBrainsMono-Medium.ttf": "f2b42af0a18dc41a",
+    "doc/design/screen/character/phone/canvas/character-list--list--dark.dc.html": "50c84d3a5539d70e",
+    "doc/design/screen/character/phone/canvas/character-list--list.dc.html": "f608075e58cc1fbc",
+    "doc/design/screen/profile/phone/canvas/sign-in-method--list.dc.html": "f3ec9c159044ed56",
+    "doc/design/screen/settings/phone/canvas/settings--sections.dc.html": "3d734ab6983f9046",
+    "doc/design/system/element.css": "128bc3bb017787bc",
+    "doc/design/system/tokens.css": "f5a0a39737890367",
+    "doc/image/showcase.json": "f50cdb4858b19e21",
+    "doc/image/structure.html": "0fbb6ba5798ba12b",
+    "doc/image/workflow.html": "e17b019357c61299"
+  },
+  "outputs": {
+    "doc/image/screen.webp": "557ead51fce86552",
+    "doc/image/structure.webp": "285da47bb37ba82e",
+    "doc/image/workflow.webp": "66bf0ddcb352ab43"
+  }
+}

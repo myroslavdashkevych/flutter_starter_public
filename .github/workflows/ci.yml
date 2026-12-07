@@ -51,6 +51,7 @@ jobs:
           else
             dart run tool/check_spec.dart
           fi
+      - run: dart run tool/check_design.dart
       # Warnings only, as annotations; never fails the job (doc/guide/ci.md, Workflow).
       - run: dart run tool/check_setup.dart
       - run: flutter test --coverage

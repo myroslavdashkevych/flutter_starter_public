@@ -43,7 +43,11 @@
 // - decision: every `.md` in doc/decision/ is `_template.md` or
 //   `ADR-<nnn>-<slug>.md` directly in it; its first line is
 //   `# <ID>: <text>` with the ID of its file name; no ID is in two files;
-// - link: relative Markdown links point to an existing file and heading.
+// - link: relative Markdown links point to an existing file and heading;
+// - devices: doc/spec/product.md has one Devices table (tool/src/devices.dart),
+//   and project.pbxproj, Info.plist, the main AndroidManifest.xml and the
+//   code of lib/ set the devices and orientations as doc/guide/setup.md,
+//   Devices and orientations says. It runs when product.md is in the scan.
 // The warnings about the project setup are in tool/check_setup.dart.
 //
 // Prefixes are read from doc/spec/behavior, so nothing here names an area.
@@ -64,8 +68,10 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'dart_source.dart';
 import 'review_diff.dart' show isNeverRead;
-import 'src/project.dart' show Violation;
+import 'src/devices.dart';
+import 'src/project.dart' show Violation, lineOf;
 
 const _behaviorDir = 'doc/spec/behavior/';
 const _screenPrefix = 'SCR';
@@ -93,6 +99,13 @@ const _generatedSuffixes = [
   '.mocks.dart',
 ];
 const _generatedDirs = ['lib/l10n/gen/'];
+
+/// The platform files that set the devices and orientations.
+const xcodeProjectPath = 'ios/Runner.xcodeproj/project.pbxproj';
+const infoPlistPath = 'ios/Runner/Info.plist';
+const androidManifestPath = 'android/app/src/main/AndroidManifest.xml';
+const _iphoneKey = 'UISupportedInterfaceOrientations';
+const _ipadKey = 'UISupportedInterfaceOrientations~ipad';
 
 final _requirement = RegExp(r'^- \*\*([A-Z]+)-(\d+)\*\* \S');
 
@@ -138,6 +151,14 @@ final _hashes = RegExp(r'^#+');
 /// The change plan of a change folder; the template is not one.
 final _changePlan = RegExp(r'^doc/change/(?!_template/)[^/]+/change-plan\.md$');
 final _whitespace = RegExp(r'\s+');
+final _deviceFamily = RegExp(r'TARGETED_DEVICE_FAMILY\s*=\s*"?([^";]*)"?\s*;');
+final _plistArray = RegExp(
+  r'<key>([^<]+)</key>\s*<array>(.*?)</array>',
+  dotAll: true,
+);
+final _plistString = RegExp(r'<string>([^<]*)</string>');
+final _screenOrientation = RegExp(r'android:screenOrientation\s*=\s*"([^"]*)"');
+final _preferredOrientations = RegExp(r'\bsetPreferredOrientations\b');
 
 /// Separates the names in git output: NUL with `-z`, and the line breaks
 /// that `log` adds between commits.
@@ -173,9 +194,11 @@ class GitException implements Exception {
 /// [baseName]: behavior files, and test files or the lines of them that may
 /// hold a test name), the removed and test count rules also run.
 /// [testRecords] are the texts of the records; [testsCommitChanges] maps each
-/// file of a tests commit changed since to that commit.
+/// file of a tests commit changed since to that commit. [platformFiles] maps
+/// each platform file of the devices rule that exists to its content.
 List<Violation> checkFiles(
   Map<String, String> files, {
+  Map<String, String> platformFiles = const {},
   bool Function(String path)? exists,
   String? Function(String path)? read,
   Map<String, String>? baseFiles,
@@ -203,6 +226,9 @@ List<Violation> checkFiles(
     _checkTestCounts(baseFiles, files, spec, baseName, testRecords, violations);
   }
   _checkTestsCommit(testsCommitChanges, testRecords, violations);
+  if (files[productPath] case final product?) {
+    _checkDevices(product, files, platformFiles, violations);
+  }
 
   for (final MapEntry(key: path, value: content) in files.entries) {
     _checkReferences(path, content, spec, violations);
@@ -239,6 +265,11 @@ List<Violation> checkProject(Directory root, {String? revision}) {
   }
   return checkFiles(
     files,
+    platformFiles: {
+      for (final path in [xcodeProjectPath, infoPlistPath, androidManifestPath])
+        if (File('$base/$path') case final file when file.existsSync())
+          path: file.readAsStringSync(),
+    },
     baseFiles: history?.files,
     baseName: revision ?? 'the base',
     testRecords: history?.records ?? const [],
@@ -759,6 +790,140 @@ void _checkTestsCommit(
         'since; $_recordHint',
       ),
     );
+  }
+}
+
+/// The devices rule: the Devices table of [product] (the content of
+/// product.md) is well formed, and [platformFiles] and the code of lib/ in
+/// [files] match it.
+void _checkDevices(
+  String product,
+  Map<String, String> files,
+  Map<String, String> platformFiles,
+  List<Violation> out,
+) {
+  void report(String path, int line, String rule) =>
+      out.add(Violation(path, line, 'devices: $rule'));
+  final (:devices, :errors) = readDevices(product);
+  for (final (:line, :message) in errors) {
+    report(productPath, line, message);
+  }
+  if (errors.isNotEmpty) return;
+  const docs = '(doc/guide/setup.md, Devices and orientations)';
+  final phone = devices['phone'];
+  final tablet = devices['tablet'];
+
+  if (platformFiles[xcodeProjectPath] case final project?) {
+    final family = [if (phone != null) '1', if (tablet != null) '2'].join(',');
+    final matches = _deviceFamily.allMatches(project).toList();
+    if (matches.isEmpty) {
+      report(
+        xcodeProjectPath,
+        1,
+        'no TARGETED_DEVICE_FAMILY; set $family $docs',
+      );
+    }
+    for (final match in matches) {
+      if (match[1]!.trim() != family) {
+        report(
+          xcodeProjectPath,
+          lineOf(project, match.start),
+          'TARGETED_DEVICE_FAMILY is ${match[1]!.trim()}, the declared devices '
+          'need $family $docs',
+        );
+      }
+    }
+  } else {
+    report(xcodeProjectPath, 1, 'the file does not exist');
+  }
+
+  if (platformFiles[infoPlistPath] case final plist?) {
+    final arrays = {
+      for (final match in _plistArray.allMatches(plist))
+        match[1]!: (
+          line: lineOf(plist, match.start),
+          values: {
+            for (final value in _plistString.allMatches(match[2]!)) value[1]!,
+          },
+        ),
+    };
+    for (final (key, orientations, upsideDown) in [
+      (_iphoneKey, phone, false),
+      (_ipadKey, tablet, true),
+    ]) {
+      final expected = {
+        for (final orientation in orientations ?? const <String>[])
+          ...switch (orientation) {
+            'portrait' => [
+              'UIInterfaceOrientationPortrait',
+              if (upsideDown) 'UIInterfaceOrientationPortraitUpsideDown',
+            ],
+            _ => [
+              'UIInterfaceOrientationLandscapeLeft',
+              'UIInterfaceOrientationLandscapeRight',
+            ],
+          },
+      };
+      final actual = arrays[key];
+      if (actual == null && orientations != null) {
+        report(infoPlistPath, 1, 'no $key; list ${expected.join(', ')} $docs');
+      } else if (actual != null && orientations == null) {
+        report(
+          infoPlistPath,
+          actual.line,
+          '$key lists orientations of a device that is not declared $docs',
+        );
+      } else if (actual != null &&
+          (actual.values.length != expected.length ||
+              !actual.values.containsAll(expected))) {
+        report(
+          infoPlistPath,
+          actual.line,
+          '$key lists ${actual.values.join(', ')}; the declared orientations '
+          'need ${expected.join(', ')} $docs',
+        );
+      }
+    }
+  } else {
+    report(infoPlistPath, 1, 'the file does not exist');
+  }
+
+  if (platformFiles[androidManifestPath] case final manifest?) {
+    final orientations = phone ?? tablet!;
+    final locks = _screenOrientation.allMatches(manifest).toList();
+    if (orientations.length == 1 &&
+        (locks.length != 1 || locks.single[1] != orientations.single)) {
+      report(
+        androidManifestPath,
+        locks.isEmpty ? 1 : lineOf(manifest, locks.first.start),
+        'the activity needs android:screenOrientation="${orientations.single}" '
+        '$docs',
+      );
+    } else if (orientations.length > 1) {
+      for (final lock in locks) {
+        report(
+          androidManifestPath,
+          lineOf(manifest, lock.start),
+          'android:screenOrientation locks an orientation; the declared '
+          'devices have both $docs',
+        );
+      }
+    }
+  } else {
+    report(androidManifestPath, 1, 'the file does not exist');
+  }
+
+  for (final MapEntry(key: path, value: content) in files.entries) {
+    if (!path.startsWith('lib/') || !path.endsWith('.dart')) continue;
+    final code = DartSource(content).masked;
+    for (final match in _preferredOrientations.allMatches(code)) {
+      report(
+        path,
+        lineOf(content, match.start),
+        'setPreferredOrientations sets orientations in code; the platform '
+        'settings hold them $docs',
+      );
+    }
   }
 }
 

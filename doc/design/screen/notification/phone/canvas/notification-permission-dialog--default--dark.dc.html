@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Notification permission dialog, dark</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ds/flutterstarter/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.fs-navbar .dest{border:0;background:none;padding:0;font:inherit;cursor:pointer}
+.fs-icon-btn{border:0;background:none;padding:0;cursor:pointer}
+.fs-btn{box-sizing:border-box}
+</style>
+</helmet>
+<div data-theme="dark" style="position: relative; width: 390px; height: 844px; display: flex; flex-direction: column; background: var(--surface); color: var(--on-surface); font-family: var(--font-sans); overflow: hidden">
+<header class="fs-appbar" style="flex: none; padding: 0 4px; gap: 20px"><button class="fs-icon-btn" aria-label="Back" style="color: var(--on-surface)"><span class="fs-icon" aria-hidden="true">arrow_back</span></button><h1 class="title" style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Rick Sanchez</h1><span style="margin-left: auto"><button class="fs-icon-btn on" aria-label="Remove from favorites"><span class="fs-icon fill" aria-hidden="true">favorite</span></button></span></header>
+<main style="flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden">
+<div style="padding: var(--content)"><div class="fs-thumb photo" role="img" aria-label="Rick Sanchez" style="width: 358px; height: 358px"></div></div>
+<div style="display: flex; align-items: center; gap: var(--content); min-height: var(--field-row); padding: 0 var(--content); border-bottom: var(--border) solid var(--outline-variant)"><span style="flex: 1; font-size: 14px; line-height: 20px; color: var(--on-surface-variant)">Status</span><span style="flex: 1; text-align: right; font-size: 14px; line-height: 20px; font-weight: 500">Alive</span></div>
+<div style="display: flex; align-items: center; gap: var(--content); min-height: var(--field-row); padding: 0 var(--content); border-bottom: var(--border) solid var(--outline-variant)"><span style="flex: 1; font-size: 14px; line-height: 20px; color: var(--on-surface-variant)">Species</span><span style="flex: 1; text-align: right; font-size: 14px; line-height: 20px; font-weight: 500">Human</span></div>
+<div style="display: flex; align-items: center; gap: var(--content); min-height: var(--field-row); padding: 0 var(--content); border-bottom: var(--border) solid var(--outline-variant)"><span style="flex: 1; font-size: 14px; line-height: 20px; color: var(--on-surface-variant)">Gender</span><span style="flex: 1; text-align: right; font-size: 14px; line-height: 20px; font-weight: 500">Male</span></div>
+<div style="display: flex; align-items: center; gap: var(--content); min-height: var(--field-row); padding: 0 var(--content); border-bottom: var(--border) solid var(--outline-variant)"><span style="flex: 1; font-size: 14px; line-height: 20px; color: var(--on-surface-variant)">Origin</span><span style="flex: 1; text-align: right; font-size: 14px; line-height: 20px; font-weight: 500">Earth (C-137)</span></div>
+<div style="display: flex; align-items: center; gap: var(--content); min-height: var(--field-row); padding: 0 var(--content); border-bottom: var(--border) solid var(--outline-variant)"><span style="flex: 1; font-size: 14px; line-height: 20px; color: var(--on-surface-variant)">Last known location</span><span style="flex: 1; text-align: right; font-size: 14px; line-height: 20px; font-weight: 500">Citadel of Ricks</span></div>
+<div style="display: flex; align-items: center; gap: var(--content); min-height: var(--field-row); padding: 0 var(--content); border-bottom: var(--border) solid var(--outline-variant)"><span style="flex: 1; font-size: 14px; line-height: 20px; color: var(--on-surface-variant)">Episodes</span><span style="flex: 1; text-align: right; font-size: 14px; line-height: 20px; font-weight: 500">51</span></div>
+</main>
+<nav class="fs-navbar" aria-label="Main">
+<button class="dest sel" aria-current="page"><span class="ind"><span class="fs-icon fill" aria-hidden="true">list</span></span><span class="lab">Characters</span></button>
+<button class="dest"><span class="ind"><span class="fs-icon" aria-hidden="true">person</span></span><span class="lab">Profile</span></button>
+<button class="dest"><span class="ind"><span class="fs-icon" aria-hidden="true">settings</span></span><span class="lab">Settings</span></button>
+</nav>
+<div style="position: absolute; inset: 0; background: color-mix(in srgb, #000 54%, transparent); display: flex; align-items: center; justify-content: center; padding: 24px 40px">
+<div role="dialog" aria-label="Turn on notifications?" style="width: 310px; box-sizing: border-box; background: var(--surface); border: var(--border) solid var(--outline-variant); border-radius: var(--container); padding: 24px">
+<h2 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 600">Turn on notifications?</h2>
+<p style="margin: 16px 0 0; font-size: 14px; line-height: 20px">We will let you know about important updates. You can change this later in your device settings.</p>
+<div style="margin-top: 24px; display: flex; justify-content: flex-end; gap: var(--inline)"><button class="fs-btn fs-btn-text">Not now</button><button class="fs-btn fs-btn-text">Allow</button></div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

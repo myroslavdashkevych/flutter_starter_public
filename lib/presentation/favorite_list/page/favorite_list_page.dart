@@ -40,9 +40,10 @@ class FavoriteListPage extends StatelessWidget {
             FavoriteListAuthStatus.signedIn when characters != null =>
               characters.isEmpty
                   ? MessageView.empty(text: l10n.favoriteListEmpty)
-                  : ListView.builder(
+                  : ListView.separated(
                       padding: context.pagePadding(),
                       itemCount: characters.length,
+                      separatorBuilder: (_, _) => const Divider(),
                       itemBuilder: (context, index) {
                         final character = characters[index];
                         // The key keeps a toggle's state with its character

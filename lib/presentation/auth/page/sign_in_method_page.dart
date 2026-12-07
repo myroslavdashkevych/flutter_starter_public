@@ -51,16 +51,19 @@ class SignInMethodPage extends StatelessWidget {
           final hasPassword = user.signInMethods.contains(
             SignInMethod.password,
           );
-          return ListView(
-            padding: context.pagePadding(),
-            children: [
-              if (user.email case final email?) ...[
+          // A row and the change row below it form one group; dividers
+          // separate the groups.
+          final groups = [
+            if (user.email case final email?) ...[
+              [
                 _EmailTile(email: email),
                 if (hasPassword)
                   _ChangeTile(
                     action: SignInMethodDialogAction.changeEmail,
                     user: user,
                   ),
+              ],
+              [
                 _MethodTile(
                   method: SignInMethod.password,
                   user: user,
@@ -72,14 +75,25 @@ class SignInMethodPage extends StatelessWidget {
                     user: user,
                   ),
               ],
-              // Apple first, as on the sign-in page (AUTH-9).
-              for (final method in [SignInMethod.apple, SignInMethod.google])
-                if (providerMethods.contains(method))
+            ],
+            // Apple first, as on the sign-in page (AUTH-9).
+            for (final method in [SignInMethod.apple, SignInMethod.google])
+              if (providerMethods.contains(method))
+                [
                   _MethodTile(
                     method: method,
                     user: user,
                     offeredProviders: providerMethods,
                   ),
+                ],
+          ];
+          return ListView(
+            padding: context.pagePadding(),
+            children: [
+              for (final (index, group) in groups.indexed) ...[
+                if (index > 0) const Divider(),
+                ...group,
+              ],
             ],
           );
         },

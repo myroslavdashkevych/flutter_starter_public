@@ -1,0 +1,20 @@
+{
+  "inputs": {
+    "assets/font/inter/Inter_18pt-Medium.ttf": "94b8d9717470f375",
+    "assets/font/inter/Inter_18pt-Regular.ttf": "6ef17ea5a26f9780",
+    "assets/font/inter/Inter_18pt-SemiBold.ttf": "bad98e95167cd80c",
+    "assets/font/jetbrains_mono/JetBrainsMono-Medium.ttf": "f2b42af0a18dc41a",
+    "doc/design/screen/settings/phone/canvas/canvas.json": "f698b0dec74c8b9e",
+    "doc/design/screen/settings/phone/canvas/settings--open-link-failure--dark.dc.html": "cab78da7639d5754",
+    "doc/design/screen/settings/phone/canvas/settings--open-link-failure.dc.html": "04f305f2ddf87f8a",
+    "doc/design/screen/settings/phone/canvas/settings--save-failure--dark.dc.html": "63426c1a614d4323",
+    "doc/design/screen/settings/phone/canvas/settings--save-failure.dc.html": "8af2da13a734f641",
+    "doc/design/screen/settings/phone/canvas/settings--sections--dark.dc.html": "b0a3944ddb1e586a",
+    "doc/design/screen/settings/phone/canvas/settings--sections.dc.html": "3d734ab6983f9046",
+    "doc/design/system/element.css": "128bc3bb017787bc",
+    "doc/design/system/tokens.css": "f5a0a39737890367"
+  },
+  "outputs": {
+    "doc/design/screen/settings/phone/sheet.webp": "4fed68386408ab8d"
+  }
+}

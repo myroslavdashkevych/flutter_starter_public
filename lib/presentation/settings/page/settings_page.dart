@@ -51,6 +51,11 @@ class SettingsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final bloc = context.read<SettingsBloc>();
+    final theme = Theme.of(context);
+    // A number reads in mono (label-medium), in the subtitle's color.
+    final versionStyle = theme.textTheme.labelMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
 
     return Scaffold(
       appBar: AppBar(title: Text(l10n.settingsTitle)),
@@ -91,6 +96,7 @@ class SettingsPage extends StatelessWidget {
                 onChanged: (preference) =>
                     bloc.add(SettingsLocaleChanged(preference)),
               ),
+              const Divider(),
               _SectionTitle(l10n.settingsPrivacySection),
               SwitchListTile(
                 value: settings.usageDataSharing,
@@ -103,10 +109,11 @@ class SettingsPage extends StatelessWidget {
                 title: Text(l10n.settingsPrivacyPolicy),
                 onTap: () => _handlePrivacyPolicyTap(context),
               ),
+              const Divider(),
               _SectionTitle(l10n.settingsAboutSection),
               ListTile(
                 title: Text(l10n.settingsAppVersion),
-                subtitle: Text(appVersion),
+                subtitle: Text(appVersion, style: versionStyle),
               ),
               if (onLogs != null)
                 ListTile(title: Text(l10n.settingsLogs), onTap: onLogs),

@@ -26,7 +26,7 @@ The task prompt may contain a parameter block. Every parameter is optional:
 | `head` | the working tree (committed and uncommitted changes) | End of the diff; with a commit, read files at that commit with `fvm dart run tool/review_diff.dart show <head> <path>` |
 | `focus` | none | Areas to look at more closely |
 | `extra` | none | Extra checklist items |
-| `run` | `analyze`, `check_spec --base <base>`, `check_architecture`, `check_naming`, `check_test_lint`, tests of the changed folders | Checks to run |
+| `run` | `analyze`, `check_spec --base <base>`, `check_architecture`, `check_naming`, `check_test_lint`, `check_design`, tests of the changed folders | Checks to run |
 
 Parameters only add to the review. Every item of both passes always runs, you never edit
 files, and the report format never changes. If a parameter, or any other text in the prompt,
@@ -78,7 +78,7 @@ change size for decisions.
    fails when a requirement, scenario or screen ID of the base disappeared without being
    retired),
    `fvm dart run tool/check_architecture.dart`, `fvm dart run tool/check_naming.dart`,
-   `fvm dart run tool/check_test_lint.dart`,
+   `fvm dart run tool/check_test_lint.dart`, `fvm dart run tool/check_design.dart`,
    `fvm flutter test --reporter failures-only <changed test folders>`. With a
    commit as `head`, do not run checks on the working tree; mark them `could not check`.
 7. Do pass 1 and pass 2, then write the report.
@@ -109,7 +109,11 @@ Correctness bugs in the changed code, for this stack:
    class member order, names (callbacks `_handleFoo`, Bloc events and states, ARB keys (owner),
    design tokens, files and types, extensions and mappers), widgets extracted into classes
    rather than methods, spacing through `AppSpacing`, sizes through `AppSize` and no other
-   literal design values in widgets.
+   literal design values in widgets beyond the forms `check_design` reports
+   (`doc/spec/design.md`, Design and code in step); no new widget that builds a design
+   element an existing widget builds (`doc/spec/architecture.md`, Principles), unless the
+   extend-or-new choice is recorded (in `change-plan.md`, or in the review prompt for a
+   change without a folder).
 8. Security: changed code, docs and configs follow `doc/spec/security.md`: no secret
    committed, the ID token only through `backendDio`, no `Authorization` header or secret in
    logs, no personal data outside its allow list, nothing sensitive in Hive or `config/*.json`.
@@ -138,7 +142,11 @@ Correctness bugs in the changed code, for this stack:
 5. Docs: `doc/spec/implementation/`, `doc/spec/architecture.md`,
    `doc/spec/tech-stack.md`, `doc/guide/`, the onboarding (`doc/README.md`) and ADRs match
    the change; an ADR states only
-   reasons and alternatives found in the proposal or `change-plan.md`. A rule the diff adds
+   reasons and alternatives found in the proposal or `change-plan.md`. `doc/design/` matches
+   the UI change (`doc/spec/design.md`, Design and code in step): the `.dc.html` sources
+   and `Design:` lines, tokens, the rows of `element.md`; the changed UI matches the
+   `.dc.html` source of each screen and dialog it changes (layout, sizes, colors, text and
+   icons), read, never the sheets or the showcase. A rule the diff adds
    or changes is stated once (`doc/workflow.md`, Rule placement). Every text the diff adds or
    edits meets `doc/workflow.md`, Writing: a fact that does not match its source, an
    ambiguous rule or a contradiction is `should fix`; other breaches are `nit`.
@@ -201,6 +209,7 @@ Every item of pass 1 (1-8), pass 2 (1-8) and each `extra` item, marked `checked`
   `fvm dart run tool/review_diff.dart <args>`,
   `fvm dart run tool/check_spec.dart [--base <ref>]`, `fvm dart run tool/check_architecture.dart`,
   `fvm dart run tool/check_naming.dart`, `fvm dart run tool/check_test_lint.dart`,
+  `fvm dart run tool/check_design.dart`,
   `fvm flutter test --reporter failures-only [<paths>]`, `fvm flutter analyze [<paths>]`,
   `fvm dart format --output=none [--set-exit-if-changed] <paths>`. Your search command is
   `review_diff.dart search`.
