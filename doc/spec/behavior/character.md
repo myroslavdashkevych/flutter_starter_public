@@ -92,7 +92,7 @@ replaced in real projects. Implementation: [implementation/character.md](../impl
 - States: initial loading; list (CHR-1, CHR-2, CHR-3); empty, for no results or nothing loaded
   (CHR-6); error with retry (CHR-7, CHR-8); loading more (CHR-3); error while loading more with
   inline retry (CHR-7). Signed-in users see a favorite toggle on each tile (FAV-1).
-- Design: pending
+- Design: doc/design/screen/character/phone/canvas/character-list--loading.dc.html, doc/design/screen/character/phone/canvas/character-list--loading--dark.dc.html, doc/design/screen/character/phone/canvas/character-list--empty.dc.html, doc/design/screen/character/phone/canvas/character-list--empty--dark.dc.html, doc/design/screen/character/phone/canvas/character-list--list.dc.html, doc/design/screen/character/phone/canvas/character-list--list--dark.dc.html, doc/design/screen/character/phone/canvas/character-list--error.dc.html, doc/design/screen/character/phone/canvas/character-list--error--dark.dc.html, doc/design/screen/character/phone/canvas/character-list--next-page-progress.dc.html, doc/design/screen/character/phone/canvas/character-list--next-page-progress--dark.dc.html, doc/design/screen/character/phone/canvas/character-list--next-page-failure.dc.html, doc/design/screen/character/phone/canvas/character-list--next-page-failure--dark.dc.html
 
 ### SCR-6 Character details
 
@@ -100,7 +100,7 @@ replaced in real projects. Implementation: [implementation/character.md](../impl
 - States: loading; loaded (CHR-14); error with retry (CHR-15); at `/profile/favorite-list/:id`,
   not found with **Remove from favorites** (FAV-10). Signed-in users see a favorite toggle in
   the app bar (FAV-1).
-- Design: pending
+- Design: doc/design/screen/character/phone/canvas/character-detail--loading.dc.html, doc/design/screen/character/phone/canvas/character-detail--loading--dark.dc.html, doc/design/screen/character/phone/canvas/character-detail--not-found.dc.html, doc/design/screen/character/phone/canvas/character-detail--not-found--dark.dc.html, doc/design/screen/character/phone/canvas/character-detail--loaded.dc.html, doc/design/screen/character/phone/canvas/character-detail--loaded--dark.dc.html, doc/design/screen/character/phone/canvas/character-detail--error.dc.html, doc/design/screen/character/phone/canvas/character-detail--error--dark.dc.html
 
 ## Implementation notes
 

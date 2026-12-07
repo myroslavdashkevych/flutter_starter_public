@@ -48,6 +48,7 @@ Where a rule in this section asks the user for a yes or an approval, offer a rep
 - State your assumptions, and never present an unchecked fact (a setting, a file's content, a command's output, a package API) as checked. When a request has several readings, present them and name what is unclear; when a simpler approach exists, say so.
 - Ask before coding when the request is ambiguous; when the choice affects the architecture, a public API or a data model; when it is hard to undo; when it adds a package, a screen or a kind of storage; or when `doc/` does not decide it: propose options, never pick silently. Decide small reversible details (naming, local structure) yourself and state the choice in one line.
 - Check package versions in `pubspec.lock` and the package docs before using an API. freezed 4, go_router 18, firebase_auth 7 and google_sign_in 7 changed APIs recently; many online examples are outdated. Prefer a package the project already uses over a new one; the approved set is in `doc/spec/tech-stack.md`.
+- Before writing a widget, follow the reuse procedure (`doc/spec/architecture.md`, Principles). At every extend-or-new choice, ask the user, naming the match you found and what the design shows. Before editing a file of a feature the task does not name, tell the user which features the change touches and why.
 - Write the minimum code that solves the problem: no extra features, single-use abstractions, configurability or handling of errors that cannot happen. If a shorter version keeps the same behavior and reads as clearly, rewrite it.
 - Change only what the request needs: do not improve adjacent code, comments or formatting, and match the existing style. Mention unrelated dead code instead of deleting it; remove only what your change made unused. Run no bulk-change tool (`fvm dart fix --apply`, codemods, project-wide renames) without asking.
 - Turn a task into checks: validation into tests of invalid input, a bug into a test that reproduces it before the fix, a refactor into tests that pass before and after. For UI, animations and platform channels, describe a manual check.
@@ -82,7 +83,8 @@ fvm flutter gen-l10n                               # localization code
 fvm dart run tool/check_architecture.dart          # layers, imports, layout, patterns
 fvm dart run tool/check_naming.dart                # names: singular, routes, ARB keys, types
 fvm dart run tool/check_test_lint.dart             # test lints and page tests
-fvm dart run tool/check_setup.dart                 # setup warnings (toolchain, store login)
+fvm dart run tool/check_design.dart                # design files vs code: tokens, element catalog, Design: lines, literal values, renders
+fvm dart run tool/check_setup.dart                 # setup warnings (toolchain, store login, stray .claude)
 fvm dart run tool/check_spec.dart                  # spec conventions and doc links
 fvm dart run tool/check_spec.dart --base develop   # also: no requirement ID removed since develop (as in CI)
 fvm dart format <changed files>
@@ -91,7 +93,7 @@ fvm dart format --output=none --set-exit-if-changed lib test tool   # format che
 
 Run each command as its own Bash call from the repository root, without `cd`, pipes, `;`, `&&` or redirections: the `allow` list in `.claude/settings.json` must match every part of a compound command, so a combined command asks for permission, and a `cd` moves the working directory of later calls. A command for a subfolder takes its path as an argument (`fvm flutter test test/presentation`).
 
-Commands for one procedure (native splash, launcher icons, hosted pages, renaming a new project) are in `doc/guide/setup.md` and `doc/guide/new-project.md`, with who may run them.
+Commands for one procedure (native splash, launcher icons, hosted pages, renaming a new project, rendering design mockups) are in `doc/guide/setup.md` and `doc/guide/new-project.md`, with who may run them.
 
 ## Verification before "done"
 

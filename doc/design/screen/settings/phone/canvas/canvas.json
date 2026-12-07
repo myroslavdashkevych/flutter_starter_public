@@ -1,0 +1,97 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-06T18:00:00Z"
+  },
+  "title": "flutter_starter — settings",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "designSystems": [
+    {
+      "title": "flutter_starter",
+      "namespace": "flutterstarter",
+      "artifact": "https://claude.ai/artifact/your-design-system",
+      "version": "1796542516-b990",
+      "copiedAt": "2026-12-06T18:00:00Z"
+    }
+  ],
+  "boards": {
+    "Main.dc.html": {
+      "x": -520,
+      "y": 300,
+      "w": 440,
+      "h": 324,
+      "title": "Settings: cover"
+    },
+    "settings--sections.dc.html": {
+      "x": 0,
+      "y": 300,
+      "w": 390,
+      "h": 1068,
+      "title": "settings--sections"
+    },
+    "settings--sections--dark.dc.html": {
+      "x": 0,
+      "y": 1748,
+      "w": 390,
+      "h": 1068,
+      "title": "settings--sections--dark"
+    },
+    "settings--save-failure.dc.html": {
+      "x": 470,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "settings--save-failure"
+    },
+    "settings--save-failure--dark.dc.html": {
+      "x": 470,
+      "y": 1748,
+      "w": 390,
+      "h": 844,
+      "title": "settings--save-failure--dark"
+    },
+    "settings--open-link-failure.dc.html": {
+      "x": 940,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "settings--open-link-failure"
+    },
+    "settings--open-link-failure--dark.dc.html": {
+      "x": 940,
+      "y": 1748,
+      "w": 390,
+      "h": 844,
+      "title": "settings--open-link-failure--dark"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "settings--sections.dc.html",
+    "settings--save-failure.dc.html",
+    "settings--open-link-failure.dc.html",
+    "settings--sections--dark.dc.html",
+    "settings--save-failure--dark.dc.html",
+    "settings--open-link-failure--dark.dc.html"
+  ],
+  "notes": {
+    "lightsettings": {
+      "x": 0,
+      "y": 0,
+      "text": "settings · light",
+      "kind": "title1",
+      "maxW": 1330
+    },
+    "darksettings": {
+      "x": 0,
+      "y": 1448,
+      "text": "settings · dark",
+      "kind": "title1",
+      "maxW": 1330
+    }
+  }
+}

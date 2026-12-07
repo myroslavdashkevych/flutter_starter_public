@@ -59,7 +59,7 @@ The "Share usage data" switch and notifications: SET-8.
 ## Dialogs
 
 - **Notification permission dialog** (`presentation/_shared/widget/dialog`): **Allow** and
-  **Not now** (NTF-2). Design: pending
+  **Not now** (NTF-2). Design: doc/design/screen/notification/phone/canvas/notification-permission-dialog--default.dc.html, doc/design/screen/notification/phone/canvas/notification-permission-dialog--default--dark.dc.html
 
 ## Implementation notes
 

@@ -78,6 +78,12 @@ access. What each sandbox entry is for:
 `git status` prints "Operation not permitted" for the Firebase configs inside the sandbox
 and still works.
 
+Claude Code can leave an empty `.claude/.cc-writes` folder in a subfolder of the project, such
+as `lib/` (observed 2026-12-07). Git skips empty folders, so it never reaches a commit.
+`tool/check_setup.dart` warns about every `.claude` folder below the repository root other
+than the root's own, outside build and tool caches (`.git`, `.dart_tool`, `build`, `Pods`,
+`.gradle`); the developer deletes it, or the agent after the developer's yes.
+
 The format hook of `.claude/settings.json` is a shell command that needs `jq`; Claude Code
 runs it with `sh` on macOS and Linux ([Claude Code docs,
 Hooks](https://code.claude.com/docs/en/hooks), checked 2026-11-26). Without `jq` it formats

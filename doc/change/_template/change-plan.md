@@ -18,11 +18,12 @@ becomes an ADR in `doc/decision/`.
 
 ## Steps
 
-With several pull requests, start each step with the one that lands it: `(PR 1)`. The steps
-of every pull request end with "Write the pull request description"; the last pull request
-ends with the three steps below. A pull request with requirements in its delta implements
-them in the three steps of [doc/workflow.md](../../workflow.md), Changes: skeleton, tests,
-implementation.
+With several pull requests, start each step with the one that lands it: `(PR 1)`; each
+pull request runs in a session of its own ([doc/workflow.md](../../workflow.md), Changes).
+The steps of every pull request end with "Write the pull request description"; the last
+pull request ends with the three steps below. A pull request with requirements in its
+delta implements them in the three steps of [doc/workflow.md](../../workflow.md), Changes:
+skeleton, tests, implementation.
 
 1. <step> → verify: <check>
 2. <step> → verify: <check>
@@ -59,7 +60,16 @@ implementation.
 - [ ] Every rule the change adds or moves lives in one place
       ([doc/workflow.md](../../workflow.md), Rule placement)
 - [ ] Every text the change adds or edits meets [doc/workflow.md](../../workflow.md), Writing
-- [ ] Design references updated (`doc/design/`, screen entries)
+- [ ] Design and code in step ([doc/spec/design.md](../../spec/design.md), Design and
+      code in step): the `.dc.html` sources and their sheets, re-rendered in this pull
+      request, the `Design:` lines, `tokens.json` and the theme tokens in code, the rows
+      of `element.md`
+- [ ] Every changed screen and dialog with mockups checked by the developer on Android
+      and iOS against them, light and dark ([doc/workflow.md](../../workflow.md),
+      Verification)
+- [ ] Every extend-or-new choice of a widget, and every other feature that an edited or
+      promoted widget touches, recorded under Files to touch
+      ([doc/spec/architecture.md](../../spec/architecture.md), Principles)
 - [ ] Every scenario in the delta has a test named by its ID that asserts its THEN, or it or
       its requirement is on the `Manual` line of its behavior file
 

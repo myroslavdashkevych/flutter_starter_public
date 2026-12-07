@@ -30,7 +30,8 @@ Code:
 | a file or folder that the **Code:** line of a `spec/implementation/<area>.md` names (its paths are relative to `lib/`) | that file, and the behavior file its **Behavior:** link names. A folder that no **Code:** line names has no implementation file; `spec/architecture.md` covers it. |
 | `*_page.dart`, `lib/app/router/**` | `spec/behavior/navigation.md` |
 | `lib/app/observability/**`, `lib/shared/logging/**`, or a file that adds a Talker or `RecordErrorUseCase` call | `spec/behavior/observability.md` |
-| any file in `lib/presentation/` except `*_bloc.dart`, `*_state.dart`, `*_event.dart` and `lib/presentation/_shared/l10n/**` | `design/README.md`, `spec/behavior/accessibility.md` |
+| any file in `lib/presentation/` except `*_bloc.dart`, `*_state.dart`, `*_event.dart` and `lib/presentation/_shared/l10n/**` | `spec/design.md`, `design/element.md`, `spec/behavior/accessibility.md` |
+| a `*_page.dart`, or a file in a `widget/` or `component/` folder of `lib/presentation/` | for each screen or dialog that shows it, every `.dc.html` source on its `Design:` line |
 | a new folder directly under `lib/data/` or `lib/presentation/`, or a new contract in `lib/domain/repository/` | `spec/product.md` |
 | a new screen (`SCR-n`) or a new requirement prefix | `spec/product.md` |
 | `lib/domain/entity/analytics_event.dart`, `lib/domain/use_case/analytics/**`, `lib/app/router/screen_view_observer.dart`, `lib/data/analytics/**`, `lib/data/crash_reporting/**`, `lib/app/observability/**`, `hosting/privacy.html` | `guide/store-release.md`: Declare the data |
@@ -49,6 +50,7 @@ Project setup:
 | `.fvmrc` | `setup.md`: FVM |
 | `.fvmrc`, `android/gradle/wrapper/**`, `android/settings.gradle.kts`, `android/app/build.gradle.kts`, `ios/**/Package.resolved` | `spec/tech-stack.md`: Verified toolchain |
 | `android/**`, `ios/**` | `setup.md`: Platforms; Flavors |
+| `ios/Runner.xcodeproj/project.pbxproj`, `ios/Runner/Info.plist`, `android/app/src/main/AndroidManifest.xml`, `tool/src/devices.dart` | `spec/product.md`: Devices |
 | `android/app/build.gradle.kts`, `ios/Runner.xcodeproj/**` | `setup.md`: Identifiers; Platforms; Flavors |
 | `config/**`, `lib/app/config/**` | `setup.md`: Flavors |
 | `lib/app/config/firebase/**`, `lib/main.dart`, `lib/app/bootstrap.dart` | `setup.md`: Firebase |
@@ -58,7 +60,9 @@ Project setup:
 | `.github/**`, `tool/red_first.dart` | `guide/ci.md` |
 | `flutter_native_splash.yaml`, `assets/splash/**` | `setup.md`: Native splash; `spec/behavior/splash.md` |
 | `flutter_launcher_icons-*.yaml`, `assets/icons/**` | `setup.md`: Launcher icons |
-| `lib/presentation/_shared/theme/**`, `assets/font/**` | `setup.md`: Theme |
+| `lib/presentation/_shared/theme/**`, `assets/font/**` | `setup.md`: Theme; `design/system/tokens.json` |
+| `doc/design/**`, `doc/image/**`, `tool/check_design.dart`, `tool/render_design.dart` | `spec/design.md`; `setup.md`: Design mockups |
+| `doc/spec/architecture.md`, `doc/workflow.md`, `doc/change/_template/change-plan.md`, `CLAUDE.md`, `.claude/agents/**`, `.github/workflows/ci.yml`, `doc/guide/ci.md` | `spec/design.md`: README images (the pages of `doc/image/` that follow them) |
 | `hosting/**`, `firebase.json`, `.firebaserc` | `setup.md`: Hosted pages; Associated domains |
 | `ios/Runner/PrivacyInfo.xcprivacy` | `setup.md`: iOS privacy manifest |
 | `.claude/**`, `tool/review_diff.dart` | `guide/agent.md` |
@@ -85,4 +89,5 @@ when the task needs the fact it points to.
 than a broken rule.
 
 **6. Not read** unless the user asks: git history, old pull requests, folders of other
-changes, and documents that no rule above names.
+changes, the sheets of `doc/design/screen/` and the images of `doc/image/` (their sources
+hold what they show), and documents that no rule above names.

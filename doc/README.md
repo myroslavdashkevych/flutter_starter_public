@@ -65,7 +65,10 @@ cache works is in [implementation/character.md](spec/implementation/character.md
    contracts, data sources and storage behind that behavior.
 4. [architecture.md](spec/architecture.md) when you write code, and
    [code-style.md](spec/code-style.md) when you review it.
-5. [security.md](spec/security.md): what must never reach the repository, logs, crash
+5. [design.md](spec/design.md) and [design/element.md](design/element.md) when you build
+   UI: how the mockups and the code stay in step, and which widget builds each design
+   element.
+6. [security.md](spec/security.md): what must never reach the repository, logs, crash
    reports or analytics, and the protections the starter decided not to use.
 
 [agent-reading.md](agent-reading.md) is written for AI agents: it tells them which
@@ -80,9 +83,11 @@ When a change adds or modifies requirements, an agent writes their tests before 
 exists, and another agent writes the code without touching the tests
 ([workflow.md](workflow.md), Changes).
 
-Every change gets its own branch and pull request. Before the pull request, the checks of
-[workflow.md](workflow.md), Verification, run, and then the `change-reviewer` agent reviews
-it; CI runs those checks again ([guide/ci.md](guide/ci.md), Workflow).
+Every change gets its own branch and pull request, or several: an L change always, an M
+change sometimes, each pull request run by a Claude Code session of its own
+([workflow.md](workflow.md), Changes). Before the pull request, the checks of [workflow.md](workflow.md), Verification,
+run, and then the `change-reviewer` agent reviews it; CI runs those checks again, all but
+the developer's check on a device ([guide/ci.md](guide/ci.md), Workflow).
 
 Dependabot pull requests follow a rule of their own ([workflow.md](workflow.md), Changes;
 [guide/ci.md](guide/ci.md), Dependabot).
@@ -92,6 +97,7 @@ Dependabot pull requests follow a rule of their own ([workflow.md](workflow.md),
 | You want to add | Start here |
 |---|---|
 | A screen | [architecture.md](spec/architecture.md), Adding a feature, which lists the steps in order; the screen entry: [workflow.md](workflow.md), Screens |
+| A mockup, a token or a design element | [design.md](spec/design.md), Design and code in step; a widget: [architecture.md](spec/architecture.md), Principles |
 | A call to an API | [architecture.md](spec/architecture.md), Networking: search the data sources first, since every remote call has one place; where the auth token may go: [security.md](spec/security.md), Tokens |
 | A secret, an API key or a config value | [security.md](spec/security.md), Secrets and the repository |
 | Stored data | [architecture.md](spec/architecture.md), Local storage: decide first whether it is a cache or user data |

@@ -13,26 +13,20 @@ class AppColorExtension extends ThemeExtension<AppColorExtension> {
     required this.googleButtonOutline,
   });
 
-  /// Derives each role from its seed in [AppColor] the way Material 3 derives
-  /// `primary` and `onPrimary`, so the pair stays readable in both themes.
-  /// The Google button roles are brand values, the same in both themes.
+  /// Takes each role from the [AppColor] record of [brightness].
   factory AppColorExtension.of(Brightness brightness) {
-    final success = ColorScheme.fromSeed(
-      seedColor: AppColor.successSeed,
-      brightness: brightness,
-    );
-    final warning = ColorScheme.fromSeed(
-      seedColor: AppColor.warningSeed,
-      brightness: brightness,
-    );
+    final colors = switch (brightness) {
+      Brightness.light => AppColor.light,
+      Brightness.dark => AppColor.dark,
+    };
     return AppColorExtension(
-      success: success.primary,
-      onSuccess: success.onPrimary,
-      warning: warning.primary,
-      onWarning: warning.onPrimary,
-      googleButton: AppColor.googleButton,
-      onGoogleButton: AppColor.onGoogleButton,
-      googleButtonOutline: AppColor.googleButtonOutline,
+      success: colors.success,
+      onSuccess: colors.onSuccess,
+      warning: colors.warning,
+      onWarning: colors.onWarning,
+      googleButton: colors.googleButton,
+      onGoogleButton: colors.onGoogleButton,
+      googleButtonOutline: colors.googleButtonOutline,
     );
   }
 

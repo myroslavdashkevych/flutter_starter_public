@@ -1,22 +1,82 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Every color value of the theme, as seeds. Material 3 derives the light and
-/// dark variants of each role from its seed, with readable on-colors. A new
-/// project replaces the values with the colors of its design.
+/// The color tokens of `doc/design/system/tokens.json`: one record per theme,
+/// with every token of the `color` family under its name in lowerCamelCase.
+/// `tool/check_design.dart` keeps both in step. The Google button roles are
+/// brand values, the same in both themes: Google's sign-in branding guidelines
+/// set them (doc/spec/implementation/auth.md, Sign-in buttons).
 abstract final class AppColor {
-  /// Brand color: the seed of the whole `ColorScheme`.
-  static const Color seed = Color(0xFF1E40AF);
+  static const light = (
+    primary: Color(0xFF4F46E5),
+    onPrimary: Color(0xFFFFFFFF),
+    primaryContainer: Color(0xFFE0E7FF),
+    onPrimaryContainer: Color(0xFF312E81),
+    secondary: Color(0xFF475569),
+    onSecondary: Color(0xFFFFFFFF),
+    secondaryContainer: Color(0xFFE2E8F0),
+    onSecondaryContainer: Color(0xFF0F172A),
+    error: Color(0xFFB91C1C),
+    onError: Color(0xFFFFFFFF),
+    errorContainer: Color(0xFFFEE2E2),
+    onErrorContainer: Color(0xFF7F1D1D),
+    surface: Color(0xFFFFFFFF),
+    onSurface: Color(0xFF0F172A),
+    onSurfaceVariant: Color(0xFF475569),
+    surfaceContainerLowest: Color(0xFFFFFFFF),
+    surfaceContainerLow: Color(0xFFF8FAFC),
+    surfaceContainer: Color(0xFFF1F5F9),
+    surfaceContainerHigh: Color(0xFFEAEFF5),
+    surfaceContainerHighest: Color(0xFFE2E8F0),
+    outline: Color(0xFF64748B),
+    outlineVariant: Color(0xFFE2E8F0),
+    inverseSurface: Color(0xFF1E293B),
+    onInverseSurface: Color(0xFFF1F5F9),
+    inversePrimary: Color(0xFFA5B4FC),
+    shadow: Color(0xFF000000),
+    scrim: Color(0xFF000000),
+    success: Color(0xFF15803D),
+    onSuccess: Color(0xFFFFFFFF),
+    warning: Color(0xFFB45309),
+    onWarning: Color(0xFFFFFFFF),
+    googleButton: Color(0xFFFFFFFF),
+    onGoogleButton: Color(0xFF1F1F1F),
+    googleButtonOutline: Color(0xFF747775),
+  );
 
-  /// Seed of the success role (`AppColorExtension.success`).
-  static const Color successSeed = Color(0xFF2E7D32);
-
-  /// Seed of the warning role (`AppColorExtension.warning`).
-  static const Color warningSeed = Color(0xFFF9A825);
-
-  /// The "Continue with Google" button, Google's "Light" theme in both app
-  /// themes. Fixed brand values, not seeds: Google's sign-in branding
-  /// guidelines set them (doc/spec/implementation/auth.md, Sign-in buttons).
-  static const Color googleButton = Color(0xFFFFFFFF);
-  static const Color onGoogleButton = Color(0xFF1F1F1F);
-  static const Color googleButtonOutline = Color(0xFF747775);
+  static const dark = (
+    primary: Color(0xFF818CF8),
+    onPrimary: Color(0xFF1E1B4B),
+    primaryContainer: Color(0xFF312E81),
+    onPrimaryContainer: Color(0xFFE0E7FF),
+    secondary: Color(0xFFCBD5E1),
+    onSecondary: Color(0xFF0F172A),
+    secondaryContainer: Color(0xFF334155),
+    onSecondaryContainer: Color(0xFFF1F5F9),
+    error: Color(0xFFF87171),
+    onError: Color(0xFF450A0A),
+    errorContainer: Color(0xFF7F1D1D),
+    onErrorContainer: Color(0xFFFEE2E2),
+    surface: Color(0xFF0F172A),
+    onSurface: Color(0xFFF1F5F9),
+    onSurfaceVariant: Color(0xFFCBD5E1),
+    surfaceContainerLowest: Color(0xFF0B1222),
+    surfaceContainerLow: Color(0xFF131C30),
+    surfaceContainer: Color(0xFF172135),
+    surfaceContainerHigh: Color(0xFF1E293B),
+    surfaceContainerHighest: Color(0xFF334155),
+    outline: Color(0xFF94A3B8),
+    outlineVariant: Color(0xFF334155),
+    inverseSurface: Color(0xFFF1F5F9),
+    onInverseSurface: Color(0xFF1E293B),
+    inversePrimary: Color(0xFF4F46E5),
+    shadow: Color(0xFF000000),
+    scrim: Color(0xFF000000),
+    success: Color(0xFF4ADE80),
+    onSuccess: Color(0xFF052E16),
+    warning: Color(0xFFFBBF24),
+    onWarning: Color(0xFF451A03),
+    googleButton: Color(0xFFFFFFFF),
+    onGoogleButton: Color(0xFF1F1F1F),
+    googleButtonOutline: Color(0xFF747775),
+  );
 }

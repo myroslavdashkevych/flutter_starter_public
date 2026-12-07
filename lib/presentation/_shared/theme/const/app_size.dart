@@ -1,13 +1,17 @@
-/// Size tokens, named by role: element sizes, their corner radii and the
-/// paddings a brand sets. A new project replaces the values with the sizes of
-/// its design, except the Google button values, which Google's branding
-/// guidelines set.
+/// The size tokens of `doc/design/system/tokens.json`, named by role: element
+/// sizes, the border width and the paddings a brand sets. A field of a record
+/// is the token `<name>-<field>`. The Google button values are brand values:
+/// Google's branding guidelines set them.
 abstract final class AppSize {
+  /// The width of every border and divider: the hairline.
+  static const double border = 1;
+
   /// The side of a square thumbnail at the start of a list tile.
   static const double thumbnail = 56;
 
-  /// The corner radius of [thumbnail].
-  static const double thumbnailRadius = 8;
+  /// The minimum height of a row with a label and its value: a field of the
+  /// character details.
+  static const double fieldRow = 48;
 
   /// The visual height of the "Continue with Google" and "Continue with Apple"
   /// buttons, the same for both (doc/spec/implementation/auth.md, Sign-in

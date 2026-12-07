@@ -950,10 +950,11 @@ Future<void> _evictExpiredCaches() async {
   group('l10n', () {
     const path = 'lib/l10n/gen/app_localizations.dart';
 
-    test('may import itself, Flutter and intl', () {
+    test('may import itself, Flutter, material_ui and intl', () {
       expectAllowed(path, '$_own/l10n/gen/app_localizations_en.dart');
       expectAllowed(path, 'package:flutter/widgets.dart');
       expectAllowed(path, 'package:flutter_localizations/a.dart');
+      expectAllowed(path, 'package:material_ui/material_ui.dart');
       expectAllowed(path, 'package:intl/intl.dart');
       expectAllowed(path, 'dart:async');
     });

@@ -1,7 +1,7 @@
 # Product
 
-**Here:** what the product is and for whom: vision, users, scope, localization, non-goals and
-what is not included yet.
+**Here:** what the product is and for whom: vision, users, scope, the devices and
+orientations it supports, localization, non-goals and what is not included yet.
 
 **Not here:** behavior of each area ([behavior/](behavior/)); how it is built
 ([architecture.md](architecture.md)); packages ([tech-stack.md](tech-stack.md)).
@@ -55,6 +55,34 @@ What the demo app does (details in [behavior/](behavior/)):
   and large text ([behavior/accessibility.md](behavior/accessibility.md)).
 - Native splash screen.
 - Two flavors, `dev` and `prod`, each with its own Firebase project.
+
+## Devices
+
+The one declaration of the device classes and orientations the app supports:
+
+| Device | Orientations |
+|---|---|
+| phone | portrait, landscape |
+
+- A device is `phone` or `tablet`; an orientation is `portrait` or `landscape`.
+- A phone in landscape shows the portrait design: content that does not fit scrolls
+  ([behavior/accessibility.md](behavior/accessibility.md), ACC-4). Only a tablet has
+  mockups of its own for landscape ([design.md](design.md), Screens).
+- iOS builds for the declared devices only. iPadOS runs an iPhone-only app in compatibility
+  mode ([Apple QA1623](https://developer.apple.com/library/archive/qa/qa1623/_index.html),
+  checked 2026-12-07).
+- Android cannot keep the app off tablets in code: for an app that targets API 37,
+  Android 17 ignores orientation, resizability and aspect ratio restrictions on displays
+  whose smallest width is greater than 600 dp, games excepted, with no opt-out
+  ([Android 17 behavior changes](https://developer.android.com/about/versions/17/changes/ff-restrictions-ignored),
+  checked 2026-12-07). Without a declared tablet, the phone layout fills a tablet's window,
+  and a project keeps tablets away in Google Play
+  ([guide/store-release.md](../guide/store-release.md), Android).
+- `tool/check_spec.dart` checks that the platform settings match the table
+  ([guide/setup.md](../guide/setup.md), Devices and orientations), and
+  `tool/check_design.dart` that every declared device has its mockups
+  ([design.md](design.md), Layout). How a project adds tablets:
+  [guide/new-project.md](../guide/new-project.md), Devices.
 
 ## Localization
 

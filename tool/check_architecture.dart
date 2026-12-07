@@ -52,7 +52,7 @@ const _allowedModules = {
 const _allowedPackages = {
   'shared': {'injectable', 'talker', 'meta', 'collection'},
   'domain': {'freezed_annotation', 'meta', 'collection', 'stream_transform'},
-  'l10n': {'flutter', 'flutter_localizations', 'intl'},
+  'l10n': {'flutter', 'flutter_localizations', 'material_ui', 'intl'},
 };
 
 /// Single libraries allowed in a module whose package as a whole is not.

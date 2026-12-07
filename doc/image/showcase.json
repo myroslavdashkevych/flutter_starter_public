@@ -1,0 +1,27 @@
+{
+  "title": "flutter_starter",
+  "subtitle": "Demo app · Flutter template for Android and iOS",
+  "tags": ["Light & dark themes", "EN / UK", "Firebase Auth"],
+  "tiles": [
+    {
+      "mockup": "character/character-list--list",
+      "title": "Characters",
+      "caption": "paginated search, local cache"
+    },
+    {
+      "mockup": "character/character-list--list--dark",
+      "title": "Dark theme",
+      "caption": "favorites for signed-in users"
+    },
+    {
+      "mockup": "profile/sign-in-method--list",
+      "title": "Sign-in methods",
+      "caption": "email, Google and Apple, linked"
+    },
+    {
+      "mockup": "settings/settings--sections",
+      "title": "Settings",
+      "caption": "theme, language, usage data"
+    }
+  ]
+}

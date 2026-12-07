@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Notification: cover</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ds/flutterstarter/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:var(--primary)}
+</style>
+</helmet>
+<div data-theme="light" style="width: 440px; min-height: 268px; box-sizing: border-box; padding: 32px; display: flex; flex-direction: column; gap: var(--section); background: var(--surface); color: var(--on-surface); font-family: var(--font-sans)">
+<header style="display: flex; flex-direction: column; gap: var(--inline)">
+<p class="fs-caption" style="margin: 0">flutter_starter · design</p>
+<h1 style="margin: 0; font-size: 32px; line-height: 40px; font-weight: 600">Notification</h1>
+<p style="margin: 0; font-size: 14px; line-height: 20px; color: var(--on-surface-variant)">The approved mockups of Notification permission dialog: every state in the light and the dark theme.</p>
+</header>
+<section style="display: flex; flex-direction: column; gap: var(--inline)">
+<h2 style="margin: 0; font-size: 16px; line-height: 24px; font-weight: 600">Notification permission dialog</h2>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--inline); font-size: 14px; line-height: 20px">
+<li style="display: flex; gap: var(--inline)"><span style="flex: 1">default</span><a href="notification-permission-dialog--default.dc.html">light</a><a href="notification-permission-dialog--default--dark.dc.html">dark</a></li>
+</ul>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":440,"height":268}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

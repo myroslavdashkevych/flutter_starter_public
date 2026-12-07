@@ -39,8 +39,16 @@ What changes in the implementation details, structure or dependencies. "None" if
 
 ## Design delta
 
-Screenshots to add or replace under `doc/design/screen/<area>/<screen>--<state>.webp`, with
-the Figma node or Claude Design link. "None" if the change has no visual part.
+What changes in `doc/design/` ([doc/spec/design.md](../../spec/design.md)). "None" if
+the change has no visual part.
+
+- Mockups to add or replace: their sources
+  `doc/design/screen/<area>/<device>/canvas/<screen>--<state>.dc.html` and their `--dark`
+  files, for every declared device, named and ordered by the template of
+  [doc/spec/design.md](../../spec/design.md), Screens; the device folder's sheet and, when
+  the showcase shows one of them, the README images are re-rendered.
+- Tokens to add or change in `doc/design/system/tokens.json`.
+- Design elements to add or change in `doc/design/element.md`.
 
 ## Acceptance criteria
 

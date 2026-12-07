@@ -68,6 +68,11 @@ repository).
 - The sandbox refuses every connection to GitHub, so the agent cannot push while the remote
   is on GitHub; `git push` and `gh pr create` are also denied.
 - `firebase` and `flutterfire` are denied: the user runs them with their Google login.
+- `tool/render_design.dart` runs chrome-headless-shell in one process, without Chromium's
+  own sandbox, because the agent sandbox refuses the Mach port its child processes need.
+  So it starts only the browser from `~/.cache/chrome-headless-shell`, never one named by
+  an argument, and `cwebp` from `PATH`; and the page it renders carries a Content Security
+  Policy that blocks every script and every load but `data:` URLs.
 - `Bash(...)` entries match the command text, so they stop the usual form of a command, not
   every way to run it (for example, environment dumps). The boundary is the sandbox.
 ## Tokens

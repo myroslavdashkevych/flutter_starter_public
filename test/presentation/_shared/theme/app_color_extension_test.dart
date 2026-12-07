@@ -2,6 +2,8 @@ import 'package:flutter_starter/presentation/_shared/theme/app_color_extension.d
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../helper/contrast.dart';
+
 void main() {
   final light = AppColorExtension.of(Brightness.light);
   final dark = AppColorExtension.of(Brightness.dark);
@@ -11,11 +13,11 @@ void main() {
 
     test('$name: on-colors meet WCAG AA contrast', () {
       expect(
-        _contrast(colors.success, colors.onSuccess),
+        contrastRatio(colors.success, colors.onSuccess),
         greaterThanOrEqualTo(4.5),
       );
       expect(
-        _contrast(colors.warning, colors.onWarning),
+        contrastRatio(colors.warning, colors.onWarning),
         greaterThanOrEqualTo(4.5),
       );
     });
@@ -49,13 +51,4 @@ void main() {
   test('lerp with no other keeps the colors', () {
     expect(light.lerp(null, 0.5), same(light));
   });
-}
-
-/// WCAG contrast ratio of two colors.
-double _contrast(Color a, Color b) {
-  final la = a.computeLuminance();
-  final lb = b.computeLuminance();
-  final lighter = la > lb ? la : lb;
-  final darker = la > lb ? lb : la;
-  return (lighter + 0.05) / (darker + 0.05);
 }

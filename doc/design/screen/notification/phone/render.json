@@ -1,0 +1,16 @@
+{
+  "inputs": {
+    "assets/font/inter/Inter_18pt-Medium.ttf": "94b8d9717470f375",
+    "assets/font/inter/Inter_18pt-Regular.ttf": "6ef17ea5a26f9780",
+    "assets/font/inter/Inter_18pt-SemiBold.ttf": "bad98e95167cd80c",
+    "assets/font/jetbrains_mono/JetBrainsMono-Medium.ttf": "f2b42af0a18dc41a",
+    "doc/design/screen/notification/phone/canvas/canvas.json": "262c23f5562b51e6",
+    "doc/design/screen/notification/phone/canvas/notification-permission-dialog--default--dark.dc.html": "93a0dd304fc9a640",
+    "doc/design/screen/notification/phone/canvas/notification-permission-dialog--default.dc.html": "f2f94cfba3d38f3a",
+    "doc/design/system/element.css": "128bc3bb017787bc",
+    "doc/design/system/tokens.css": "f5a0a39737890367"
+  },
+  "outputs": {
+    "doc/design/screen/notification/phone/sheet.webp": "bbf9f63bdd8b7ccd"
+  }
+}

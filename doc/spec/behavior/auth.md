@@ -211,19 +211,19 @@ Where the user lands after a successful sign-in or sign-up: NAV-6.
 - States: form (AUTH-1, AUTH-2, AUTH-15, AUTH-16), provider buttons (AUTH-9), loading
   (AUTH-4), error (AUTH-5, AUTH-6), pending link (AUTH-17, AUTH-18). Links to sign-up and
   password reset.
-- Design: pending
+- Design: doc/design/screen/auth/phone/canvas/sign-in--form.dc.html, doc/design/screen/auth/phone/canvas/sign-in--form--dark.dc.html, doc/design/screen/auth/phone/canvas/sign-in--provider.dc.html, doc/design/screen/auth/phone/canvas/sign-in--provider--dark.dc.html, doc/design/screen/auth/phone/canvas/sign-in--pending-link.dc.html, doc/design/screen/auth/phone/canvas/sign-in--pending-link--dark.dc.html, doc/design/screen/auth/phone/canvas/sign-in--sign-in-progress.dc.html, doc/design/screen/auth/phone/canvas/sign-in--sign-in-progress--dark.dc.html, doc/design/screen/auth/phone/canvas/sign-in--sign-in-failure.dc.html, doc/design/screen/auth/phone/canvas/sign-in--sign-in-failure--dark.dc.html
 
 ### SCR-2 Sign up
 
 - Route: `/sign-up`, pushed from `/sign-in`.
 - States: form (AUTH-1, AUTH-2, AUTH-3, AUTH-15, AUTH-16), loading (AUTH-4), error (AUTH-5).
-- Design: pending
+- Design: doc/design/screen/auth/phone/canvas/sign-up--form.dc.html, doc/design/screen/auth/phone/canvas/sign-up--form--dark.dc.html, doc/design/screen/auth/phone/canvas/sign-up--sign-up-progress.dc.html, doc/design/screen/auth/phone/canvas/sign-up--sign-up-progress--dark.dc.html, doc/design/screen/auth/phone/canvas/sign-up--sign-up-failure.dc.html, doc/design/screen/auth/phone/canvas/sign-up--sign-up-failure--dark.dc.html
 
 ### SCR-3 Reset password
 
 - Route: `/reset-password`, pushed from `/sign-in`.
 - States: form (AUTH-1, AUTH-15), loading (AUTH-4), success "check your email" (AUTH-7), error (AUTH-5).
-- Design: pending
+- Design: doc/design/screen/auth/phone/canvas/reset-password--form.dc.html, doc/design/screen/auth/phone/canvas/reset-password--form--dark.dc.html, doc/design/screen/auth/phone/canvas/reset-password--reset-progress.dc.html, doc/design/screen/auth/phone/canvas/reset-password--reset-progress--dark.dc.html, doc/design/screen/auth/phone/canvas/reset-password--reset-success.dc.html, doc/design/screen/auth/phone/canvas/reset-password--reset-success--dark.dc.html, doc/design/screen/auth/phone/canvas/reset-password--reset-failure.dc.html, doc/design/screen/auth/phone/canvas/reset-password--reset-failure--dark.dc.html
 
 ## Implementation notes
 

@@ -1,0 +1,113 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-06T09:00:00Z"
+  },
+  "title": "flutter_starter — favorite",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": -520,
+      "y": 300,
+      "w": 440,
+      "h": 352,
+      "title": "Favorite: cover"
+    },
+    "favorite-list--loading.dc.html": {
+      "x": 0,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "favorite-list--loading"
+    },
+    "favorite-list--loading--dark.dc.html": {
+      "x": 0,
+      "y": 1524,
+      "w": 390,
+      "h": 844,
+      "title": "favorite-list--loading--dark"
+    },
+    "favorite-list--guest.dc.html": {
+      "x": 470,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "favorite-list--guest"
+    },
+    "favorite-list--guest--dark.dc.html": {
+      "x": 470,
+      "y": 1524,
+      "w": 390,
+      "h": 844,
+      "title": "favorite-list--guest--dark"
+    },
+    "favorite-list--empty.dc.html": {
+      "x": 940,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "favorite-list--empty"
+    },
+    "favorite-list--empty--dark.dc.html": {
+      "x": 940,
+      "y": 1524,
+      "w": 390,
+      "h": 844,
+      "title": "favorite-list--empty--dark"
+    },
+    "favorite-list--list.dc.html": {
+      "x": 1410,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "favorite-list--list"
+    },
+    "favorite-list--list--dark.dc.html": {
+      "x": 1410,
+      "y": 1524,
+      "w": 390,
+      "h": 844,
+      "title": "favorite-list--list--dark"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "favorite-list--loading.dc.html",
+    "favorite-list--guest.dc.html",
+    "favorite-list--empty.dc.html",
+    "favorite-list--list.dc.html",
+    "favorite-list--loading--dark.dc.html",
+    "favorite-list--guest--dark.dc.html",
+    "favorite-list--empty--dark.dc.html",
+    "favorite-list--list--dark.dc.html"
+  ],
+  "notes": {
+    "lightfavoritelist": {
+      "x": 0,
+      "y": 0,
+      "text": "favorite-list · light",
+      "kind": "title1",
+      "maxW": 1800
+    },
+    "darkfavoritelist": {
+      "x": 0,
+      "y": 1224,
+      "text": "favorite-list · dark",
+      "kind": "title1",
+      "maxW": 1800
+    }
+  },
+  "designSystems": [
+    {
+      "title": "flutter_starter",
+      "namespace": "flutterstarter",
+      "artifact": "https://claude.ai/artifact/your-design-system",
+      "version": "1796516973-2234",
+      "copiedAt": "2026-12-06T09:00:00Z"
+    }
+  ]
+}

@@ -1126,6 +1126,174 @@ void main() {
     });
   });
 
+  group('devices', () {
+    const product = 'doc/spec/product.md';
+    String table(String rows) =>
+        '# Product\n\n## Devices\n\n| Device | Orientations |\n|---|---|\n'
+        '$rows\n## Localization\n';
+    final phone = table('| phone | portrait, landscape |\n');
+    String pbxproj(String family) =>
+        'a = {\n\tTARGETED_DEVICE_FAMILY = $family;\n};\n'
+        'b = {\n\tTARGETED_DEVICE_FAMILY = $family;\n};\n';
+    String plist(Map<String, List<String>> arrays) => [
+      '<plist><dict>',
+      for (final MapEntry(:key, :value) in arrays.entries) ...[
+        '<key>$key</key>',
+        '<array>',
+        for (final orientation in value)
+          '<string>UIInterfaceOrientation$orientation</string>',
+        '</array>',
+      ],
+      '</dict></plist>',
+      '',
+    ].join('\n');
+    const iphone = ['Portrait', 'LandscapeLeft', 'LandscapeRight'];
+    const ipad = [
+      'Portrait',
+      'PortraitUpsideDown',
+      'LandscapeLeft',
+      'LandscapeRight',
+    ];
+    String manifest([String lock = '']) =>
+        '<manifest>\n<activity android:name=".MainActivity"$lock>\n'
+        '</activity>\n</manifest>\n';
+
+    List<String> devices({
+      String productMd = '',
+      String family = '1',
+      Map<String, List<String>> arrays = const {
+        'UISupportedInterfaceOrientations': iphone,
+      },
+      String lock = '',
+      Map<String, String> lib = const {},
+      Map<String, String>? platform,
+    }) => [
+      for (final violation in checkFiles(
+        _project({product: productMd.isEmpty ? phone : productMd, ...lib}),
+        platformFiles:
+            platform ??
+            {
+              'ios/Runner.xcodeproj/project.pbxproj': pbxproj(family),
+              'ios/Runner/Info.plist': plist(arrays),
+              'android/app/src/main/AndroidManifest.xml': manifest(lock),
+            },
+      ))
+        '${violation.path}:${violation.line}: ${violation.rule}',
+    ];
+
+    test('is clean when the platform settings match a phone', () {
+      expect(devices(), isEmpty);
+    });
+
+    test('is skipped without product.md', () {
+      expect(checkFiles(_project()), isEmpty);
+    });
+
+    test('reports a malformed table and checks nothing else', () {
+      expect(devices(productMd: table('| watch | portrait |\n'), family: '9'), [
+        startsWith('doc/spec/product.md:7: devices: unknown device "watch"'),
+      ]);
+    });
+
+    test('reports a device family of iPad on a phone', () {
+      expect(devices(family: '"1,2"'), [
+        startsWith(
+          'ios/Runner.xcodeproj/project.pbxproj:2: devices: '
+          'TARGETED_DEVICE_FAMILY is 1,2, the declared devices need 1',
+        ),
+        startsWith('ios/Runner.xcodeproj/project.pbxproj:5: devices:'),
+      ]);
+    });
+
+    test('accepts phone and tablet with both lists and family 1,2', () {
+      expect(
+        devices(
+          productMd: table(
+            '| phone | portrait, landscape |\n| tablet | portrait, landscape |\n',
+          ),
+          family: '"1,2"',
+          arrays: const {
+            'UISupportedInterfaceOrientations': iphone,
+            'UISupportedInterfaceOrientations~ipad': ipad,
+          },
+        ),
+        isEmpty,
+      );
+    });
+
+    test('reports an iPad list without a tablet and a missing iPhone list', () {
+      expect(
+        devices(arrays: const {'UISupportedInterfaceOrientations~ipad': ipad}),
+        [
+          startsWith(
+            'ios/Runner/Info.plist:1: devices: no '
+            'UISupportedInterfaceOrientations; list',
+          ),
+          startsWith(
+            'ios/Runner/Info.plist:2: devices: '
+            'UISupportedInterfaceOrientations~ipad lists orientations of a '
+            'device that is not declared',
+          ),
+        ],
+      );
+    });
+
+    test('reports an iPhone list that differs from the declaration', () {
+      expect(
+        devices(
+          productMd: table('| phone | portrait |\n'),
+          lock: ' android:screenOrientation="portrait"',
+        ),
+        [
+          startsWith(
+            'ios/Runner/Info.plist:2: devices: '
+            'UISupportedInterfaceOrientations lists',
+          ),
+        ],
+      );
+    });
+
+    test('needs the Android lock for one orientation and none for two', () {
+      expect(
+        devices(
+          productMd: table('| phone | portrait |\n'),
+          arrays: const {
+            'UISupportedInterfaceOrientations': ['Portrait'],
+          },
+        ),
+        [
+          startsWith(
+            'android/app/src/main/AndroidManifest.xml:1: devices: the '
+            'activity needs android:screenOrientation="portrait"',
+          ),
+        ],
+      );
+      expect(devices(lock: ' android:screenOrientation="portrait"'), [
+        startsWith(
+          'android/app/src/main/AndroidManifest.xml:2: devices: '
+          'android:screenOrientation locks an orientation',
+        ),
+      ]);
+    });
+
+    test('reports setPreferredOrientations in lib code only', () {
+      expect(
+        devices(
+          lib: const {
+            'lib/app/app.dart':
+                '// setPreferredOrientations\nvoid f() {\n'
+                '  SystemChrome.setPreferredOrientations([]);\n}\n',
+          },
+        ),
+        [startsWith('lib/app/app.dart:3: devices: setPreferredOrientations')],
+      );
+    });
+
+    test('reports missing platform files', () {
+      expect(devices(platform: const {}), hasLength(3));
+    });
+  });
+
   group('run', () {
     late Directory root;
 
@@ -1146,6 +1314,33 @@ void main() {
 
       expect(run(root, out), 0);
       expect(out.toString(), contains('No spec violations.'));
+    });
+
+    test('reads the platform files for the devices rule', () {
+      writeFiles(
+        _project({
+          'doc/spec/product.md':
+              '# Product\n\n## Devices\n\n| Device | Orientations |\n'
+              '|---|---|\n| phone | portrait |\n',
+          'ios/Runner.xcodeproj/project.pbxproj':
+              'TARGETED_DEVICE_FAMILY = 1;\n',
+          'ios/Runner/Info.plist':
+              '<key>UISupportedInterfaceOrientations</key>\n<array>\n'
+              '<string>UIInterfaceOrientationPortrait</string>\n</array>\n',
+          'android/app/src/main/AndroidManifest.xml': '<activity>\n',
+        }),
+      );
+      final out = StringBuffer();
+
+      expect(run(root, out), 1);
+      expect(
+        out.toString(),
+        contains(
+          'android/app/src/main/AndroidManifest.xml:1: devices: the activity '
+          'needs android:screenOrientation="portrait"',
+        ),
+      );
+      expect(out.toString(), contains('1 spec violation(s).'));
     });
 
     test('never opens a never-read file', () {

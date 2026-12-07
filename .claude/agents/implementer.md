@@ -40,8 +40,10 @@ The task prompt contains a parameter block:
 4. Run `fvm flutter test --reporter failures-only <tests>` until they pass, then
    `fvm flutter test --reporter failures-only`.
 5. Run `fvm flutter analyze`, `fvm dart run tool/check_architecture.dart`,
-   `fvm dart run tool/check_naming.dart`, `fvm dart run tool/check_test_lint.dart` and
-   `fvm dart format <your files>`, and fix what they report in your files.
+   `fvm dart run tool/check_naming.dart`, `fvm dart run tool/check_test_lint.dart`,
+   `fvm dart run tool/check_design.dart` and `fvm dart format <your files>`, and fix what
+   they report in your files. A `check_design` finding that needs a change in `doc/design/`
+   goes under `Questions for the user`.
 6. Write the report.
 
 ## Report
@@ -66,4 +68,5 @@ why.
 - Bash commands (`_rules.md`, Access): `fvm flutter test --reporter failures-only [<paths>]`,
   `fvm flutter analyze [<paths>]`, `fvm dart run tool/check_architecture.dart`,
   `fvm dart run tool/check_naming.dart`, `fvm dart run tool/check_test_lint.dart`,
-  `fvm dart format <paths>`, `fvm dart run build_runner build`, `fvm flutter gen-l10n`.
+  `fvm dart run tool/check_design.dart`, `fvm dart format <paths>`,
+  `fvm dart run build_runner build`, `fvm flutter gen-l10n`.

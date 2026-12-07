@@ -1,8 +1,8 @@
 # Tech Stack
 
-**Here:** the approved dependencies with their purpose, the toolchain the starter was last
-verified with, compatibility notes (why a version is held back or what an upgrade needs),
-deferred and excluded packages.
+**Here:** the approved dependencies with their purpose, the core choices with their reasons,
+the toolchain the starter was last verified with, compatibility notes (why a version is held
+back or what an upgrade needs), deferred and excluded packages.
 
 **Not here:** version constraints (`pubspec.yaml`) and resolved versions (`pubspec.lock`); how
 a dependency change is approved (`CLAUDE.md`, Safety); which layer may
@@ -67,12 +67,27 @@ SDK packages: `flutter`, `flutter_localizations`.
 
 SDK packages: `flutter_test`.
 
-## 3. Verified toolchain
+## 3. Core choices
 
-Verified on 2026-11-26: every step of [doc/workflow.md](../workflow.md), Verification, passed
-on this Flutter version. The Verification does not build the app, so the Android and iOS
-rows are what the repository and the developer's machine set on that date, not a build made
-on it. The compatibility notes below and the version-dependent values in
+Packages that shape the architecture, where another package could have been chosen. A
+project that replaces one edits its row in the same change. `—` means no trigger is known.
+
+| Choice | Why | Not chosen | Revisit when |
+|---|---|---|---|
+| `flutter_bloc` + `bloc_concurrency` | Every state change is an event, so each handler states its concurrency policy with a transformer ([architecture.md](architecture.md), State management), events are logged by `talker_bloc_logger`, and `bloc_test` checks transitions | Riverpod; `Cubit` (no events, so no transformers) | Only for the whole app: a second state library beside it splits the patterns |
+| `get_it` + `injectable` | Classes take plain constructor parameters and never see the container; registration is generated from annotations next to each class | Riverpod providers as DI; wiring by hand in `app/` | — |
+| `go_router` + `go_router_builder` | Typed routes that take ids, a top-level redirect, and a stateful shell route for the bottom navigation ([architecture.md](architecture.md), Routing) | `auto_route`; Navigator 2.0 by hand | — |
+| `dio` + `retrofit` | Interceptors carry the token refresh, the retry and the logs ([implementation/network.md](implementation/network.md)); tests fake its `HttpClientAdapter`; retrofit generates the clients | `http`; `chopper` | — |
+| `hive_ce` | Records are JSON strings read by key, with no queries, so a key-value store without an SQL schema is enough ([architecture.md](architecture.md), Local storage). The community edition, because the original `hive` has had no stable release since 2.2.3 (pub.dev, checked 2026-12-07) | `hive`; `drift`, `sqflite` | Data needs queries, relations or sorting in storage: `drift` |
+| `talker` | One logger for the app, Dio and Bloc, with an in-app log screen in the dev flavor (SCR-10) | `logger`; `package:logging` | — |
+| `freezed` + `json_serializable` | Sealed unions for states and failures with exhaustive `switch`, and generated JSON for DTOs | `dart_mappable`; Dart records and classes by hand | — |
+
+## 4. Verified toolchain
+
+Verified on 2026-12-05: every command step of [doc/workflow.md](../workflow.md),
+Verification, passed on this Flutter version. Those steps do not build the app, so the
+Android and iOS rows are what the repository and the developer's machine set on that date,
+not a build made on it. The compatibility notes below and the version-dependent values in
 [guide/setup.md](../guide/setup.md) hold for this toolchain.
 
 `.fvmrc` tracks `stable` ([guide/setup.md](../guide/setup.md), FVM), so a newer Flutter may
@@ -83,8 +98,8 @@ versions ([guide/ci.md](../guide/ci.md), Dependabot).
 
 | Tool | Version | Set by |
 |---|---|---|
-| Flutter | 3.50.1 | `.fvmrc` (`stable`) |
-| Dart | 3.14.0 | Flutter |
+| Flutter | 3.50.2 | `.fvmrc` (`stable`) |
+| Dart | 3.14.2 | Flutter |
 | FVM | 4.3.1 | the developer's machine |
 | Gradle | 9.5.0 | `android/gradle/wrapper/gradle-wrapper.properties` |
 | Android Gradle Plugin | 9.3.1 | `android/settings.gradle.kts` |
@@ -98,18 +113,24 @@ versions ([guide/ci.md](../guide/ci.md), Dependabot).
 | Xcode | 27.2 | the developer's machine |
 | iOS Swift packages | resolved versions | `ios/Runner.xcworkspace/xcshareddata/swiftpm/Package.resolved` |
 | FlutterFire CLI | 1.4.1 | the developer's machine ([guide/setup.md](../guide/setup.md), Firebase) |
+| libwebp (`cwebp`) | 1.6.0 | the developer's machine ([guide/setup.md](../guide/setup.md), Design mockups) |
+| chrome-headless-shell | 158.0.8127.107 | the developer's machine ([guide/setup.md](../guide/setup.md), Design mockups) |
 
 Platform levels (`minSdk`, `compileSdk`, `targetSdk`, iOS deployment target):
 [guide/setup.md](../guide/setup.md), Platforms.
 
-## 4. Compatibility notes
+## 5. Compatibility notes
 
 - **`build_runner` is held back** at 2.16.x (resolved on the verified Flutter version:
   `build_runner` 2.16.1, `freezed` 4.0.3, analyzer 14.1.0). `build_runner` 2.17.1 moved to
   `build` 5, which `injectable_generator` (up to 3.1.3) does not support; 2.17.0 is retracted.
   Revisit when `injectable_generator` is upgraded.
 - **material_ui** replaces `package:flutter/material.dart`, which the verified Flutter version
-  reports as deprecated.
+  reports as deprecated. From Flutter 3.50.2, gen-l10n imports `material_ui` in
+  `lib/l10n/gen/app_localizations.dart`, so `l10n` may import it
+  ([architecture.md](architecture.md), Import rules), and its `localizationsDelegates` no
+  longer hold the legacy translations of `flutter_localizations`, so
+  `appLocalizationsDelegates` lists them itself (checked 2026-12-05).
   Every `MaterialApp`, in the app and in tests, takes `appLocalizationsDelegates`
   (`presentation/_shared/l10n`): the translations of both libraries, because
   `material_ui` widgets do not read those of the legacy one. `talker_flutter`
@@ -159,11 +180,11 @@ Platform levels (`minSdk`, `compileSdk`, `targetSdk`, iOS deployment target):
   when scheduled notifications are not used (package README). It is enabled in
   `android/app/build.gradle.kts` (`desugar_jdk_libs` version from the package README).
 
-## 5. Deferred
+## 6. Deferred
 
 - `connectivity_plus`, only if an offline banner is needed.
 
-## 6. Intentionally not included
+## 7. Intentionally not included
 
 - **`hive_ce_generator` (^1.12.0):** Hive stores JSON strings produced by DTOs
   ([architecture.md](architecture.md), Local storage), so no type adapters are generated.

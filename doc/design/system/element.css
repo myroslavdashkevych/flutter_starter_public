@@ -1,0 +1,87 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&display=block');
+
+/* Reference styles of the previews: each class draws one Material element the way AppTheme styles it. */
+body { margin: 0; font-family: var(--font-sans); background: var(--surface); color: var(--on-surface); -webkit-font-smoothing: antialiased; }
+.fs-pad { padding: var(--content); }
+.fs-row { display: flex; flex-wrap: wrap; gap: var(--item); align-items: center; padding: var(--content); }
+.fs-col { display: flex; flex-direction: column; gap: var(--item); padding: var(--content); max-width: 360px; }
+.fs-caption { font-family: var(--font-mono); font-size: 11px; line-height: 16px; font-weight: 500; color: var(--on-surface-variant); }
+.fs-icon { font-family: 'Material Symbols Outlined'; font-size: 24px; line-height: 1; font-variation-settings: 'FILL' 0; user-select: none; }
+.fs-icon.fill { font-variation-settings: 'FILL' 1; }
+
+/* Buttons: FilledButton, TextButton, OutlinedButton. Height 40, radius control, label-large. */
+.fs-btn { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 500; height: 40px; padding: 0 var(--content); border-radius: var(--control); border: 0; background: none; cursor: pointer; display: inline-flex; align-items: center; gap: var(--inline); }
+.fs-btn-filled { background: var(--primary); color: var(--on-primary); padding: 0 24px; }
+.fs-btn-filled.block { width: 100%; justify-content: center; }
+.fs-btn-text { color: var(--primary); padding: 0 12px; }
+.fs-btn-destructive { color: var(--error); padding: 0 12px; }
+.fs-btn-outlined { color: var(--primary); border: var(--border) solid var(--outline); padding: 0 24px; }
+.fs-btn[disabled] { opacity: .38; cursor: default; }
+.fs-btn-filled[disabled] { opacity: 1; background: color-mix(in srgb, var(--on-surface) 12%, transparent); color: color-mix(in srgb, var(--on-surface) 38%, transparent); }
+
+/* Sign-in buttons: brand values. */
+.fs-google { width: 100%; height: var(--sign-in-button-height); border-radius: calc(var(--sign-in-button-height) / 2); background: var(--google-button); color: var(--on-google-button); border: var(--border) solid var(--google-button-outline); display: flex; align-items: center; justify-content: center; gap: var(--google-button-android-padding-gap); font-family: var(--font-sans); font-size: 14px; font-weight: 500; }
+.fs-google svg { width: var(--google-logo); height: var(--google-logo); }
+.fs-apple { width: 100%; height: var(--sign-in-button-height); border-radius: calc(var(--sign-in-button-height) / 2); background: #fff; color: #000; border: var(--border) solid #000; display: flex; align-items: center; justify-content: center; gap: 6px; font-family: -apple-system, system-ui, sans-serif; font-size: 17px; font-weight: 500; }
+[data-theme="dark"] .fs-apple { border-color: #fff; }
+
+/* Text field: outlined, radius control, outline border, primary when focused, error lines. */
+.fs-field { position: relative; }
+.fs-field .box { height: 56px; border: var(--border) solid var(--outline); border-radius: var(--control); display: flex; align-items: center; padding: 0 var(--content); font-size: 16px; line-height: 24px; color: var(--on-surface); }
+.fs-field .label { position: absolute; top: -8px; left: 12px; padding: 0 4px; background: var(--surface); font-size: 12px; line-height: 16px; color: var(--on-surface-variant); }
+.fs-field .trail { margin-left: auto; color: var(--on-surface-variant); }
+.fs-field.focused .box { border: 2px solid var(--primary); }
+.fs-field.focused .label { color: var(--primary); }
+.fs-field.error .box { border-color: var(--error); }
+.fs-field.error .label { color: var(--error); }
+.fs-field .help { font-size: 12px; line-height: 16px; padding: 4px var(--content) 0; color: var(--error); }
+
+/* Dialog: surface, 1px outline-variant hairline, radius container, no shadow. */
+.fs-scrim { background: color-mix(in srgb, var(--scrim) 32%, transparent); padding: 24px; display: flex; justify-content: center; }
+.fs-dialog { background: var(--surface); border: var(--border) solid var(--outline-variant); border-radius: var(--container); padding: 24px 24px 16px; max-width: 312px; }
+.fs-dialog h2 { margin: 0 0 var(--item); font-size: 24px; line-height: 32px; font-weight: 600; }
+.fs-dialog p { margin: 0; font-size: 14px; line-height: 20px; color: var(--on-surface-variant); }
+.fs-dialog .actions { display: flex; justify-content: flex-end; gap: var(--inline); margin-top: 24px; }
+
+/* SnackBar: floating, inverse-surface, radius control. */
+.fs-snack { background: var(--inverse-surface); color: var(--on-inverse-surface); border-radius: var(--control); padding: 14px var(--content); font-size: 14px; line-height: 20px; display: flex; align-items: center; gap: var(--inline); max-width: 400px; }
+.fs-snack .action { margin-left: auto; color: var(--inverse-primary); font-weight: 500; }
+
+/* App bar and navigation bar: surface with a hairline, no elevation, no tint. */
+.fs-appbar { height: 64px; display: flex; align-items: center; gap: var(--content); padding: 0 var(--content); border-bottom: var(--border) solid var(--outline-variant); background: var(--surface); }
+.fs-appbar .title { font-size: 22px; line-height: 28px; font-weight: 600; }
+.fs-navbar { height: 80px; display: flex; border-top: var(--border) solid var(--outline-variant); background: var(--surface); }
+.fs-navbar .dest { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--on-surface-variant); }
+.fs-navbar .ind { width: 64px; height: 32px; border-radius: var(--control); display: flex; align-items: center; justify-content: center; }
+.fs-navbar .sel .ind { background: var(--secondary-container); color: var(--on-secondary-container); }
+.fs-navbar .lab { font-family: var(--font-mono); font-size: 12px; line-height: 16px; font-weight: 500; }
+.fs-navbar .sel .lab { color: var(--on-surface); }
+
+/* List tiles: hairline dividers between tiles. */
+.fs-tile { display: flex; align-items: center; gap: var(--content); padding: 8px var(--content) 8px var(--content); min-height: 56px; border-bottom: var(--border) solid var(--outline-variant); }
+.fs-tile .txt { flex: 1; min-width: 0; }
+.fs-tile .t { font-size: 16px; line-height: 24px; font-weight: 500; }
+.fs-tile .s { font-size: 14px; line-height: 20px; color: var(--on-surface-variant); }
+.fs-thumb { width: var(--thumbnail); height: var(--thumbnail); border-radius: var(--image); background: var(--surface-container-highest); overflow: hidden; flex: none; display: flex; align-items: center; justify-content: center; color: var(--outline); }
+.fs-thumb.photo { background: var(--primary-container); }
+.fs-icon-btn { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: var(--on-surface-variant); border-radius: 50%; }
+.fs-icon-btn.on { color: var(--primary); }
+.fs-section { font-size: 16px; line-height: 24px; font-weight: 500; color: var(--primary); padding: var(--section) var(--content) var(--inline); }
+.fs-switch { width: 52px; height: 32px; border-radius: 16px; background: var(--primary); position: relative; flex: none; }
+.fs-switch::after { content: ''; position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--on-primary); }
+.fs-switch.off { background: var(--surface-container-highest); border: 2px solid var(--outline); box-sizing: border-box; }
+.fs-switch.off::after { left: 6px; right: auto; top: 6px; width: 16px; height: 16px; background: var(--outline); }
+.fs-radio { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--on-surface-variant); box-sizing: border-box; flex: none; }
+.fs-radio.on { border-color: var(--primary); background: radial-gradient(var(--primary) 0 4px, transparent 5px); }
+
+/* Card: flat, hairline, radius container. */
+.fs-card { border: var(--border) solid var(--outline-variant); border-radius: var(--container); padding: var(--content); display: flex; flex-direction: column; gap: var(--item); background: var(--surface); }
+
+/* State views. */
+.fs-state { display: flex; flex-direction: column; align-items: center; gap: var(--item); padding: var(--content); text-align: center; font-size: 14px; line-height: 20px; flex: 1; min-width: 180px; border: var(--border) dashed var(--outline-variant); border-radius: var(--container); }
+.fs-state.empty { padding: var(--empty-state); }
+.fs-state.secondary { gap: var(--inline); }
+.fs-spinner { width: 40px; height: 40px; border-radius: 50%; border: 4px solid var(--secondary-container); border-top-color: var(--primary); box-sizing: border-box; }
+.fs-linear { height: 4px; background: var(--secondary-container); position: relative; overflow: hidden; width: 100%; }
+.fs-linear::after { content: ''; position: absolute; left: 20%; width: 40%; top: 0; bottom: 0; background: var(--primary); }
+.fs-error-text { color: var(--error); font-size: 14px; line-height: 20px; }

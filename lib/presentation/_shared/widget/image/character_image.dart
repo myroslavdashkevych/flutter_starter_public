@@ -7,9 +7,17 @@ import 'package:material_ui/material_ui.dart';
 /// burst of requests (`retry-after: 10`) and a visible image would otherwise
 /// stay broken until it is rebuilt.
 class CharacterImage extends StatefulWidget {
-  const CharacterImage({required this.url, this.cacheManager, super.key});
+  const CharacterImage({
+    required this.url,
+    this.borderRadius,
+    this.cacheManager,
+    super.key,
+  });
 
   final String url;
+
+  /// Rounds the corners of the image and of its placeholder.
+  final BorderRadius? borderRadius;
 
   /// Replaces the default cache manager in tests.
   final BaseCacheManager? cacheManager;
@@ -53,7 +61,7 @@ class _CharacterImageState extends State<CharacterImage> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    return ColoredBox(
+    final image = ColoredBox(
       color: colorScheme.surfaceContainerHighest,
       child: CachedNetworkImage(
         // A new key starts a new download: a failed one is not kept in memory.
@@ -70,5 +78,8 @@ class _CharacterImageState extends State<CharacterImage> {
         },
       ),
     );
+    final borderRadius = widget.borderRadius;
+    if (borderRadius == null) return image;
+    return ClipRRect(borderRadius: borderRadius, child: image);
   }
 }

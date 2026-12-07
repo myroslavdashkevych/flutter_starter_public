@@ -1,0 +1,335 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-06T15:00:00Z"
+  },
+  "title": "flutter_starter — profile",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "designSystems": [
+    {
+      "title": "flutter_starter",
+      "namespace": "flutterstarter",
+      "artifact": "https://claude.ai/artifact/your-design-system",
+      "version": "1796542516-b990",
+      "copiedAt": "2026-12-06T15:00:00Z"
+    }
+  ],
+  "boards": {
+    "Main.dc.html": {
+      "x": -520,
+      "y": 300,
+      "w": 440,
+      "h": 780,
+      "title": "Profile: cover"
+    },
+    "profile--unknown.dc.html": {
+      "x": 0,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "profile--unknown"
+    },
+    "profile--unknown--dark.dc.html": {
+      "x": 0,
+      "y": 2748,
+      "w": 390,
+      "h": 844,
+      "title": "profile--unknown--dark"
+    },
+    "profile--guest.dc.html": {
+      "x": 470,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "profile--guest"
+    },
+    "profile--guest--dark.dc.html": {
+      "x": 470,
+      "y": 2748,
+      "w": 390,
+      "h": 844,
+      "title": "profile--guest--dark"
+    },
+    "profile--unverified.dc.html": {
+      "x": 940,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "profile--unverified"
+    },
+    "profile--unverified--dark.dc.html": {
+      "x": 940,
+      "y": 2748,
+      "w": 390,
+      "h": 844,
+      "title": "profile--unverified--dark"
+    },
+    "profile--verified.dc.html": {
+      "x": 1410,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "profile--verified"
+    },
+    "profile--verified--dark.dc.html": {
+      "x": 1410,
+      "y": 2748,
+      "w": 390,
+      "h": 844,
+      "title": "profile--verified--dark"
+    },
+    "profile--sign-out-dialog.dc.html": {
+      "x": 1880,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "profile--sign-out-dialog"
+    },
+    "profile--sign-out-dialog--dark.dc.html": {
+      "x": 1880,
+      "y": 2748,
+      "w": 390,
+      "h": 844,
+      "title": "profile--sign-out-dialog--dark"
+    },
+    "profile--sign-out-failure.dc.html": {
+      "x": 2350,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "profile--sign-out-failure"
+    },
+    "profile--sign-out-failure--dark.dc.html": {
+      "x": 2350,
+      "y": 2748,
+      "w": 390,
+      "h": 844,
+      "title": "profile--sign-out-failure--dark"
+    },
+    "profile--delete-password-dialog.dc.html": {
+      "x": 2820,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "profile--delete-password-dialog"
+    },
+    "profile--delete-password-dialog--dark.dc.html": {
+      "x": 2820,
+      "y": 2748,
+      "w": 390,
+      "h": 844,
+      "title": "profile--delete-password-dialog--dark"
+    },
+    "profile--delete-provider-dialog.dc.html": {
+      "x": 3290,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "profile--delete-provider-dialog"
+    },
+    "profile--delete-provider-dialog--dark.dc.html": {
+      "x": 3290,
+      "y": 2748,
+      "w": 390,
+      "h": 844,
+      "title": "profile--delete-provider-dialog--dark"
+    },
+    "profile--delete-failure.dc.html": {
+      "x": 3760,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "profile--delete-failure"
+    },
+    "profile--delete-failure--dark.dc.html": {
+      "x": 3760,
+      "y": 2748,
+      "w": 390,
+      "h": 844,
+      "title": "profile--delete-failure--dark"
+    },
+    "sign-in-method--list.dc.html": {
+      "x": 0,
+      "y": 1524,
+      "w": 390,
+      "h": 844,
+      "title": "sign-in-method--list"
+    },
+    "sign-in-method--list--dark.dc.html": {
+      "x": 0,
+      "y": 3972,
+      "w": 390,
+      "h": 844,
+      "title": "sign-in-method--list--dark"
+    },
+    "sign-in-method--link-dialog.dc.html": {
+      "x": 470,
+      "y": 1524,
+      "w": 390,
+      "h": 844,
+      "title": "sign-in-method--link-dialog"
+    },
+    "sign-in-method--link-dialog--dark.dc.html": {
+      "x": 470,
+      "y": 3972,
+      "w": 390,
+      "h": 844,
+      "title": "sign-in-method--link-dialog--dark"
+    },
+    "sign-in-method--link-progress.dc.html": {
+      "x": 940,
+      "y": 1524,
+      "w": 390,
+      "h": 844,
+      "title": "sign-in-method--link-progress"
+    },
+    "sign-in-method--link-progress--dark.dc.html": {
+      "x": 940,
+      "y": 3972,
+      "w": 390,
+      "h": 844,
+      "title": "sign-in-method--link-progress--dark"
+    },
+    "sign-in-method--link-failure.dc.html": {
+      "x": 1410,
+      "y": 1524,
+      "w": 390,
+      "h": 844,
+      "title": "sign-in-method--link-failure"
+    },
+    "sign-in-method--link-failure--dark.dc.html": {
+      "x": 1410,
+      "y": 3972,
+      "w": 390,
+      "h": 844,
+      "title": "sign-in-method--link-failure--dark"
+    },
+    "sign-in-method--unlink-dialog.dc.html": {
+      "x": 1880,
+      "y": 1524,
+      "w": 390,
+      "h": 844,
+      "title": "sign-in-method--unlink-dialog"
+    },
+    "sign-in-method--unlink-dialog--dark.dc.html": {
+      "x": 1880,
+      "y": 3972,
+      "w": 390,
+      "h": 844,
+      "title": "sign-in-method--unlink-dialog--dark"
+    },
+    "sign-in-method--add-password-dialog.dc.html": {
+      "x": 2350,
+      "y": 1524,
+      "w": 390,
+      "h": 844,
+      "title": "sign-in-method--add-password-dialog"
+    },
+    "sign-in-method--add-password-dialog--dark.dc.html": {
+      "x": 2350,
+      "y": 3972,
+      "w": 390,
+      "h": 844,
+      "title": "sign-in-method--add-password-dialog--dark"
+    },
+    "sign-in-method--change-password-dialog.dc.html": {
+      "x": 2820,
+      "y": 1524,
+      "w": 390,
+      "h": 844,
+      "title": "sign-in-method--change-password-dialog"
+    },
+    "sign-in-method--change-password-dialog--dark.dc.html": {
+      "x": 2820,
+      "y": 3972,
+      "w": 390,
+      "h": 844,
+      "title": "sign-in-method--change-password-dialog--dark"
+    },
+    "sign-in-method--change-email-dialog.dc.html": {
+      "x": 3290,
+      "y": 1524,
+      "w": 390,
+      "h": 844,
+      "title": "sign-in-method--change-email-dialog"
+    },
+    "sign-in-method--change-email-dialog--dark.dc.html": {
+      "x": 3290,
+      "y": 3972,
+      "w": 390,
+      "h": 844,
+      "title": "sign-in-method--change-email-dialog--dark"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "profile--unknown.dc.html",
+    "profile--guest.dc.html",
+    "profile--unverified.dc.html",
+    "profile--verified.dc.html",
+    "profile--sign-out-dialog.dc.html",
+    "profile--sign-out-failure.dc.html",
+    "profile--delete-password-dialog.dc.html",
+    "profile--delete-provider-dialog.dc.html",
+    "profile--delete-failure.dc.html",
+    "sign-in-method--list.dc.html",
+    "sign-in-method--link-dialog.dc.html",
+    "sign-in-method--link-progress.dc.html",
+    "sign-in-method--link-failure.dc.html",
+    "sign-in-method--unlink-dialog.dc.html",
+    "sign-in-method--add-password-dialog.dc.html",
+    "sign-in-method--change-password-dialog.dc.html",
+    "sign-in-method--change-email-dialog.dc.html",
+    "profile--unknown--dark.dc.html",
+    "profile--guest--dark.dc.html",
+    "profile--unverified--dark.dc.html",
+    "profile--verified--dark.dc.html",
+    "profile--sign-out-dialog--dark.dc.html",
+    "profile--sign-out-failure--dark.dc.html",
+    "profile--delete-password-dialog--dark.dc.html",
+    "profile--delete-provider-dialog--dark.dc.html",
+    "profile--delete-failure--dark.dc.html",
+    "sign-in-method--list--dark.dc.html",
+    "sign-in-method--link-dialog--dark.dc.html",
+    "sign-in-method--link-progress--dark.dc.html",
+    "sign-in-method--link-failure--dark.dc.html",
+    "sign-in-method--unlink-dialog--dark.dc.html",
+    "sign-in-method--add-password-dialog--dark.dc.html",
+    "sign-in-method--change-password-dialog--dark.dc.html",
+    "sign-in-method--change-email-dialog--dark.dc.html"
+  ],
+  "notes": {
+    "lightprofile": {
+      "x": 0,
+      "y": 0,
+      "text": "profile · light",
+      "kind": "title1",
+      "maxW": 4150
+    },
+    "lightsigninmethod": {
+      "x": 0,
+      "y": 1224,
+      "text": "sign-in-method · light",
+      "kind": "title1",
+      "maxW": 3680
+    },
+    "darkprofile": {
+      "x": 0,
+      "y": 2448,
+      "text": "profile · dark",
+      "kind": "title1",
+      "maxW": 4150
+    },
+    "darksigninmethod": {
+      "x": 0,
+      "y": 3672,
+      "text": "sign-in-method · dark",
+      "kind": "title1",
+      "maxW": 3680
+    }
+  }
+}

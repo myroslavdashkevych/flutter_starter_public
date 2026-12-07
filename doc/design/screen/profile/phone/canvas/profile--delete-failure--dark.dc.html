@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Profile, delete error, dark</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="ds/flutterstarter/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.fs-navbar .dest{border:0;background:none;padding:0;font:inherit;cursor:pointer}
+.fs-icon-btn{border:0;background:none;padding:0;cursor:pointer}
+.fs-btn{box-sizing:border-box}
+.fs-btn-text[disabled],.fs-btn-destructive[disabled]{opacity:1;color:color-mix(in srgb,var(--on-surface) 38%,transparent)}
+.fs-field .box{box-sizing:border-box}
+.fs-field.empty .box{color:var(--on-surface-variant)}
+.fs-field.off .box{border-color:color-mix(in srgb,var(--on-surface) 12%,transparent);color:color-mix(in srgb,var(--on-surface) 38%,transparent)}
+.fs-field.off .label,.fs-field.off .trail{color:color-mix(in srgb,var(--on-surface) 38%,transparent)}
+.fs-tile.off .t,.fs-tile.off .fs-icon{color:color-mix(in srgb,var(--on-surface) 38%,transparent)}
+</style>
+</helmet>
+<div data-theme="dark" style="width: 390px; height: 844px; position: relative; display: flex; flex-direction: column; background: var(--surface); color: var(--on-surface); font-family: var(--font-sans); overflow: hidden">
+<header class="fs-appbar" style="flex: none; padding: 0 var(--content)"><h1 class="title" style="margin: 0; font-size: 22px; line-height: 28px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Profile</h1></header>
+<main style="flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; overflow: hidden">
+<div style="padding: var(--content) 0; display: flex; flex-direction: column">
+<div class="fs-tile" style="border-bottom: 0; padding: 8px 24px 8px 16px; min-height: 72px; box-sizing: border-box"><span class="fs-icon" aria-hidden="true" style="color: var(--on-surface-variant)">email</span><div class="txt"><div class="t">Email</div><div class="s">rick@example.com</div></div></div>
+<div style="flex: none; height: var(--border); background: var(--outline-variant)"></div>
+<div class="fs-tile" style="border-bottom: 0; padding: 8px 24px 8px 16px; min-height: 56px; box-sizing: border-box"><span class="fs-icon" aria-hidden="true" style="color: var(--on-surface-variant)">favorite_border</span><div class="txt"><div class="t">Favorites</div></div></div>
+<div style="flex: none; height: var(--border); background: var(--outline-variant)"></div>
+<div class="fs-tile" style="border-bottom: 0; padding: 8px 24px 8px 16px; min-height: 56px; box-sizing: border-box"><span class="fs-icon" aria-hidden="true" style="color: var(--on-surface-variant)">key</span><div class="txt"><div class="t">Sign-in methods</div></div></div>
+<div style="flex: none; height: var(--border); background: var(--outline-variant)"></div>
+<div class="fs-tile" style="border-bottom: 0; padding: 8px 24px 8px 16px; min-height: 56px; box-sizing: border-box"><span class="fs-icon" aria-hidden="true" style="color: var(--on-surface-variant)">logout</span><div class="txt"><div class="t">Sign out</div></div></div>
+<div style="flex: none; height: var(--border); background: var(--outline-variant)"></div>
+<div class="fs-tile" style="border-bottom: 0; padding: 8px 24px 8px 16px; min-height: 56px; box-sizing: border-box"><span class="fs-icon" aria-hidden="true" style="color: var(--on-surface-variant)">delete_outline</span><div class="txt"><div class="t">Delete account</div></div></div>
+</div>
+</main>
+<nav class="fs-navbar" style="flex: none" aria-label="Main">
+<button class="dest"><span class="ind"><span class="fs-icon" aria-hidden="true">list</span></span><span class="lab">Characters</span></button>
+<button class="dest sel" aria-current="page"><span class="ind"><span class="fs-icon fill" aria-hidden="true">person</span></span><span class="lab">Profile</span></button>
+<button class="dest"><span class="ind"><span class="fs-icon" aria-hidden="true">settings</span></span><span class="lab">Settings</span></button>
+</nav>
+<div style="position: absolute; inset: 0; background: color-mix(in srgb, #000 54%, transparent); display: flex; align-items: center; justify-content: center; padding: 24px 40px">
+<div role="dialog" aria-label="Delete account?" style="width: 310px; box-sizing: border-box; background: var(--surface); border: var(--border) solid var(--outline-variant); border-radius: var(--container); padding: 24px">
+<h2 style="margin: 0; font-size: 24px; line-height: 32px; font-weight: 600">Delete account?</h2>
+<div style="margin-top: 16px; display: flex; flex-direction: column; gap: var(--item)">
+<p style="margin: 0; font-size: 14px; line-height: 20px">This permanently deletes your account and cannot be undone. Enter your password to confirm.</p>
+<div class="fs-field error"><div class="box">••••••••<span class="trail"><span class="fs-icon" aria-hidden="true">visibility</span></span></div><div class="label">Password</div><div class="help">Wrong email or password.</div></div>
+</div>
+<div style="margin-top: 24px; display: flex; justify-content: flex-end; gap: var(--inline)"><button class="fs-btn fs-btn-text">Cancel</button><button class="fs-btn fs-btn-destructive">Delete</button></div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

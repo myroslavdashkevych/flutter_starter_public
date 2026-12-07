@@ -1,0 +1,38 @@
+{
+  "inputs": {
+    "assets/font/inter/Inter_18pt-Medium.ttf": "94b8d9717470f375",
+    "assets/font/inter/Inter_18pt-Regular.ttf": "6ef17ea5a26f9780",
+    "assets/font/inter/Inter_18pt-SemiBold.ttf": "bad98e95167cd80c",
+    "assets/font/jetbrains_mono/JetBrainsMono-Medium.ttf": "f2b42af0a18dc41a",
+    "doc/design/screen/auth/phone/canvas/canvas.json": "a4f4d6605818e993",
+    "doc/design/screen/auth/phone/canvas/reset-password--form--dark.dc.html": "f3aa2808a98bc287",
+    "doc/design/screen/auth/phone/canvas/reset-password--form.dc.html": "1dee0e18d6a0a0a7",
+    "doc/design/screen/auth/phone/canvas/reset-password--reset-failure--dark.dc.html": "d7effa944f7cf701",
+    "doc/design/screen/auth/phone/canvas/reset-password--reset-failure.dc.html": "39607f4e29a6a0e1",
+    "doc/design/screen/auth/phone/canvas/reset-password--reset-progress--dark.dc.html": "1560146daa904f9d",
+    "doc/design/screen/auth/phone/canvas/reset-password--reset-progress.dc.html": "1bd226516997257d",
+    "doc/design/screen/auth/phone/canvas/reset-password--reset-success--dark.dc.html": "46345f62e30c176e",
+    "doc/design/screen/auth/phone/canvas/reset-password--reset-success.dc.html": "5c5b6f3eed80ea5c",
+    "doc/design/screen/auth/phone/canvas/sign-in--form--dark.dc.html": "7c6afe0b5e4a92b0",
+    "doc/design/screen/auth/phone/canvas/sign-in--form.dc.html": "de2d13f24430dfd0",
+    "doc/design/screen/auth/phone/canvas/sign-in--pending-link--dark.dc.html": "79babd1d51d5888c",
+    "doc/design/screen/auth/phone/canvas/sign-in--pending-link.dc.html": "07bf485d95060846",
+    "doc/design/screen/auth/phone/canvas/sign-in--provider--dark.dc.html": "e8675e34c79da037",
+    "doc/design/screen/auth/phone/canvas/sign-in--provider.dc.html": "60090a0043d1e2b5",
+    "doc/design/screen/auth/phone/canvas/sign-in--sign-in-failure--dark.dc.html": "3695d9d8b13dad86",
+    "doc/design/screen/auth/phone/canvas/sign-in--sign-in-failure.dc.html": "6d7291eaf2748fe6",
+    "doc/design/screen/auth/phone/canvas/sign-in--sign-in-progress--dark.dc.html": "3d4aae847069b3ec",
+    "doc/design/screen/auth/phone/canvas/sign-in--sign-in-progress.dc.html": "3135e39dd8b8754c",
+    "doc/design/screen/auth/phone/canvas/sign-up--form--dark.dc.html": "5e5ffabbf359e8c3",
+    "doc/design/screen/auth/phone/canvas/sign-up--form.dc.html": "6667b7536a1bed95",
+    "doc/design/screen/auth/phone/canvas/sign-up--sign-up-failure--dark.dc.html": "f31f94ee6ccce558",
+    "doc/design/screen/auth/phone/canvas/sign-up--sign-up-failure.dc.html": "0f0bdc8de3e3f556",
+    "doc/design/screen/auth/phone/canvas/sign-up--sign-up-progress--dark.dc.html": "f9c775fd47558a00",
+    "doc/design/screen/auth/phone/canvas/sign-up--sign-up-progress.dc.html": "07835f284ec97e16",
+    "doc/design/system/element.css": "128bc3bb017787bc",
+    "doc/design/system/tokens.css": "f5a0a39737890367"
+  },
+  "outputs": {
+    "doc/design/screen/auth/phone/sheet.webp": "e74feab1d0cc9934"
+  }
+}

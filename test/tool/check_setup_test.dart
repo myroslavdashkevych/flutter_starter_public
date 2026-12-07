@@ -217,6 +217,57 @@ void main() {
     });
   });
 
+  group('stray-claude', () {
+    late Directory root;
+
+    setUp(() => root = Directory.systemTemp.createTempSync('stray_claude'));
+    tearDown(() => root.deleteSync(recursive: true));
+
+    void createFolders(List<String> paths) {
+      for (final path in paths) {
+        Directory('${root.path}/$path').createSync(recursive: true);
+      }
+    }
+
+    test('warns about every .claude folder below the root, sorted', () {
+      createFolders(['lib/.claude/.cc-writes', 'doc/design/screen/.claude']);
+
+      expect(
+        [for (final warning in checkStrayClaude(root)) '$warning'],
+        [
+          'doc/design/screen/.claude:1: stray-claude: a .claude folder below '
+              'the repository root; only the root one belongs to the '
+              'project: delete it',
+          startsWith('lib/.claude:1: stray-claude:'),
+        ],
+      );
+    });
+
+    test('is clean with only the root .claude and its subfolders', () {
+      createFolders(['.claude/agents', '.claude/worktrees/x/.claude', 'lib']);
+
+      expect(checkStrayClaude(root), isEmpty);
+    });
+
+    test('skips folders that hold no project files', () {
+      createFolders([
+        '.git/.claude',
+        '.dart_tool/.claude',
+        'build/.claude',
+        'ios/Pods/.claude',
+        'android/.gradle/.claude',
+      ]);
+
+      expect(checkStrayClaude(root), isEmpty);
+    });
+
+    test('ignores a file named .claude', () {
+      File('${root.path}/lib/.claude').createSync(recursive: true);
+
+      expect(checkStrayClaude(root), isEmpty);
+    });
+  });
+
   group('run', () {
     late Directory root;
 
@@ -301,6 +352,14 @@ void main() {
       );
 
       expect(out.toString(), contains('this run uses 3.51%25%0A0:'));
+    });
+
+    test('prints the stray-claude warning without failing', () {
+      Directory('${root.path}/lib/.claude').createSync(recursive: true);
+      final out = StringBuffer();
+
+      expect(run(root, out), 0);
+      expect(out.toString(), contains('warning: lib/.claude:1: stray-claude'));
     });
 
     test('skips the toolchain rule without a tech-stack file', () {

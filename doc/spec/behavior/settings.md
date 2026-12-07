@@ -72,13 +72,13 @@ Implementation: [implementation/settings.md](../implementation/settings.md).
 - Route: `/settings` (third tab).
 - States: Appearance (SET-1, SET-2), Privacy (SET-6, SET-9), About (SET-10, SET-11); save
   failure message (SET-5); "Copy link" SnackBar (SET-9).
-- Design: pending
+- Design: doc/design/screen/settings/phone/canvas/settings--sections.dc.html, doc/design/screen/settings/phone/canvas/settings--sections--dark.dc.html, doc/design/screen/settings/phone/canvas/settings--save-failure.dc.html, doc/design/screen/settings/phone/canvas/settings--save-failure--dark.dc.html, doc/design/screen/settings/phone/canvas/settings--open-link-failure.dc.html, doc/design/screen/settings/phone/canvas/settings--open-link-failure--dark.dc.html
 
 ### SCR-10 Logs
 
 - Route: `/settings/logs`, `dev` flavor only (NAV-7, SET-11). Shows `TalkerScreen`.
 - States: the log list provided by `talker_flutter`.
-- Design: pending (a package screen)
+- Design: package (talker_flutter)
 
 ## Implementation notes
 

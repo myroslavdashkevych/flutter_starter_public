@@ -52,5 +52,7 @@
 
 ## Theme
 
-- Material 3, `ColorScheme.fromSeed`, light and dark themes in `presentation/_shared/theme`.
+- Material 3, light and dark themes in `presentation/_shared/theme`, each built from the
+  exact color roles of `doc/design/system/tokens.json` ([guide/setup.md](../../guide/setup.md),
+  Tokens).
 - `system` → `ThemeMode.system`.

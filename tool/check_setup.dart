@@ -6,7 +6,11 @@
 // - store-login: config/prod.json does not enable Google sign-in without
 //   Apple sign-in, which App Store Review Guideline 4.8 requires on iOS
 //   (doc/guide/store-release.md, iOS). It warns while a project has no Apple
-//   Developer Program membership, as a reminder.
+//   Developer Program membership, as a reminder;
+// - stray-claude: no `.claude` folder exists below the repository root other
+//   than the root's own. Claude Code can leave one in a subfolder; git skips it
+//   while it is empty, so only a local run shows it (doc/guide/agent.md, Agent
+//   sandbox).
 // Add new warnings here with a unit test.
 //
 // Usage: fvm dart run tool/check_setup.dart
@@ -20,6 +24,10 @@ import 'src/project.dart';
 const _techStackPath = 'doc/spec/tech-stack.md';
 const _toolchainHeading = 'Verified toolchain';
 const _prodConfigPath = 'config/prod.json';
+const _claudeFolder = '.claude';
+
+/// Folders that hold no project files, so the stray-claude rule skips them.
+const _skippedFolders = {'.git', '.dart_tool', 'build', 'Pods', '.gradle'};
 
 final _heading = RegExp(r'^#{1,6} +(.*?)(?: +#+)? *$');
 final _anyHeading = RegExp(r'^#{1,6} ');
@@ -121,6 +129,37 @@ List<Violation> checkStoreLogin(String prodConfig) {
   ];
 }
 
+/// The stray-claude rule: warns about every `.claude` folder below [root]
+/// other than the root's own, without looking inside the folders of
+/// [_skippedFolders] or inside a `.claude` folder.
+List<Violation> checkStrayClaude(Directory root) {
+  final prefixLength = root.path.length + 1;
+  final warnings = <Violation>[];
+  void visit(Directory folder) {
+    for (final entry in folder.listSync(followLinks: false)) {
+      if (entry is! Directory) continue;
+      final name = entry.path.split(Platform.pathSeparator).last;
+      if (_skippedFolders.contains(name)) continue;
+      if (name != _claudeFolder) {
+        visit(entry);
+      } else if (folder.path != root.path) {
+        warnings.add(
+          Violation(
+            entry.path.substring(prefixLength),
+            1,
+            'stray-claude: a $_claudeFolder folder below the repository root; '
+            'only the root one belongs to the project: delete it',
+          ),
+        );
+      }
+    }
+  }
+
+  visit(root);
+  warnings.sort((a, b) => a.path.compareTo(b.path));
+  return warnings;
+}
+
 /// The versions of the Flutter SDK whose Dart runs this check:
 /// `<flutter>/bin/cache/dart-sdk/bin/dart` reads
 /// `<flutter>/bin/cache/flutter.version.json`. [dartExecutable] defaults to
@@ -156,6 +195,7 @@ int run(
   final warnings = [
     ..._toolchainWarnings(root, readSdk),
     ..._storeLoginWarnings(root),
+    ...checkStrayClaude(root),
   ];
   for (final warning in warnings) {
     out.writeln(

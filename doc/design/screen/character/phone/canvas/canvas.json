@@ -1,0 +1,223 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-06T00:05:00Z"
+  },
+  "title": "flutter_starter — character",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": -520,
+      "y": 300,
+      "w": 440,
+      "h": 584,
+      "title": "Character: cover"
+    },
+    "character-list--loading.dc.html": {
+      "x": 0,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "character-list--loading"
+    },
+    "character-list--loading--dark.dc.html": {
+      "x": 0,
+      "y": 2748,
+      "w": 390,
+      "h": 844,
+      "title": "character-list--loading--dark"
+    },
+    "character-list--empty.dc.html": {
+      "x": 470,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "character-list--empty"
+    },
+    "character-list--empty--dark.dc.html": {
+      "x": 470,
+      "y": 2748,
+      "w": 390,
+      "h": 844,
+      "title": "character-list--empty--dark"
+    },
+    "character-list--list.dc.html": {
+      "x": 940,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "character-list--list"
+    },
+    "character-list--list--dark.dc.html": {
+      "x": 940,
+      "y": 2748,
+      "w": 390,
+      "h": 844,
+      "title": "character-list--list--dark"
+    },
+    "character-list--error.dc.html": {
+      "x": 1410,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "character-list--error"
+    },
+    "character-list--error--dark.dc.html": {
+      "x": 1410,
+      "y": 2748,
+      "w": 390,
+      "h": 844,
+      "title": "character-list--error--dark"
+    },
+    "character-list--next-page-progress.dc.html": {
+      "x": 1880,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "character-list--next-page-progress"
+    },
+    "character-list--next-page-progress--dark.dc.html": {
+      "x": 1880,
+      "y": 2748,
+      "w": 390,
+      "h": 844,
+      "title": "character-list--next-page-progress--dark"
+    },
+    "character-list--next-page-failure.dc.html": {
+      "x": 2350,
+      "y": 300,
+      "w": 390,
+      "h": 844,
+      "title": "character-list--next-page-failure"
+    },
+    "character-list--next-page-failure--dark.dc.html": {
+      "x": 2350,
+      "y": 2748,
+      "w": 390,
+      "h": 844,
+      "title": "character-list--next-page-failure--dark"
+    },
+    "character-detail--loading.dc.html": {
+      "x": 0,
+      "y": 1524,
+      "w": 390,
+      "h": 844,
+      "title": "character-detail--loading"
+    },
+    "character-detail--loading--dark.dc.html": {
+      "x": 0,
+      "y": 3972,
+      "w": 390,
+      "h": 844,
+      "title": "character-detail--loading--dark"
+    },
+    "character-detail--not-found.dc.html": {
+      "x": 470,
+      "y": 1524,
+      "w": 390,
+      "h": 844,
+      "title": "character-detail--not-found"
+    },
+    "character-detail--not-found--dark.dc.html": {
+      "x": 470,
+      "y": 3972,
+      "w": 390,
+      "h": 844,
+      "title": "character-detail--not-found--dark"
+    },
+    "character-detail--loaded.dc.html": {
+      "x": 940,
+      "y": 1524,
+      "w": 390,
+      "h": 844,
+      "title": "character-detail--loaded"
+    },
+    "character-detail--loaded--dark.dc.html": {
+      "x": 940,
+      "y": 3972,
+      "w": 390,
+      "h": 844,
+      "title": "character-detail--loaded--dark"
+    },
+    "character-detail--error.dc.html": {
+      "x": 1410,
+      "y": 1524,
+      "w": 390,
+      "h": 844,
+      "title": "character-detail--error"
+    },
+    "character-detail--error--dark.dc.html": {
+      "x": 1410,
+      "y": 3972,
+      "w": 390,
+      "h": 844,
+      "title": "character-detail--error--dark"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "character-list--loading.dc.html",
+    "character-list--empty.dc.html",
+    "character-list--list.dc.html",
+    "character-list--error.dc.html",
+    "character-list--next-page-progress.dc.html",
+    "character-list--next-page-failure.dc.html",
+    "character-detail--loading.dc.html",
+    "character-detail--not-found.dc.html",
+    "character-detail--loaded.dc.html",
+    "character-detail--error.dc.html",
+    "character-list--loading--dark.dc.html",
+    "character-list--empty--dark.dc.html",
+    "character-list--list--dark.dc.html",
+    "character-list--error--dark.dc.html",
+    "character-list--next-page-progress--dark.dc.html",
+    "character-list--next-page-failure--dark.dc.html",
+    "character-detail--loading--dark.dc.html",
+    "character-detail--not-found--dark.dc.html",
+    "character-detail--loaded--dark.dc.html",
+    "character-detail--error--dark.dc.html"
+  ],
+  "notes": {
+    "lightcharacterlist": {
+      "x": 0,
+      "y": 0,
+      "text": "character-list · light",
+      "kind": "title1",
+      "maxW": 2740
+    },
+    "lightcharacterdetail": {
+      "x": 0,
+      "y": 1224,
+      "text": "character-detail · light",
+      "kind": "title1",
+      "maxW": 1800
+    },
+    "darkcharacterlist": {
+      "x": 0,
+      "y": 2448,
+      "text": "character-list · dark",
+      "kind": "title1",
+      "maxW": 2740
+    },
+    "darkcharacterdetail": {
+      "x": 0,
+      "y": 3672,
+      "text": "character-detail · dark",
+      "kind": "title1",
+      "maxW": 1800
+    }
+  },
+  "designSystems": [
+    {
+      "title": "flutter_starter",
+      "namespace": "flutterstarter",
+      "artifact": "https://claude.ai/artifact/your-design-system",
+      "version": "1796516096-57f7",
+      "copiedAt": "2026-12-06T00:15:09Z"
+    }
+  ]
+}

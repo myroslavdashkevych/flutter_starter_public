@@ -218,8 +218,8 @@ require in-app account deletion for apps that allow sign-up.
 - States: unknown (PRF-1); guest (PRF-2); signed in (PRF-3, PRF-14), with the unverified
   email notice (PRF-11, PRF-12, PRF-13); sign-out confirmation dialog and failure message
   (PRF-4); delete account
-  warning, password dialog or provider sign-in (PRF-5, PRF-7).
-- Design: pending
+  warning, password dialog or provider sign-in (PRF-5), and its failure message (PRF-7).
+- Design: doc/design/screen/profile/phone/canvas/profile--unknown.dc.html, doc/design/screen/profile/phone/canvas/profile--unknown--dark.dc.html, doc/design/screen/profile/phone/canvas/profile--guest.dc.html, doc/design/screen/profile/phone/canvas/profile--guest--dark.dc.html, doc/design/screen/profile/phone/canvas/profile--unverified.dc.html, doc/design/screen/profile/phone/canvas/profile--unverified--dark.dc.html, doc/design/screen/profile/phone/canvas/profile--verified.dc.html, doc/design/screen/profile/phone/canvas/profile--verified--dark.dc.html, doc/design/screen/profile/phone/canvas/profile--sign-out-dialog.dc.html, doc/design/screen/profile/phone/canvas/profile--sign-out-dialog--dark.dc.html, doc/design/screen/profile/phone/canvas/profile--sign-out-failure.dc.html, doc/design/screen/profile/phone/canvas/profile--sign-out-failure--dark.dc.html, doc/design/screen/profile/phone/canvas/profile--delete-password-dialog.dc.html, doc/design/screen/profile/phone/canvas/profile--delete-password-dialog--dark.dc.html, doc/design/screen/profile/phone/canvas/profile--delete-provider-dialog.dc.html, doc/design/screen/profile/phone/canvas/profile--delete-provider-dialog--dark.dc.html, doc/design/screen/profile/phone/canvas/profile--delete-failure.dc.html, doc/design/screen/profile/phone/canvas/profile--delete-failure--dark.dc.html
 
 ### SCR-11 Sign-in methods
 
@@ -228,7 +228,7 @@ require in-app account deletion for apps that allow sign-up.
   the password field or the provider sign-in (PRF-16, PRF-18), new password form (PRF-17),
   change password form (PRF-21), change email form (PRF-22), error (AUTH-5, PRF-7, PRF-24),
   cleared when the next dialog opens (PRF-26).
-- Design: pending
+- Design: doc/design/screen/profile/phone/canvas/sign-in-method--list.dc.html, doc/design/screen/profile/phone/canvas/sign-in-method--list--dark.dc.html, doc/design/screen/profile/phone/canvas/sign-in-method--link-dialog.dc.html, doc/design/screen/profile/phone/canvas/sign-in-method--link-dialog--dark.dc.html, doc/design/screen/profile/phone/canvas/sign-in-method--link-progress.dc.html, doc/design/screen/profile/phone/canvas/sign-in-method--link-progress--dark.dc.html, doc/design/screen/profile/phone/canvas/sign-in-method--link-failure.dc.html, doc/design/screen/profile/phone/canvas/sign-in-method--link-failure--dark.dc.html, doc/design/screen/profile/phone/canvas/sign-in-method--unlink-dialog.dc.html, doc/design/screen/profile/phone/canvas/sign-in-method--unlink-dialog--dark.dc.html, doc/design/screen/profile/phone/canvas/sign-in-method--add-password-dialog.dc.html, doc/design/screen/profile/phone/canvas/sign-in-method--add-password-dialog--dark.dc.html, doc/design/screen/profile/phone/canvas/sign-in-method--change-password-dialog.dc.html, doc/design/screen/profile/phone/canvas/sign-in-method--change-password-dialog--dark.dc.html, doc/design/screen/profile/phone/canvas/sign-in-method--change-email-dialog.dc.html, doc/design/screen/profile/phone/canvas/sign-in-method--change-email-dialog--dark.dc.html
 
 ## Implementation notes
 

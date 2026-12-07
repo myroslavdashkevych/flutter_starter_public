@@ -1,0 +1,34 @@
+{
+  "inputs": {
+    "assets/font/inter/Inter_18pt-Medium.ttf": "94b8d9717470f375",
+    "assets/font/inter/Inter_18pt-Regular.ttf": "6ef17ea5a26f9780",
+    "assets/font/inter/Inter_18pt-SemiBold.ttf": "bad98e95167cd80c",
+    "assets/font/jetbrains_mono/JetBrainsMono-Medium.ttf": "f2b42af0a18dc41a",
+    "doc/design/screen/character/phone/canvas/canvas.json": "7324f0bcc6b31cd0",
+    "doc/design/screen/character/phone/canvas/character-detail--error--dark.dc.html": "914062cc06cc637f",
+    "doc/design/screen/character/phone/canvas/character-detail--error.dc.html": "890e8e0f6392b0a3",
+    "doc/design/screen/character/phone/canvas/character-detail--loaded--dark.dc.html": "f370356c4745ed0f",
+    "doc/design/screen/character/phone/canvas/character-detail--loaded.dc.html": "644ce024dca64ed5",
+    "doc/design/screen/character/phone/canvas/character-detail--loading--dark.dc.html": "c0b9a6898db708b9",
+    "doc/design/screen/character/phone/canvas/character-detail--loading.dc.html": "e7846e54c13e3a45",
+    "doc/design/screen/character/phone/canvas/character-detail--not-found--dark.dc.html": "a3f3c70b169fe276",
+    "doc/design/screen/character/phone/canvas/character-detail--not-found.dc.html": "daa20545c5a21a1c",
+    "doc/design/screen/character/phone/canvas/character-list--empty--dark.dc.html": "43f22165e7d75a5f",
+    "doc/design/screen/character/phone/canvas/character-list--empty.dc.html": "fe4b2a5c10e8913b",
+    "doc/design/screen/character/phone/canvas/character-list--error--dark.dc.html": "9ee231b53d04f004",
+    "doc/design/screen/character/phone/canvas/character-list--error.dc.html": "086793adab4d7766",
+    "doc/design/screen/character/phone/canvas/character-list--list--dark.dc.html": "50c84d3a5539d70e",
+    "doc/design/screen/character/phone/canvas/character-list--list.dc.html": "f608075e58cc1fbc",
+    "doc/design/screen/character/phone/canvas/character-list--loading--dark.dc.html": "f196ed1b3ff3f92e",
+    "doc/design/screen/character/phone/canvas/character-list--loading.dc.html": "4c9c2973031463d8",
+    "doc/design/screen/character/phone/canvas/character-list--next-page-failure--dark.dc.html": "8698baf193f4f900",
+    "doc/design/screen/character/phone/canvas/character-list--next-page-failure.dc.html": "ac3f7bd660b14754",
+    "doc/design/screen/character/phone/canvas/character-list--next-page-progress--dark.dc.html": "d351bede871f1c1f",
+    "doc/design/screen/character/phone/canvas/character-list--next-page-progress.dc.html": "d919cee3a42d6693",
+    "doc/design/system/element.css": "128bc3bb017787bc",
+    "doc/design/system/tokens.css": "f5a0a39737890367"
+  },
+  "outputs": {
+    "doc/design/screen/character/phone/sheet.webp": "ad433816d8d59301"
+  }
+}
