@@ -86,7 +86,7 @@ exists, and another agent writes the code without touching the tests
 Every change gets its own branch and pull request, or several: an L change always, an M
 change sometimes, each pull request run by a Claude Code session of its own
 ([workflow.md](workflow.md), Changes). Before the pull request, the checks of [workflow.md](workflow.md), Verification,
-run, and then the `change-reviewer` agent reviews it; CI runs those checks again, all but
+run, and then the reviewer agents review it; CI runs those checks again, all but
 the developer's check on a device ([guide/ci.md](guide/ci.md), Workflow).
 
 Dependabot pull requests follow a rule of their own ([workflow.md](workflow.md), Changes;
@@ -111,14 +111,21 @@ Dependabot pull requests follow a rule of their own ([workflow.md](workflow.md),
 `CLAUDE.md` holds the rules for Claude Code, and `.claude/` holds its settings and hooks.
 What to expect:
 
-- The agent writes the plan (`change-plan.md`) and waits for your approval before it
-  implements an M or L change.
+- A planning session writes the plan (`change-plan.md`) of an M or L change, has
+  `plan-reviewer` check it and waits for your approval; until then a hook stops every edit
+  outside the change folder. Fresh sessions then implement it, one per pull request
+  ([workflow.md](workflow.md), Changes).
 - What it may do alone, only after your click, or never is one policy,
   `.claude/settings.json`, with its shell commands in a sandbox
   ([spec/security.md](spec/security.md), Agent access).
-- The agent runs every subagent (`change-reviewer`, `test-writer`, `implementer` or a
-  built-in one) only after your yes to that run (`CLAUDE.md`, Change workflow).
-- The `change-reviewer` agent only reports; the session that made the change fixes the
-  findings ([guide/agent.md](guide/agent.md), Change reviewer).
-- The session asks your yes before the skeleton and tests commits of a change, and brings you
-  every test the `implementer` agent thinks wrong (`CLAUDE.md`, Change workflow).
+- You approve the plan, answer the agents' questions and decide the findings marked
+  `user`. The session runs the agents of the workflow's steps and commits on the change
+  branch without asking, only where the workflow says; any other subagent run, a run of a
+  reviewer, `plan-reviewer` included, beyond those the workflow runs without asking, and
+  the deletion of the change folder wait for your yes (`CLAUDE.md`, Change workflow;
+  [workflow.md](workflow.md), Changes).
+- The reviewer agents only report; the session that made the change fixes the findings,
+  brings you those marked `user` and shows you each fix it closes without a review round
+  ([guide/agent.md](guide/agent.md), Reviewers; [workflow.md](workflow.md), Changes).
+- The session brings you every test the `implementer` agent thinks wrong, and every rule
+  change of the root cause loop ([workflow.md](workflow.md), Changes).

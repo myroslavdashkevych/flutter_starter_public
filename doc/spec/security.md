@@ -75,6 +75,12 @@ repository).
   Policy that blocks every script and every load but `data:` URLs.
 - `Bash(...)` entries match the command text, so they stop the usual form of a command, not
   every way to run it (for example, environment dumps). The boundary is the sandbox.
+- `git commit` is in `allow`: a commit stays on the machine, and only the user pushes, so
+  it exposes nothing. The `PreToolUse` hooks (which commits they refuse, the plan gate,
+  the agents' commands and files: [guide/agent.md](../guide/agent.md), Agent sandbox) match command
+  text and paths, like `Bash(...)` entries: they stop mistakes, not a session or an agent
+  that works around them, so no rule here relies on them.
+
 ## Tokens
 
 - The Firebase ID token goes only to the app's own backend, through `backendDio`. It is
@@ -162,6 +168,24 @@ New data that reaches crash reports or analytics updates the store data forms
   cache holds public API data and favorites hold snapshots of it. Trigger: when secrets or
   sensitive personal data must be stored, they go to the platform keystore through a new
   package, in a change of their own.
+- **Device backup: the platform default.** Android and iOS back up the app's data, so the
+  favorites, which have no copy on a server, survive a new phone. Android also restores the
+  data when the app is reinstalled, and its backup holds the Firebase Auth session, so a
+  restored app starts signed in; whether iOS restores the session to another iPhone was not
+  checked. The cloud backup is end-to-end encrypted only on Android 9 or higher with a
+  screen lock, and on iOS only with Advanced Data Protection; otherwise Google or Apple hold
+  its keys (Android docs, "Back up user data with Auto Backup" and "Backup best practices";
+  Apple Support, "iCloud data security overview"; checked 2026-12-14). Excluding the session
+  would rely on an internal Firebase file name. Trigger: a project stores data that must not
+  leave the device; it excludes that data from backup and device transfer, and updates the
+  on-device data of `hosting/privacy.html` and `hosting/delete-account.html`.
+- **iOS session after deleting the app: kept.** Firebase Auth keeps its session in the
+  Keychain, and a reinstall on the same iPhone starts signed in (developer reports, such as
+  Stack Overflow question 43791524, "Firebase authentication persists across app deletion",
+  checked 2026-12-14; Apple does not document whether an app's Keychain items outlive it).
+  The starter does not sign out on the first launch after an install: the person who
+  reinstalls holds the same unlocked iPhone, and deleting an app is not signing out.
+  Trigger: a project must start every install signed out.
 
 ## Release hardening
 
@@ -182,6 +206,12 @@ New data that reaches crash reports or analytics updates the store data forms
   sign-in requests.
 - **Certificate pinning:** not used. The starter calls a public API and Firebase, and pinning
   breaks the app when a certificate rotates. Trigger: a project adds its own backend.
+- **Root and jailbreak detection, runtime protection (RASP): not used.** The checks run on a
+  device the attacker controls, so a modified build or a hook can skip them, and they turn
+  away users of rooted or custom-ROM devices. The only credential on the device is the
+  Firebase Auth session, which such a check cannot keep from a device that skips it. A
+  backend that must trust the app uses App Check (above), not these checks. Trigger: a
+  project handles payments, health or financial data.
 
 ## Dependencies and CI
 

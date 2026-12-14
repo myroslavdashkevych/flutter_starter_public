@@ -3,6 +3,10 @@
 How code is written inside a file: names, the order of class members, methods, widgets and
 language usage.
 
+In `tool/` and `test/tool/`, only Formatting; Naming, its subsections Identifiers and Singular
+names and the Test row of Files and types; Class member order; Methods; Language usage; and
+Lints apply: the other sections concern only the app.
+
 **Not here:** where a file lives, what it may import and which patterns a layer uses
 ([architecture.md](architecture.md)); the change workflow and test names
 ([doc/workflow.md](../workflow.md)); packages ([tech-stack.md](tech-stack.md)).

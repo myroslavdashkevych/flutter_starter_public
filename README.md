@@ -9,7 +9,7 @@ by layer, with spec-driven and test-first development.
 
 ![Project structure: app, presentation, domain and data, with shared, l10n and the path of one request and its result](doc/image/structure.webp)
 
-![Change workflow: the steps of an L, M and S change, each naming who does it: the developer, a Claude Code session or the test-writer, implementer and change-reviewer subagents; a Claude Code session per pull request of a change in several; the checks that CI runs](doc/image/workflow.webp)
+![Change workflow: the steps of an L, M and S change in three phases (planning, implementation, review and merge), each step naming who does it: the developer, a chat agent (a Claude Code session) or the plan-reviewer, test-writer, implementer and reviewer subagents; a chat agent per pull request of a change in several; the checks that CI runs](doc/image/workflow.webp)
 
 What a new app needs before it works and before an App Store release:
 [doc/spec/product.md](doc/spec/product.md), Vision.

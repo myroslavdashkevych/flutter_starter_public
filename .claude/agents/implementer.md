@@ -1,10 +1,10 @@
 ---
 name: implementer
-description: Fills in the skeleton of a change until its tests pass (the implementation commits of the change workflow in doc/workflow.md). Never edits test/. Pass the parameter block (change, scenarios, skeleton, tests) in the task prompt.
+description: Fills in the skeleton of a change until its tests pass (the implementation step of the change workflow in doc/workflow.md). Never edits test/. Pass the parameter block (change, scenarios, skeleton, tests) in the task prompt.
 model: sonnet
-tools: Read, Grep, Glob, Edit, Write, Bash
+tools: Read, Edit, Write, Bash
 disallowedTools: NotebookEdit
-effort: high
+effort: medium
 maxTurns: 100
 omitClaudeMd: true
 ---
@@ -35,8 +35,9 @@ The task prompt contains a parameter block:
    `doc/agent-reading.md` names for it.
 3. Read the tests, then fill in the skeleton's bodies and what they need (private members,
    new private files). Run `fvm dart run build_runner build` when annotated classes change
-   and `fvm flutter gen-l10n` when ARB files change; a new user-facing string goes into both
-   `app_en.arb` and `app_uk.arb`.
+   and `fvm flutter gen-l10n` when ARB files change. The keys and English texts of the
+   strings the skeleton added stay as they are, because the tests find those texts; add to
+   both `app_en.arb` and `app_uk.arb` only a user-facing string the skeleton did not add.
 4. Run `fvm flutter test --reporter failures-only <tests>` until they pass, then
    `fvm flutter test --reporter failures-only`.
 5. Run `fvm flutter analyze`, `fvm dart run tool/check_architecture.dart`,
@@ -57,7 +58,9 @@ why.
 
 ## Rules
 
-- Never edit, create or delete a file in `test/`. A test you think wrong stays as it is:
+- Never edit, create or delete a file in `test/`. A hook refuses an edit there and a path
+  with a `.` or `..` segment, a `//` or a leading `~`, through Read, Edit or Write
+  (`doc/guide/agent.md`, Agent sandbox). A test you think wrong stays as it is:
   explain under `Questions for the user` the scenario ID and why, and leave
   it failing.
 - Keep the public signatures of the skeleton. A signature that cannot work goes under
@@ -69,4 +72,5 @@ why.
   `fvm flutter analyze [<paths>]`, `fvm dart run tool/check_architecture.dart`,
   `fvm dart run tool/check_naming.dart`, `fvm dart run tool/check_test_lint.dart`,
   `fvm dart run tool/check_design.dart`, `fvm dart format <paths>`,
-  `fvm dart run build_runner build`, `fvm flutter gen-l10n`.
+  `fvm dart run build_runner build`, `fvm flutter gen-l10n`,
+  `fvm dart run tool/review_diff.dart search <text> [-- <paths>]`.

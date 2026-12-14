@@ -1,7 +1,11 @@
 # Change plan: <title>
 
-Written by Claude Code in plan mode after reading `proposal.md` and the code, then approved by
-the user. Deviations from the approved plan are recorded at the end of this file.
+<replace this line with `Approved: <yyyy-mm-dd>` when the user approves the plan; until
+then the hook of `doc/guide/agent.md`, Agent sandbox, refuses edits outside `doc/change/`>
+
+Written by Claude Code in a planning session after reading `proposal.md` and the code,
+checked by `plan-reviewer`, then approved by the user. Deviations from the approved plan are
+recorded at the end of this file.
 
 ## Discrepancies between the proposal and the code
 
@@ -27,7 +31,8 @@ skeleton, tests, implementation.
 
 1. <step> → verify: <check>
 2. <step> → verify: <check>
-3. Delete this change folder → verify: `doc/change/` no longer holds it
+3. Delete this change folder from disk, untracked files included → verify: `doc/change/`
+   no longer holds it
 4. Commit the deletion on its own (`docs: delete the <slug> change folder`)
 5. Write the pull request description: the proposal and the steps this pull request covers
 
@@ -47,6 +52,11 @@ skeleton, tests, implementation.
 
 - `<test file>`: `'<test name>'`: <why it cannot fail before its code exists>; "None" if
   nothing
+
+## Root causes
+
+- `<file or test>`: <the bug, its cause by [doc/workflow.md](../../workflow.md), Changes,
+  root cause loop, and the rule change>; "None" if nothing
 
 ## Before review
 
@@ -75,7 +85,7 @@ skeleton, tests, implementation.
 
 ## Before merge
 
-- [ ] change-reviewer report: no open `blocker` or `should fix` findings
+- [ ] Review reports: no open `blocker` or `should fix` findings
 - [ ] Every step of this pull request done
 
 ## Deviations from the approved plan

@@ -57,7 +57,13 @@ app.*.map.json
 *.jks
 *.keystore
 key.properties
-**/service-account*.json
+**/*service-account*.json
+*.p8
+*.p12
+*.pfx
+*.pem
+*.mobileprovision
+ExportOptions.plist
 
 # Firebase CLI deploy cache
 .firebase/

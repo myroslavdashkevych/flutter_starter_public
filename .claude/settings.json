@@ -15,7 +15,8 @@
       "Bash(fvm dart run tool/check_spec.dart*)",
       "Bash(fvm dart run tool/check_design.dart*)",
       "Bash(fvm dart run tool/render_design.dart*)",
-      "Bash(fvm dart run tool/review_diff.dart*)"
+      "Bash(fvm dart run tool/review_diff.dart*)",
+      "Bash(git commit *)"
     ],
     "deny": [
       "Read(**/.env*)",
@@ -117,7 +118,6 @@
       "Bash(fvm flutter build * --release*)",
       "Bash(fvm dart fix*)",
       "Bash(fastlane *)",
-      "Bash(git commit*)",
       "Bash(git pull*)",
       "Bash(git merge*)",
       "Bash(git cherry-pick*)",
@@ -153,6 +153,43 @@
     }
   },
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v jq >/dev/null || { echo \"Blocked: the hooks of .claude/settings.json need jq (doc/guide/agent.md, Agent sandbox)\" >&2; exit 2; }; i=$(cat); c=$(printf '%s' \"$i\" | jq -r '.tool_input.command // \"\"' | tr '\\n' ' ' | sed -e 's/\"[^\"]*\"//g' -e \"s/'[^']*'//g\"); case \"$c\" in *\"git commit\"*) ;; *) exit 0 ;; esac; a=$(printf '%s' \"$i\" | jq -r '.agent_type // \"\"'); [ -z \"$a\" ] || { echo \"Blocked: a subagent never commits (CLAUDE.md, Safety)\" >&2; exit 2; }; set -f; for w in $c; do case \"$w\" in --am*|--no-v*|--no-g*|--all|-[an]*|-[!-]*[an]*) echo \"Blocked: git commit $w; an amend, a commit without hooks or signing, or of all changed files is the developer's (CLAUDE.md, Safety)\" >&2; exit 2 ;; esac; done; b=$(git -C \"$CLAUDE_PROJECT_DIR\" branch --show-current); case \"$b\" in develop|main|\"\") echo \"Blocked: no commits on ${b:-a detached HEAD}; commit on the change branch (doc/workflow.md, Changes)\" >&2; exit 2 ;; esac; exit 0"
+          },
+          {
+            "type": "command",
+            "command": "command -v jq >/dev/null || { echo \"Blocked: the hooks of .claude/settings.json need jq (doc/guide/agent.md, Agent sandbox)\" >&2; exit 2; }; i=$(cat); a=$(printf '%s' \"$i\" | jq -r '.agent_type // \"\"'); [ -n \"$a\" ] && [ -f \"$CLAUDE_PROJECT_DIR/.claude/agents/$a.md\" ] || exit 0; c=$(printf '%s' \"$i\" | jq -r '.tool_input.command // \"\"'); case \"$c\" in *[\\;\\&\\|\\<\\>\\`\\$]*) ;; \"fvm \"*) [ \"$(printf '%s' \"$c\" | tr -d '\\n\\r')\" = \"$c\" ] && exit 0 ;; esac; echo \"Blocked: agent $a may run only the fvm commands of its definition, one per call, without shell operators or line breaks (.claude/agents/_rules.md, Access)\" >&2; exit 2"
+          },
+          {
+            "type": "command",
+            "command": "command -v jq >/dev/null || { echo \"Blocked: the hooks of .claude/settings.json need jq (doc/guide/agent.md, Agent sandbox)\" >&2; exit 2; }; i=$(cat); [ \"$(printf '%s' \"$i\" | jq -r '.agent_type // \"\"')\" = test-writer ] || exit 0; c=$(printf '%s' \"$i\" | jq -r '.tool_input.command // \"\"' | tr '[:upper:]' '[:lower:]'); case \"$c\" in *review_diff.dart*) ;; *) exit 0 ;; esac; ok=1; s=0; p=0; set -f; case \"$c\" in \"fvm dart run tool/review_diff.dart search \"*) ;; *) ok=0 ;; esac; for w in $c; do if [ \"$s\" = 1 ]; then case \"$w\" in *..*) ok=0 ;; doc|doc/*|test|test/*|lib/l10n/arb|lib/l10n/arb/*) p=1 ;; *) ok=0 ;; esac; elif [ \"$w\" = -- ]; then s=1; fi; done; [ \"$ok\" = 1 ] && [ \"$p\" = 1 ] && exit 0; echo \"Blocked: test-writer runs tool/review_diff.dart only as search with -- and paths in doc/, test/ or lib/l10n/arb/ (.claude/agents/test-writer.md, Rules)\" >&2; exit 2"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v jq >/dev/null || { echo \"Blocked: the hooks of .claude/settings.json need jq (doc/guide/agent.md, Agent sandbox)\" >&2; exit 2; }; f=$(jq -r '.tool_input.file_path // \"\"'); d=\"$CLAUDE_PROJECT_DIR\"; case \"$f\" in \"$d\"/doc/change/*) exit 0 ;; \"$d\"/*) ;; *) exit 0 ;; esac; for c in \"$d\"/doc/change/*/; do case \"$c\" in */_template/) continue ;; esac; grep -qs '^Approved: ' \"$c/change-plan.md\" && continue; echo \"Blocked: ${c#$d/} has no approved change plan (line 'Approved: <date>'); only doc/change/ may change before approval\" >&2; exit 2; done; exit 0"
+          }
+        ]
+      },
+      {
+        "matcher": "Read|Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v jq >/dev/null || exit 0; i=$(cat); a=$(printf '%s' \"$i\" | jq -r '.agent_type // \"\"'); case \"$a\" in test-writer|implementer) ;; *) exit 0 ;; esac; t=$(printf '%s' \"$i\" | jq -r '.tool_name // \"\"'); f=$(printf '%s' \"$i\" | jq -r '.tool_input.file_path // \"\"' | tr '[:upper:]' '[:lower:]'); d=$(printf '%s' \"$CLAUDE_PROJECT_DIR\" | tr '[:upper:]' '[:lower:]'); case \"/$f/\" in */../*|*/./*) echo \"Blocked: agent $a may not use a path with a . or .. segment, a // or a leading ~ (.claude/agents/$a.md, Rules)\" >&2; exit 2 ;; esac; case \"$f\" in *//*|\"~\"*) echo \"Blocked: agent $a may not use a path with a . or .. segment, a // or a leading ~ (.claude/agents/$a.md, Rules)\" >&2; exit 2 ;; esac; r=${f#\"$d\"/}; case \"$a:$t:$r\" in test-writer:Read:lib/l10n/arb/*) exit 0 ;; test-writer:Read:lib|test-writer:Read:lib/*) m=\"read lib/ outside lib/l10n/arb/\" ;; test-writer:Edit:test/*|test-writer:Write:test/*) exit 0 ;; test-writer:Edit:*|test-writer:Write:*) m=\"edit a file outside test/\" ;; implementer:Edit:test/*|implementer:Write:test/*) m=\"edit test/\" ;; *) exit 0 ;; esac; echo \"Blocked: agent $a may not $m (.claude/agents/$a.md, Rules)\" >&2; exit 2"
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "Edit|Write",

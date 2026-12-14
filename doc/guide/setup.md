@@ -21,8 +21,8 @@ You need:
 - Firebase CLI: only for `flutterfire configure`, which uses it and its login, for
   deploying the hosted pages and for uploading Crashlytics symbols.
 - For AI agents: Claude Code on macOS, Linux or WSL2, not native Windows
-  ([agent.md](agent.md), Test and code agents, names the versions the agents need), `jq` for
-  the format hook, and on Linux or WSL2 `bubblewrap` and `socat` for the sandbox
+  ([agent.md](agent.md), Versions and context, names the versions the agents need), `jq` for
+  the hooks, and on Linux or WSL2 `bubblewrap` and `socat` for the sandbox
   ([agent.md](agent.md), Agent sandbox).
 
 Then, from the project root:
@@ -54,7 +54,7 @@ steps once, after "Quick start":
   both Firebase projects ("Google sign-in"); without it, Google sign-in fails in your builds.
 - **Android Studio:** point it to the project's `.fvm/flutter_sdk` ("Flavors").
 - **Claude Code:** accept the workspace trust dialog for the repository folder
-  ([agent.md](agent.md), Change reviewer), and check that the sandbox runs
+  ([agent.md](agent.md), Reviewers), and check that the sandbox runs
   ([agent.md](agent.md), Agent sandbox). Which rules your agent follows:
   [spec/security.md](../spec/security.md), Agent access.
 
@@ -461,7 +461,9 @@ have not been run on the starter.
 The rules: [spec/security.md](../spec/security.md). What is already set up:
 
 - `.gitignore` excludes secrets from the first commit: `.env` files, keystores,
-  `key.properties`, service-account JSON files and the Firebase CLI deploy cache.
+  `key.properties`, service-account JSON files, private keys and certificates (`*.p8`,
+  `*.p12`, `*.pfx`, `*.pem`), provisioning profiles, `ExportOptions.plist` and the Firebase
+  CLI deploy cache.
 - Release signing configs are read from `android/key.properties`. When it does not exist,
   release builds use the debug key, so they cannot be published.
   Format: [store-release.md](store-release.md), Android.
@@ -475,6 +477,12 @@ The rules: [spec/security.md](../spec/security.md). What is already set up:
   Dependabot.
 - Store builds are obfuscated, with the symbols uploaded to Crashlytics:
   [store-release.md](store-release.md), Crashlytics symbols.
+- Android release builds also shrink and obfuscate the Java and Kotlin code with R8: the
+  Flutter Gradle plugin turns it on (checked in Flutter 3.50.2), and
+  `android/app/build.gradle.kts` keeps it on. A store build that ran R8 leaves
+  `build/app/outputs/mapping/prodRelease/mapping.txt`.
+- Device backup follows the platform default: [spec/security.md](../spec/security.md), Local
+  storage.
 
 In a new repository created from the template, the repository settings are set again
 ([new-project.md](new-project.md), Create the repository).

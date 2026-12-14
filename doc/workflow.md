@@ -151,9 +151,14 @@ one.
    (ADDED / MODIFIED with the full new text / REMOVED), design delta, acceptance criteria, out
    of scope, open questions. It may be written outside Claude Code.
 2. **Change plan** (`change-plan.md`, from [the template](change/_template/change-plan.md)):
-   written by Claude Code in plan mode after reading the code, approved by the user.
-   Discrepancies between the proposal and the code come first; deviations from the approved
-   plan are recorded at the end.
+   written by Claude Code in a planning session after reading the code. Discrepancies
+   between the proposal and the code come first; deviations from the approved plan are
+   recorded at the end. The planning session writes only `proposal.md` and `change-plan.md`:
+   a hook refuses every edit in the repository outside `doc/change/` while a change folder
+   has no approved plan ([guide/agent.md](guide/agent.md), Agent sandbox). It runs the
+   `plan-reviewer` agent on the plan and fixes its findings as step 4 fixes a review's,
+   with the limit of runs that step 4 sets, then asks the user to approve the plan. On
+   approval it adds the line `Approved: <yyyy-mm-dd>` below the plan's title.
 3. **Implement** with tests named by scenario IDs. In the same pull request, merge the delta
    into `spec/`, write ADRs for durable reasoning and update the other docs ("Before review" in
    [the change plan template](change/_template/change-plan.md)), so the review sees the final
@@ -161,26 +166,37 @@ one.
    the part of the delta it implements, so `develop` keeps a spec that matches the code, and
    `change-plan.md` marks each step with the pull request that lands it (`(PR 1)`).
 
-   Each pull request of such a change runs steps 3-5 in a Claude Code session of its own,
-   its main session. The session that wrote `change-plan.md` coordinates and implements
-   nothing. After the user approves the plan, it asks for a yes to commit the change folder
-   and commits it on a new branch from `develop` for the first pull request. For each pull
-   request in turn it proposes a new session in the Claude Code app, whose prompt names the
-   change folder, the pull request (`PR 1`), its steps in the plan, its branch and when it
-   is done: Verification passed, the review without open `blocker` or `should fix`
-   findings, the description written, and in the last pull request the change folder
-   deleted. The user starts each session. The first session continues the branch with the
-   change folder; a later one creates its branch, under the name in its prompt, from
-   `develop` updated after the previous merge. A session records its deviations from the
-   plan in `change-plan.md` on its branch. Before the user merges the pull request, the
-   coordinator reads the branch's diff and the deviations against the plan. A problem in
-   the pull request itself (a step left out, a deviation not recorded) goes back to its
-   session, which the user continues: it fixes the problem, runs Verification again, and
-   the review again when the diff changed. A deviation that changes a later pull request
-   goes to the user for approval before the merge, and the session of that pull request
-   writes the changed plan. The coordinator proposes the next session only after the
-   merge, so every branch holds the parts before it. The sessions run one after another in
-   the same checkout.
+   After approval the planning session implements nothing. On the turn of the approval it
+   commits the change folder on a new branch from `develop` for the first pull request.
+   For a change in one pull request it then starts the main session in the Claude Code
+   app; for a change in several, it gives the user the prompt of a coordinator session,
+   and the user starts it. The coordinator implements nothing and starts the main session
+   of each pull request in turn. Each pull request runs steps 3-5 in its own main session,
+   which begins with a fresh context and gets only the change folder, so the plan holds
+   everything the work needs. Its prompt names the change folder, the pull request
+   (`PR 1`), its steps in the plan, its branch and when it is done: Verification passed,
+   the review without open `blocker` or `should fix` findings, the description written,
+   and in the last pull request the change folder deleted.
+
+   A session starts another only on a turn that the user's message began, never on one
+   that another session's message or an automated event began; and a session that another
+   session started in the same folder cannot edit `.claude/` (both observed 2026-12-13,
+   Claude Code 2.1.310). So the coordinator starts the first main session on its first
+   turn and each later one when the user tells it that the previous pull request is
+   merged. For a pull request that changes `.claude/`, the planning session or the
+   coordinator gives the user the prompt instead, and the user starts the session.
+
+   The first main session continues the branch with the change folder; a later one creates
+   its branch, under the name in its prompt, from `develop` updated after the previous
+   merge. A session records its deviations from the plan in `change-plan.md` on its
+   branch. Before the user merges the pull request, the coordinator reads the branch's diff
+   and the deviations against the plan. A problem in the pull request itself (a step left
+   out, a deviation not recorded) goes back to its session, which the user continues: it
+   fixes the problem, runs Verification again, and the review again when the diff changed.
+   A deviation that changes a later pull request goes to the user for approval before the
+   merge, and the session of that pull request writes the changed plan. The coordinator
+   starts the next session only after the merge, so every branch holds the parts before
+   it. The sessions run one after another in the same checkout.
 
    A change with a folder whose delta adds or modifies requirements is implemented in three
    steps per pull request, so a test is never fitted to code that already exists. A size S
@@ -189,20 +205,29 @@ one.
    - **Skeleton:** the main session writes the classes and signatures that `change-plan.md`
      names, with new bodies that throw `UnimplementedError`, keeps the existing tests
      compiling and merges the pull request's part of the spec delta into `spec/`, so
-     `test-writer` reads the final requirements. It also removes the tests of the scenarios
+     `test-writer` reads the final requirements. It adds every new user-facing string of the
+     pull request to both ARB files, so `test-writer` finds their texts: the English text
+     from the spec's quote, else from the approved mockup, else from the user; the Ukrainian
+     translation by the main session; then `fvm flutter gen-l10n`, so the skeleton and the
+     tests compile with the new strings (`lib/l10n/gen/` is not committed). It also removes the tests of the scenarios
      the delta removes and lists them under "Test changes" (Records, below). Until the tests
      commit, `check_spec` reports the new scenarios as untested. Its commit has the trailer
      `Change-step: skeleton`.
    - **Tests:** the `test-writer` agent
      ([.claude/agents/test-writer.md](../.claude/agents/test-writer.md)) writes the tests of
-     the pull request's scenarios from the spec and the signatures, without reading
-     `lib/`; each fails on the skeleton. Their commit has the trailer `Change-step: tests`.
+     the pull request's scenarios from the spec and the signatures, without reading the
+     code in `lib/` (of `lib/` it reads only the ARB files); each fails on the skeleton.
+     Their commit has the trailer `Change-step: tests`.
    - **Implementation:** the `implementer` agent
      ([.claude/agents/implementer.md](../.claude/agents/implementer.md)) fills in the
-     skeleton and never edits `test/`.
+     skeleton and never edits `test/`. It keeps the keys and English texts of the
+     skeleton's strings and adds only a string the skeleton did not add. Hooks enforce the
+     file limits of both agents ([guide/agent.md](guide/agent.md), Agent sandbox).
 
-   Each agent runs once per pull request, with every scenario of it in one prompt; every
-   run, a repeated one included, waits for the user's yes (`CLAUDE.md`, Change workflow).
+   Each agent runs once per pull request, with every scenario of it in one prompt; which
+   runs wait for the user's yes: `CLAUDE.md`, Change workflow. The main session commits the
+   skeleton when it is written, and the tests after it reads the `test-writer` report, each
+   with its trailer; the implementation waits for the final commit (step 4).
    A trailer is a `Key: value` line in the last paragraph of the commit message; it stays
    when the subject is reworded.
 
@@ -224,15 +249,89 @@ one.
      third; both also read the change plan of a folder deleted on the branch.
 
    Then run Verification (below).
-4. **Review** by the `change-reviewer` agent
-   ([.claude/agents/change-reviewer.md](../.claude/agents/change-reviewer.md), checklist and
-   parameters there). It reports; the main session fixes. The reviewer is a separate agent
-   that starts without the author's reasoning, so it checks the change as written. Size S
-   changes are reviewed too, without a change folder.
+4. **Review** by the reviewer agents of `.claude/agents/`, each checking one part of the
+   change (checklists there; parameters, finding format and shared rules in
+   [.claude/agents/_review.md](../.claude/agents/_review.md)). The main session lists the
+   changed files with `fvm dart run tool/review_diff.dart files` and runs every reviewer
+   whose paths the diff touches:
+
+   | Agent | Checks | Runs when the diff touches |
+   |---|---|---|
+   | `code-reviewer` | Correctness of the code and tests (the app, the repository tools, the native code, the hooks, the CI workflows), layers, code style | `lib/`, `test/`, `tool/`, `ios/`, `android/`, `.claude/settings.json`, `.github/workflows/` |
+   | `conformance-reviewer` | The change against its proposal and plan; spec, scenario tests, docs (README images included), agent definitions, strings, guarded files | always |
+   | `security-reviewer` | [spec/security.md](spec/security.md) | always |
+   | `design-reviewer` | The UI against its `.dc.html` sources, tokens, `element.md`, literal design values, the reuse procedure, accessibility | `lib/presentation/`, `doc/design/` |
+
+   The reviewers report; the main session fixes. Each finding is marked `auto` (a written
+   rule decides the fix, inside the approved plan) or `user`; the main session fixes an
+   `auto` finding without asking and brings a `user` finding to the user (criteria:
+   `_review.md`, Findings). A reviewer is a separate agent that starts without the author's
+   reasoning, so it checks the change as written. Size S changes are reviewed too, without a
+   change folder.
+
+   A repeated review (a round) runs the reviewers whose findings need it and those whose
+   paths the fixes touched. A finding is closed without a round when it is marked `auto`, or
+   marked `user` and fixed as the user approved; when its fix changes only the text of a doc
+   (a file in `doc/` or the root `README.md`) that holds the line the finding names (a
+   paragraph, list item or table row, as Writing defines a text); and when none of these
+   applies to the fix:
+
+   - it fixes a `blocker`;
+   - it fixes a `security-reviewer` finding and changes any file other than a doc;
+   - it changes the behavior of code, or changes a test, a requirement or a scenario;
+   - it changes a rule whose exact text the user did not approve;
+   - it touches a path of a reviewer that has not run on the change.
+
+   Every other finding is closed only by a round. The session that closes a finding without
+   a round shows the user the finding and the diff of its fix, and says that it closed the
+   finding without a round. The reviewers of a round read the whole diff, so they also check
+   the fixes of the findings closed without one. The findings of `plan-reviewer` on a plan
+   follow the same rule (step 2). The first review and one round run without asking; so do
+   the first run of `plan-reviewer` on a plan and one repeated run (step 2). Before any
+   further run, the session that runs it compares the reports and names the cause: the same
+   finding again (the fix does not work), new findings from the fixes, a reviewer that
+   contradicts itself or churns `nit` findings, or a finding in code the first review
+   already saw. Each further run waits for the user's yes; a cause in a reviewer goes
+   through the root cause loop below.
+
+   **Root cause loop.** A bug found in code written in the change workflow (by an agent, or
+   by the main session in a size S change) is not fixed in place. The main session names
+   its cause: a spec gap; a rule missing or ambiguous; a rule not read (a gap in
+   [agent-reading.md](agent-reading.md) or in a procedure); a rule read and not followed; a
+   weak test. It asks the agent that wrote the code, continued so it keeps its context, why
+   it did so and which rule would have prevented it, and treats the answer as evidence, not
+   a verdict. The rule change is general, not fitted to the one bug; it waits for the user's
+   yes and goes into the final commit. Then the work is redone in a fresh context. In a
+   change implemented in three steps, with the user's yes, the files `implementer` changed go
+   back to the tests commit and the files it created are deleted, while the docs and the
+   records of `change-plan.md` stay; a regression test that a `test-writer` run writes for a
+   missing one is committed with the trailer `Change-step: tests`; then `implementer` runs
+   anew. In a size S change, the code goes back to the branch's base, the rule change and the
+   records stay, and a new session redoes the code. The cause and the rule change are
+   recorded under "Root causes" in `change-plan.md`, or, for a change without a folder, in a
+   `Root-cause:` trailer of a commit on the branch.
+
+   Once the review has no open `blocker` or `should fix` finding, the main session commits
+   the pull request's work in one final commit: the implementation, the docs and every
+   review fix.
 5. **Before merge:** every pull request of the change ends with its description step of
-   `change-plan.md`; the last one first deletes the change folder and commits the deletion
-   on its own. Git history and the PRs keep the record; there is no archive folder. CI warns
-   while a change folder exists, so a forgotten one stays visible.
+   `change-plan.md`; the last one first deletes the change folder from disk, untracked
+   files included, and commits the deletion on its own. Git history and the PRs keep the
+   record; there is no archive folder. CI warns while a change folder exists, so a
+   forgotten one stays visible.
+
+**Commits.** The main session commits only where the steps above name a commit; every other
+edit, review fixes included, waits for the final commit (step 4), so a branch holds no
+commit per fix or review round. Two cases add a commit:
+
+- A change without a folder that needs a `Test-change:` record commits its work with that
+  trailer before Verification, because `tool/check_spec.dart --base` reads the trailer only
+  from commits; its review fixes then go into one more commit after the review. A
+  `Not-red:` trailer, which only the CI step reads, goes into the final commit.
+- A fix after the final commit (a CI failure, a problem the coordinator finds) is one more
+  commit, made once Verification passes again and, when the diff changed, the review, as
+  step 3 says for a problem the coordinator finds; it is a commit of its own because the
+  branch may already be pushed. An amend stays the developer's (`CLAUDE.md`, Safety).
 
 ### Verification
 
@@ -283,10 +382,13 @@ live in `spec/` and `guide/`. `tool/check_spec.dart` checks the layout (Requirem
 
 Each rule lives in one place: one document, or `CLAUDE.md` for a rule that applies only to
 agents. Every other place, code and config comments included, links to it (Links) instead of
-repeating it. There are two exceptions. The comments of `pubspec.yaml` may restate a rule
+repeating it. There are three exceptions. The comments of `pubspec.yaml` may restate a rule
 (what a package is for, why a version is held back), so its reader does not look it up.
-`.claude/agents/_rules.md` may restate rules of the project `CLAUDE.md` and of the
-documents it imports, because an agent with `omitClaudeMd: true` does not load them.
+`.claude/agents/_rules.md` and `.claude/agents/_review.md` may restate rules of the project
+`CLAUDE.md` and of the documents it imports, because an agent with `omitClaudeMd: true` does
+not load them. The `description` field of each reviewer in `.claude/agents/` states when it
+runs, which Changes, step 4, also holds, because Claude Code reads that field to choose an
+agent.
 
 ## Links
 

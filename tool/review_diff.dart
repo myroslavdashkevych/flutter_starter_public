@@ -1,11 +1,11 @@
-// Gives the change-reviewer agent (.claude/agents/change-reviewer.md), and any
-// session, read access to git without a permission prompt and without ever
-// printing a never-read file: one listed in the agent access policy
-// (doc/spec/security.md, Agent access). Permission rules match only
-// the start of a command, so allowing `git diff*` or `git log*` would also
-// allow `git log -p` or a diff without paths. This tool builds every git
-// command itself: no flag from the caller ever reaches git, git runs without
-// a shell, and diffs name each safe file explicitly after `--`.
+// Gives the reviewer agents (.claude/agents/_review.md), and any session, read
+// access to git without a permission prompt and without ever printing a
+// never-read file: one listed in the agent access policy (doc/spec/security.md,
+// Agent access). Permission rules match only the start of a command, so
+// allowing `git diff*` or `git log*` would also allow `git log -p` or a diff
+// without paths. This tool builds every git command itself: no flag from the
+// caller ever reaches git, git runs without a shell, and diffs name each safe
+// file explicitly after `--`.
 //
 // Usage: fvm dart run tool/review_diff.dart <mode> ...
 //   files [<base>] [<head>]              `base: <commit>` used, then changed
