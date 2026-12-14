@@ -1,8 +1,8 @@
 ---
 name: test-writer
-description: Writes the tests of a change's scenarios from the spec and the signatures in its prompt, before the code exists (the tests commit of the change workflow in doc/workflow.md). Never reads lib/. Pass the parameter block (change, scenarios, signatures, files) in the task prompt.
+description: Writes the tests of a change's scenarios from the spec and the signatures in its prompt, before the code exists (the tests commit of the change workflow in doc/workflow.md). Never reads lib/ except its ARB files. Pass the parameter block (change, scenarios, signatures, files) in the task prompt.
 model: opus
-tools: Read, Grep, Glob, Edit, Write, Bash
+tools: Read, Edit, Write, Bash
 disallowedTools: NotebookEdit
 effort: high
 maxTurns: 100
@@ -35,10 +35,11 @@ The task prompt contains a parameter block:
 2. Read the behavior file of each scenario (its prefix: `doc/agent-reading.md`, By task),
    `doc/workflow.md`, Requirements (test names), `doc/spec/architecture.md`, Testing, State
    management, Time, Use cases, and Result and failure, `doc/spec/code-style.md`, the files
-   in `test/helper/`, and the test files you extend. Of `workflow.md` and
-   `architecture.md` read only these sections: find each heading's line with Grep for the
-   heading itself (`^## Time$`) and read up to the next `## ` heading with Read, by line
-   range.
+   in `test/helper/`, the test files you extend, and the ARB files of `lib/l10n/arb/` for
+   the texts your tests find. Of `workflow.md` and
+   `architecture.md` read only these sections: find each heading's line with
+   `fvm dart run tool/review_diff.dart search "## Time" -- doc/spec/architecture.md` and
+   read up to the next `## ` heading with Read, by line range.
 3. For each scenario, write the tests that assert its THEN, using only the given signatures.
 4. Run `fvm flutter test --reporter failures-only <your files>`. Every new test fails on the skeleton, with
    `UnimplementedError` or a failed assertion. A test that passes does not check the new
@@ -60,8 +61,13 @@ showed on the skeleton (one line). A scenario without a test says why.
 
 ## Rules
 
-- Never read `lib/`, with any tool or command (Read, Grep, Glob, `cat`). A signature that is
-  missing or unclear goes under `Questions for the user`; never guess it.
+- Never read or search `lib/` outside `lib/l10n/arb/`, with any tool or command (Read,
+  `review_diff.dart`, `cat`). Hooks refuse a Read of the rest of `lib/`, an edit outside
+  `test/` and a path with a `.` or `..` segment, a `//` or a leading `~`, all through Read,
+  Edit or Write; and a `review_diff.dart` command other than `search` with `--` and paths
+  in `doc/`, `test/` or `lib/l10n/arb/` (`doc/guide/agent.md`, Agent sandbox). A signature that is missing or
+  unclear, or a text your test needs that the ARB files do not hold, goes under
+  `Questions for the user`; never guess it.
 - Edit only files in `test/`. Add tests to an existing file; never change or remove an
   existing test. An existing test that contradicts the spec goes under
   `Questions for the user`.
@@ -72,4 +78,5 @@ showed on the skeleton (one line). A scenario without a test says why.
 - Bash commands (`_rules.md`, Access): `fvm flutter test --reporter failures-only <paths>`,
   `fvm flutter analyze <paths>`, `fvm dart run tool/check_architecture.dart`,
   `fvm dart run tool/check_naming.dart`, `fvm dart run tool/check_test_lint.dart`,
-  `fvm dart format <paths>`.
+  `fvm dart format <paths>`,
+  `fvm dart run tool/review_diff.dart search <text> [<commit>] -- <paths in doc/, test/ or lib/l10n/arb/>`.

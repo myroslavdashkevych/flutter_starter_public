@@ -12,13 +12,15 @@
   - the app name, the developer name and the contact email;
   - the steps, if the path to account deletion in the app changes;
   - the response time, if the team commits to a different one;
-  - the lists below, if a backend stores user data: it must be deleted as well.
+  - the lists below, if a backend stores user data: it must be deleted as well;
+  - the backup sentences of the lists, if the app excludes data from the device's backup
+    (doc/spec/security.md, Local storage).
   Google Play requires this page to name the app or the developer, list the steps, and
   say which data is deleted, which is kept and for how long.
 -->
 <main>
   <h1>Delete your account</h1>
-  <p class="updated">Flutter Starter, by its developer. Last updated: November 2, 2026.</p>
+  <p class="updated">Flutter Starter, by its developer. Last updated: December 14, 2026.</p>
 
   <h2>In the app</h2>
   <ol>
@@ -38,7 +40,9 @@
   <ul>
     <li>Your Firebase Authentication account: email address, password and user ID. It is removed
       from backups within 180 days.</li>
-    <li>Your favorites on the device, when you delete the account in the app.</li>
+    <li>Your favorites on the device, when you delete the account in the app. A copy may stay in
+      your device's backup until the next backup replaces it or you delete the backup in your
+      Google or Apple account or on your computer.</li>
   </ul>
 
   <h2>What is kept</h2>
@@ -46,7 +50,8 @@
     <li>Crash reports, which may contain your user ID: up to 90 days.</li>
     <li>Usage statistics, which are not linked to your account: up to 14 months.</li>
     <li>The cached list of characters and settings on your device, which hold no account data, until
-      you uninstall the app.</li>
+      you uninstall the app. A copy in your device's backup stays until a backup made after the
+      uninstall replaces it or you delete the backup.</li>
   </ul>
   <p>To also remove your Firebase Installation ID, which is used to deliver notifications, mention
     it in an email request. It is removed from backups within 180 days.</p>

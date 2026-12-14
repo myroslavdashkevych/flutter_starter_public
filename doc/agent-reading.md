@@ -11,8 +11,8 @@ When the work reaches a file not on that list, apply them to that file before ed
 
 **Section** means a heading and everything under it up to the next heading of the same or a
 higher level. A section named here is the heading with exactly that text, optionally
-preceded by a number and followed by a part in parentheses: "Change reviewer" is "Change
-reviewer (Claude Code)", "Compatibility notes" is "4. Compatibility notes".
+preceded by a number and followed by a part in parentheses: "Reviewers" is "Reviewers
+(Claude Code)", "Compatibility notes" is "4. Compatibility notes".
 
 **1. Current change.**
 
