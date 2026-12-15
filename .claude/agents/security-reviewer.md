@@ -1,6 +1,6 @@
 ---
 name: security-reviewer
-description: Reviews a change in this repository against doc/spec/security.md (the Review step of the change workflow in doc/workflow.md). Runs for every change. Read-only; reports findings, never fixes. Pass the optional parameter block (change, base, head, focus, extra, run) in the task prompt.
+description: Reviews a change in this repository against doc/spec/security.md (the Review step of the change workflow in doc/workflow.md). Runs when the diff touches a file outside doc/, or doc/spec/security.md. Read-only; reports findings, never fixes. Pass the optional parameter block (change, base, head, focus, extra, run) in the task prompt.
 model: sonnet
 tools: Read, Bash
 disallowedTools: Edit, Write, NotebookEdit
@@ -24,6 +24,8 @@ and report layout apply.
   one section (`_review.md`, Rules).
 - `doc/spec/behavior/observability.md` when the diff touches logging, crash reports or
   analytics.
+- `doc/guide/store-release.md`, Declare the data, when the diff touches logging, crash
+  reports or analytics.
 - From the change folder: `proposal.md`, Why and Spec delta; `change-plan.md`, Technical
   design and Deviations.
 

@@ -1,8 +1,9 @@
 // Warns about the project setup; a warning never changes the exit code:
 // - toolchain: the Flutter and Dart rows of the Verified toolchain table in
 //   doc/spec/tech-stack.md name the versions of the Flutter SDK this check
-//   runs on. `.fvmrc` tracks `stable`, so a new release must show up without
-//   failing every run;
+//   runs on. The pin rule of tool/check_spec.dart keeps the table in step
+//   with `.fvmrc`, so this warns about a machine that runs another SDK, and
+//   only warns, since that is the machine's setup, not the repository's;
 // - store-login: config/prod.json does not enable Google sign-in without
 //   Apple sign-in, which App Store Review Guideline 4.8 requires on iOS
 //   (doc/guide/store-release.md, iOS). It warns while a project has no Apple
@@ -20,21 +21,15 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'src/project.dart';
+import 'src/toolchain.dart';
 
-const _techStackPath = 'doc/spec/tech-stack.md';
-const _toolchainHeading = 'Verified toolchain';
 const _prodConfigPath = 'config/prod.json';
 const _claudeFolder = '.claude';
 
 /// Folders that hold no project files, so the stray-claude rule skips them.
 const _skippedFolders = {'.git', '.dart_tool', 'build', 'Pods', '.gradle'};
 
-final _heading = RegExp(r'^#{1,6} +(.*?)(?: +#+)? *$');
-final _anyHeading = RegExp(r'^#{1,6} ');
 final _newline = RegExp(r'\r?\n');
-final _headingNumber = RegExp(r'^\d+\. +');
-final _hashes = RegExp(r'^#+');
-final _toolchainRow = RegExp(r'^\| *(Flutter|Dart) *\| *([^|]*?) *\|');
 
 /// The versions of a Flutter SDK and of its Dart.
 typedef SdkVersions = ({String flutter, String dart});
@@ -44,51 +39,38 @@ typedef SdkVersions = ({String flutter, String dart});
 /// with [sdk], the SDK this check runs on, or null when it is unknown. The
 /// result holds warnings, not violations.
 List<Violation> checkToolchain(String techStack, SdkVersions? sdk) {
-  final lines = techStack.split(_newline);
-  final start = lines.indexWhere(_isToolchainHeading);
-  if (start == -1) {
+  final (:heading, :rows) = readToolchain(techStack);
+  if (heading == null) {
     return [
       const Violation(
-        _techStackPath,
+        techStackPath,
         1,
-        'toolchain: no "$_toolchainHeading" section',
+        'toolchain: no "$toolchainHeading" section',
       ),
     ];
   }
   if (sdk == null) {
     return [
       Violation(
-        _techStackPath,
-        start + 1,
+        techStackPath,
+        heading,
         'toolchain: the Flutter version of this run is unknown '
         '(no bin/cache/flutter.version.json next to its Dart SDK)',
       ),
     ];
   }
 
-  // The section ends at the next heading of the same or a higher level, as in
-  // doc/agent-reading.md.
-  final level = _headingLevel(lines[start]);
-  final rows = <String, ({int line, String version})>{};
-  for (var i = start + 1; i < lines.length; i++) {
-    if (_anyHeading.hasMatch(lines[i]) && _headingLevel(lines[i]) <= level) {
-      break;
-    }
-    if (_toolchainRow.firstMatch(lines[i]) case final match?) {
-      rows.putIfAbsent(match[1]!, () => (line: i + 1, version: match[2]!));
-    }
-  }
   final warnings = <Violation>[];
   for (final (tool, used) in [('Flutter', sdk.flutter), ('Dart', sdk.dart)]) {
     final row = rows[tool];
     if (row == null) {
       warnings.add(
-        Violation(_techStackPath, start + 1, 'toolchain: no $tool row'),
+        Violation(techStackPath, heading, 'toolchain: no $tool row'),
       );
     } else if (row.version != used) {
       warnings.add(
         Violation(
-          _techStackPath,
+          techStackPath,
           row.line,
           'toolchain: the table lists $tool ${row.version}, this run uses '
           '$used: run the Verification on it and update the table',
@@ -226,7 +208,7 @@ List<Violation> _toolchainWarnings(
   Directory root,
   SdkVersions? Function() readSdk,
 ) {
-  final file = File('${root.path}/$_techStackPath');
+  final file = File('${root.path}/$techStackPath');
   // A project without the file has no table to compare.
   if (!file.existsSync()) return const [];
   return checkToolchain(file.readAsStringSync(), readSdk());
@@ -239,18 +221,8 @@ List<Violation> _storeLoginWarnings(Directory root) {
   return checkStoreLogin(file.readAsStringSync());
 }
 
-/// The number of `#` of a heading [line].
-int _headingLevel(String line) =>
-    line.length - line.replaceFirst(_hashes, '').length;
-
 /// Escapes a GitHub workflow command message, so it stays one annotation.
 String _escapeAnnotation(String message) => message
     .replaceAll('%', '%25')
     .replaceAll('\r', '%0D')
     .replaceAll('\n', '%0A');
-
-bool _isToolchainHeading(String line) {
-  final match = _heading.firstMatch(line);
-  return match != null &&
-      match[1]!.replaceFirst(_headingNumber, '') == _toolchainHeading;
-}

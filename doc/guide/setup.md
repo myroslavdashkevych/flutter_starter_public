@@ -5,9 +5,9 @@ identifiers, FVM, platforms, flavors, Firebase and its services, the security ch
 generated code, lints, the theme, design mockups, the native splash, launcher icons, hosted
 pages, associated domains, deep links and the iOS privacy manifest.
 
-**Not here:** CI, Dependabot and branch protection ([ci.md](ci.md)); the setup of the AI
-agents ([agent.md](agent.md)); turning a copy into a new app
-([new-project.md](new-project.md)); store submission ([store-release.md](store-release.md));
+**Not here:** CI, dependency updates other than Flutter's (FVM, below) and branch protection
+([ci.md](ci.md)); the setup of the AI agents ([agent.md](agent.md)); turning a copy into a
+new app ([new-project.md](new-project.md)); store submission ([store-release.md](store-release.md));
 fixes for failed builds and runs ([troubleshooting.md](troubleshooting.md)).
 
 ## Quick start
@@ -48,8 +48,7 @@ building, running or analyzing fails: [troubleshooting.md](troubleshooting.md).
 Every developer and every machine that works on a project made from the starter does these
 steps once, after "Quick start":
 
-- **Flutter:** `fvm install` gives the version of `.fvmrc`; on a team that is one pinned
-  version ("FVM").
+- **Flutter:** `fvm install` gives the version of `.fvmrc` ("FVM").
 - **Google sign-in on Android:** add the SHA-1 of your own debug key to the Android app of
   both Firebase projects ("Google sign-in"); without it, Google sign-in fails in your builds.
 - **Android Studio:** point it to the project's `.fvm/flutter_sdk` ("Flavors").
@@ -76,21 +75,29 @@ for prod. The prod ID is user-facing: by default it forms the auth domain
 
 ## FVM
 
-- `.fvmrc` tracks the `stable` channel (`"flutter": "stable"`), not a fixed
-  release. This is a deliberate choice: the starter always uses the current
-  stable Flutter; the version it was last verified with is in
-  [spec/tech-stack.md](../spec/tech-stack.md), Verified toolchain. The trade-off: CI and
-  fresh clones pick up a new stable release as soon as it ships, so a Flutter release can
-  break the build without any change in the repository. A project created from the template
-  may pin an exact version instead (`fvm use <version>`), and one with more than one
-  developer pins it, so every machine and CI build with the same version; the change that
-  runs the Verification on a new version moves the pin.
+- `.fvmrc` pins an exact Flutter version, the one in
+  [spec/tech-stack.md](../spec/tech-stack.md), Verified toolchain, so every machine and CI
+  build with the same version.
 - All commands use `fvm flutter` / `fvm dart`.
-- To upgrade Flutter: change `.fvmrc`, run `fvm install`, re-render every sheet and the
-  README images with `fvm dart run tool/render_design.dart --all`, since the icon font
-  comes from the SDK ([spec/design.md](../spec/design.md), Screens), then run every step
-  of [doc/workflow.md](../workflow.md), Verification, and update the verified toolchain
-  ([spec/tech-stack.md](../spec/tech-stack.md), Verified toolchain).
+- To upgrade Flutter (which branch and review the update takes:
+  [doc/workflow.md](../workflow.md), Changes):
+  1. Choose a stable release at least as old as the age rule asks
+     ([spec/security.md](../spec/security.md), Dependencies and CI).
+  2. Run `fvm use <version>`: it installs the version if it is not cached, writes `.fvmrc`
+     and points `.fvm/flutter_sdk` to it (FVM docs, Basic commands, checked 2026-12-15).
+  3. Set the Flutter and Dart rows of [spec/tech-stack.md](../spec/tech-stack.md), Verified
+     toolchain, to the versions `fvm flutter --version` reports: `tool/check_spec.dart`
+     fails while the Flutter row differs from `.fvmrc`.
+  4. Check that Android Studio's Flutter SDK path is still the project's `.fvm/flutter_sdk`
+     ("Flavors"): Android Studio did not follow `fvm use` (observed 2026-12-15).
+  5. Re-render every sheet and the README images with
+     `fvm dart run tool/render_design.dart --all`, since the icon font comes from the SDK
+     ([spec/design.md](../spec/design.md), Screens).
+  6. Run every step of [doc/workflow.md](../workflow.md), Verification, and update the rest
+     of the verified toolchain: its date and every row the new version changes.
+  7. Recheck the values that name the verified Flutter version (the Compatibility notes of
+     [spec/tech-stack.md](../spec/tech-stack.md), and "Platforms" below) and update the ones
+     the new version changes.
 
 ## Platforms
 
@@ -473,8 +480,8 @@ The rules: [spec/security.md](../spec/security.md). What is already set up:
   requests".
 - App Check is off until you turn it on and enforce it: "App Check".
 - CI runs with a read-only token and actions pinned to commit SHAs: [ci.md](ci.md), Workflow.
-- Dependabot updates dependencies and actions, and its alerts are on: [ci.md](ci.md),
-  Dependabot.
+- Dependencies and actions are updated by hand, and CI checks the release age of new
+  package versions; Dependabot alerts are on: [ci.md](ci.md), Dependency updates.
 - Store builds are obfuscated, with the symbols uploaded to Crashlytics:
   [store-release.md](store-release.md), Crashlytics symbols.
 - Android release builds also shrink and obfuscate the Java and Kotlin code with R8: the

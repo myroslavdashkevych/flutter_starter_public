@@ -107,7 +107,9 @@ from its approved design, stop and ask the user. Never resolve a conflict silent
   `Retired` line, that no scenario is named by fewer tests than in that revision, and that no
   file of a `Change-step: tests` commit changed since, unless a record covers it (Changes);
   locally: `fvm dart run tool/check_spec.dart --base develop`. Also the
-  layout of `decision/`: file names, the heading with the ID of the file name, and unique IDs.
+  layout of `decision/`: file names, the heading with the ID of the file name, and unique IDs;
+  and the Flutter pin of `.fvmrc` against [spec/tech-stack.md](spec/tech-stack.md), Verified
+  toolchain ([spec/security.md](spec/security.md), Dependencies and CI).
 
 ## Screens
 
@@ -134,10 +136,14 @@ IDs they relate to, and the same design line.
 Every change, of any size, goes on its own branch from `develop`, named `<type>/<slug>` with
 the type of its commit prefix, and reaches `develop` through a pull request; a change in
 several pull requests (step 3) has a branch for each, whose slug names its part
-(`feat/design-auth`). Dependabot pull requests are the exception to the branch name: GitHub
-names them `dependabot/...`; their commits use the `chore:` and `ci:` prefixes
-([guide/ci.md](guide/ci.md), Dependabot).
-They need no proposal and no review: the user checks CI and the changelog and merges them.
+(`feat/design-auth`). A dependency update that changes only versions (`pubspec.yaml`,
+`pubspec.lock`, the SHAs of actions, `.fvmrc`) and what its procedure updates (for Flutter,
+the Verified toolchain table and the other values that name the verified version, the
+re-rendered sheets and README images: [guide/setup.md](guide/setup.md), FVM) needs no
+change folder and is reviewed like a size S change; any other edit of code or docs makes it
+a change of the size that Scale by risk gives. Packages, actions and Flutter are updated apart: packages on a `chore/` branch,
+actions on a `ci/` branch, Flutter on a `chore/` branch of its own, with the `pubspec.lock`
+changes the new SDK brings ([guide/ci.md](guide/ci.md), Dependency updates).
 `main` receives only merges from `develop`. Commit messages are Conventional Commits in
 English: `feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`, `ci:`. Below the subject
 line, after a blank line, a body says what the commit changes and why.
@@ -259,7 +265,7 @@ one.
    |---|---|---|
    | `code-reviewer` | Correctness of the code and tests (the app, the repository tools, the native code, the hooks, the CI workflows), layers, code style | `lib/`, `test/`, `tool/`, `ios/`, `android/`, `.claude/settings.json`, `.github/workflows/` |
    | `conformance-reviewer` | The change against its proposal and plan; spec, scenario tests, docs (README images included), agent definitions, strings, guarded files | always |
-   | `security-reviewer` | [spec/security.md](spec/security.md) | always |
+   | `security-reviewer` | [spec/security.md](spec/security.md) | a file outside `doc/`, or `doc/spec/security.md` |
    | `design-reviewer` | The UI against its `.dc.html` sources, tokens, `element.md`, literal design values, the reuse procedure, accessibility | `lib/presentation/`, `doc/design/` |
 
    The reviewers report; the main session fixes. Each finding is marked `auto` (a written
@@ -366,7 +372,8 @@ Before a change is called done:
 | M | Small behavior change, structural refactor | Short proposal and change plan |
 | L | New feature, architecture, data model | Full proposal, research, ADRs |
 
-Only the four kinds listed for S go without a change folder; any behavior change is M or L.
+Only the four kinds listed for S, and a dependency update (Changes), go without a change
+folder; any behavior change is M or L.
 Any behavior change updates the spec, whatever its size.
 
 ## ADRs

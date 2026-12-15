@@ -38,7 +38,7 @@ Where a rule in this section asks the user for a yes or an approval, offer a rep
 
 ## Tooling
 
-- Flutter is managed with FVM (`.fvmrc` tracks the `stable` channel by design, see `doc/guide/setup.md`, FVM). Run every Flutter and Dart command through `fvm`; bare `flutter` and `dart` are denied in `.claude/settings.json`. If `fvm flutter --version` fails, stop and tell the user.
+- Flutter is managed with FVM (`.fvmrc` pins the Flutter version, see `doc/guide/setup.md`, FVM). Run every Flutter and Dart command through `fvm`; bare `flutter` and `dart` are denied in `.claude/settings.json`. If `fvm flutter --version` fails, stop and tell the user.
 - `.claude/settings.json` is the agent access policy (`doc/spec/security.md`, Agent access) and auto-formats edited `.dart` files via a hook.
 - Edit repository files (docs, configs, code) only with the Edit and Write tools, not with shell scripts, heredocs or `sed`.
 

@@ -89,8 +89,8 @@ change sometimes, each pull request run by a Claude Code session of its own
 run, and then the reviewer agents review it; CI runs those checks again, all but
 the developer's check on a device ([guide/ci.md](guide/ci.md), Workflow).
 
-Dependabot pull requests follow a rule of their own ([workflow.md](workflow.md), Changes;
-[guide/ci.md](guide/ci.md), Dependabot).
+Dependency updates are made by hand and follow a rule of their own
+([workflow.md](workflow.md), Changes; [guide/ci.md](guide/ci.md), Dependency updates).
 
 ## Where does it go?
 
@@ -102,7 +102,7 @@ Dependabot pull requests follow a rule of their own ([workflow.md](workflow.md),
 | A secret, an API key or a config value | [security.md](spec/security.md), Secrets and the repository |
 | Stored data | [architecture.md](spec/architecture.md), Local storage: decide first whether it is a cache or user data |
 | Logging, storing or sending personal data | [security.md](spec/security.md), Personal data and Local storage |
-| A package | [tech-stack.md](spec/tech-stack.md) and [architecture.md](spec/architecture.md), External packages; a `pubspec.yaml` change needs approval. Updates of existing packages come from Dependabot ([guide/ci.md](guide/ci.md), Dependabot) |
+| A package | [tech-stack.md](spec/tech-stack.md) and [architecture.md](spec/architecture.md), External packages; a `pubspec.yaml` change needs approval. Updating an existing package: [guide/ci.md](guide/ci.md), Dependency updates |
 | A text on screen | [architecture.md](spec/architecture.md), Localization, and [workflow.md](workflow.md), Verification |
 | A decision worth explaining later | An ADR in `doc/decision/` ([workflow.md](workflow.md), ADRs) |
 

@@ -13,7 +13,8 @@ stays for good, and every change, including the steps below, goes on its own bra
 
 A template copies files, not repository settings. Set them in the new repository:
 
-- [ ] Dependabot in Settings → Code security ([ci.md](ci.md), Dependabot).
+- [ ] Dependabot alerts on, security updates off, in Settings → Code security
+  ([ci.md](ci.md), Dependency updates).
 - [ ] Branch protection for `develop` and `main`, if your GitHub plan has it
   ([ci.md](ci.md), Branch protection).
 
