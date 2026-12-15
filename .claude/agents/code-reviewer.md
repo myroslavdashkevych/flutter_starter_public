@@ -37,7 +37,9 @@ and report layout apply.
 `fvm flutter test --reporter failures-only <changed test folders>`. When the diff touches
 `tool/`, it adds `fvm flutter test --reporter failures-only test/tool` and the checkers
 (`tool/check_*.dart`) on the repository: each one the diff changes, and all of them when the
-diff changes `tool/dart_source.dart` or a file in `tool/src/`, which they share. Bash
+diff changes `tool/dart_source.dart` or a file in `tool/src/`, which they share; never
+`tool/check_dependency_age.dart`, which reads pub.dev (`doc/guide/ci.md`, Dependency
+updates): its tests stand for it. Bash
 commands: `fvm flutter analyze [<paths>]`, `fvm dart run tool/check_architecture.dart`,
 `fvm dart run tool/check_naming.dart`, `fvm dart run tool/check_test_lint.dart`,
 `fvm dart run tool/check_spec.dart [--base <ref>]`, `fvm dart run tool/check_design.dart`,
@@ -63,9 +65,9 @@ commands: `fvm flutter analyze [<paths>]`, `fvm dart run tool/check_architecture
    second use).
 5. Data: caches implement `ExpiringCache`, user data never expires; whether storage keys and
    envelopes match `doc/spec/implementation/<area>.md` is `conformance-reviewer`'s.
-6. Tests: assertions that cannot fail, missing state transitions, mocks of the class under
-   test, Firebase called directly. This covers `test/tool/` too. Whether each scenario's
-   THEN is asserted is `conformance-reviewer`'s.
+6. Tests: assertions that cannot fail, mocks of the class under test, Firebase called
+   directly. This covers `test/tool/` too. Whether each scenario's THEN is asserted is
+   `conformance-reviewer`'s.
 7. Code style: changed code follows `doc/spec/code-style.md` beyond what the lints catch:
    class member order, names (callbacks `_handleFoo`, Bloc events and states, ARB keys
    (owner), files and types, extensions and mappers), widgets extracted into classes rather

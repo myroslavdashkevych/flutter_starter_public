@@ -1294,10 +1294,139 @@ void main() {
     });
   });
 
+  group('pin', () {
+    const techStackPath = 'doc/spec/tech-stack.md';
+
+    const techStack =
+        '# Tech Stack\n\n## 4. Verified toolchain\n\n'
+        '| Tool | Version | Set by |\n|---|---|---|\n'
+        '| Flutter | 3.50.2 | `.fvmrc` |\n| Dart | 3.14.2 | Flutter |\n\n'
+        '## 5. Compatibility notes\n\n| Flutter | 3.0.0 | outside |\n';
+
+    /// The pin violations for [fvmrc]; [doc] is the tech-stack.md of the
+    /// project, or none when null.
+    List<String> pin(String? fvmrc, {String? doc = techStack}) => [
+      for (final violation in checkFiles(
+        _project({techStackPath: ?doc}),
+        readFvmrc: () => fvmrc,
+      ))
+        '${violation.path}:${violation.line}: ${violation.rule}',
+    ];
+
+    test('is clean when .fvmrc pins the version of the Flutter row', () {
+      expect(pin('{"flutter": "3.50.2"}'), isEmpty);
+    });
+
+    test('runs only with a reader of .fvmrc', () {
+      expect(checkFiles(_project({techStackPath: techStack})), isEmpty);
+    });
+
+    test('checks .fvmrc without tech-stack.md, but compares no table', () {
+      expect(pin('{"flutter": "3.51.0"}', doc: null), isEmpty);
+      expect(pin(null, doc: null), [startsWith('.fvmrc:1: pin: no .fvmrc;')]);
+      expect(pin('{"flutter": "stable", "cachePath": "/x"}', doc: null), [
+        startsWith('.fvmrc:1: pin: .fvmrc sets "cachePath"'),
+        startsWith('.fvmrc:1: pin: .fvmrc names Flutter "stable"'),
+      ]);
+    });
+
+    test('reports a missing .fvmrc', () {
+      expect(pin(null), [startsWith('.fvmrc:1: pin: no .fvmrc;')]);
+    });
+
+    test('reports every key outside the allowed ones', () {
+      expect(
+        pin(
+          '{\n  "flutter": "3.50.2",\n  "flavors": {"prod": "stable"},\n'
+          '  "flutterUrl": "https://example.com/flutter.git",\n'
+          '  "cachePath": "/tmp/fvm"\n}\n',
+        ),
+        [
+          startsWith(
+            '.fvmrc:3: pin: .fvmrc sets "flavors", which is not one of '
+            'flutter, updateVscodeSettings,',
+          ),
+          startsWith('.fvmrc:4: pin: .fvmrc sets "flutterUrl", which is not'),
+          startsWith('.fvmrc:5: pin: .fvmrc sets "cachePath", which is not'),
+        ],
+      );
+    });
+
+    test('reports a key outside the allowed ones next to a bad version', () {
+      expect(pin('{"flavors": {}, "flutter": "stable"}'), [
+        startsWith('.fvmrc:1: pin: .fvmrc sets "flavors"'),
+        startsWith('.fvmrc:1: pin: .fvmrc names Flutter "stable"'),
+      ]);
+      expect(pin('{"flutterUrl": "https://example.com/flutter.git"}'), [
+        startsWith('.fvmrc:1: pin: .fvmrc sets "flutterUrl"'),
+        startsWith('.fvmrc:1: pin: .fvmrc has no "flutter" version'),
+      ]);
+    });
+
+    test('accepts the FVM settings that do not touch the SDK', () {
+      expect(
+        pin(
+          '{"flutter": "3.50.2", "updateVscodeSettings": false, '
+          '"updateGitIgnore": false, "updateMelosSettings": false, '
+          '"runPubGetOnSdkChanges": false}',
+        ),
+        isEmpty,
+      );
+    });
+
+    test('reports a channel or a range instead of an exact release', () {
+      for (final version in ['stable', 'beta', '3.50', '3.50.x', '^3.50.2']) {
+        expect(pin('{\n  "flutter": "$version"\n}\n'), [
+          startsWith(
+            '.fvmrc:2: pin: .fvmrc names Flutter "$version", not an exact '
+            'release',
+          ),
+        ], reason: version);
+      }
+    });
+
+    test('reports a pin that differs from the Flutter row', () {
+      expect(pin('{"flutter": "3.51.0"}'), [
+        '.fvmrc:1: pin: .fvmrc pins Flutter 3.51.0, the Verified toolchain '
+            'table of doc/spec/tech-stack.md lists 3.50.2: move both in the '
+            'same change (doc/guide/setup.md, FVM)',
+      ]);
+    });
+
+    test('reports a file that is not JSON or names no version', () {
+      expect(pin('stable'), [startsWith('.fvmrc:1: pin: .fvmrc is not JSON')]);
+      for (final fvmrc in ['{}', '{"flutter": 3}', '["3.50.2"]']) {
+        expect(pin(fvmrc), [
+          startsWith('.fvmrc:1: pin: .fvmrc has no "flutter" version'),
+        ], reason: fvmrc);
+      }
+    });
+
+    test('reports a missing section or Flutter row', () {
+      expect(pin('{"flutter": "3.50.2"}', doc: '# Tech Stack\n'), [
+        startsWith('doc/spec/tech-stack.md:1: pin: no "Verified toolchain"'),
+      ]);
+      expect(
+        pin(
+          '{"flutter": "3.50.2"}',
+          doc: techStack.replaceFirst('| Flutter | 3.50.2 | `.fvmrc` |\n', ''),
+        ),
+        [
+          'doc/spec/tech-stack.md:3: pin: the Verified toolchain table has no '
+              'Flutter row',
+        ],
+      );
+    });
+  });
+
   group('run', () {
     late Directory root;
 
-    setUp(() => root = Directory.systemTemp.createTempSync('check_spec'));
+    // A project scan always runs the pin rule, so every project has a pin.
+    setUp(() {
+      root = Directory.systemTemp.createTempSync('check_spec');
+      File('${root.path}/.fvmrc').writeAsStringSync('{"flutter": "3.50.2"}');
+    });
     tearDown(() => root.deleteSync(recursive: true));
 
     void writeFiles(Map<String, String> files) {
@@ -1341,6 +1470,35 @@ void main() {
         ),
       );
       expect(out.toString(), contains('1 spec violation(s).'));
+    });
+
+    test('reads .fvmrc for the pin rule', () {
+      writeFiles(
+        _project({
+          '.fvmrc': '{"flutter": "stable"}',
+          'doc/spec/tech-stack.md':
+              '# Tech Stack\n\n## Verified toolchain\n\n'
+              '| Tool | Version | Set by |\n|---|---|---|\n'
+              '| Flutter | 3.50.2 | `.fvmrc` |\n',
+        }),
+      );
+      final out = StringBuffer();
+
+      expect(run(root, out), 1);
+      expect(
+        out.toString(),
+        contains('.fvmrc:1: pin: .fvmrc names Flutter "stable"'),
+      );
+      expect(out.toString(), contains('1 spec violation(s).'));
+    });
+
+    test('reports a missing .fvmrc without tech-stack.md', () {
+      File('${root.path}/.fvmrc').deleteSync();
+      writeFiles(_project());
+      final out = StringBuffer();
+
+      expect(run(root, out), 1);
+      expect(out.toString(), contains('.fvmrc:1: pin: no .fvmrc;'));
     });
 
     test('never opens a never-read file', () {

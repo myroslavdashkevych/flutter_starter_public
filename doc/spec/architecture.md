@@ -143,7 +143,7 @@ lib/
     gen/                        # generated AppLocalizations
 
 test/                           # mirrors lib/ (code-style.md, Files and types); not every file has a test
-tool/                           # code, spec, design and setup checkers with their shared src/, red-first check and their Dart lexer (CI), new project init script, review diff tool, design renderer
+tool/                           # code, spec, design and setup checkers with their shared src/, dependency age check, red-first check and their Dart lexer (CI), new project init script, review diff tool, design renderer
 config/                         # non-secret runtime config per flavor
 ```
 
@@ -661,12 +661,19 @@ Tests of `tool/`, with `flutter_test`, cover:
 
 - the architecture, naming and test lint checkers: every rule, with code in strings and
   comments, and their shared `tool/src/project.dart`;
-- the spec linter: every rule (format through coverage and manual, and devices: each
-  platform setting against the Devices table, read from a temp folder too), and its
-  `--base` runs on a temp git repository, test counts and the tests commit included, also
-  across a deleted change folder;
+- the spec linter: every rule (format through coverage and manual; devices: each
+  platform setting against the Devices table, read from a temp folder too; pin: only with
+  a reader of `.fvmrc`, a missing `.fvmrc`, one that is not JSON or names no version, a
+  channel or a range, every key outside the allowed ones, the allowed FVM settings, a
+  version that differs from the Verified toolchain table, a table without its section or
+  Flutter row, and no comparison without `tech-stack.md`, with `.fvmrc` read from a temp
+  folder too), and its `--base` runs on a temp git repository, test counts and the tests
+  commit included, also across a deleted change folder;
 - the Devices table reader shared by the spec linter and the design checker
   (`tool/src/devices.dart`): every format error and the section's end;
+- the Verified toolchain reader shared by the spec linter and the setup checker
+  (`tool/src/toolchain.dart`): the heading with or without a number, the first Flutter and
+  Dart rows and the section's end;
 - the setup checker: every warning, the toolchain one with SDK version files and the
   stray `.claude` one with folders on a temp folder;
 - the design checker: every rule, a token changed on either side of each family, color
@@ -685,6 +692,12 @@ Tests of `tool/`, with `flutter_test`, cover:
   stylesheet with aliases and themes, the CSS variables it reads, the render record, the
   mockup names with their modifiers, and the canvas template's order, positions and notes,
   a dark artboard without its light pair included;
+- the dependency age check: the lock file and pubspec readers, the pub.dev answer, the
+  fetcher against a local `HttpServer` (its header, a failed answer, a closed connection,
+  its timeout, an answer of another shape, a URL that is not http), every rule with a fake
+  fetcher (age and its day boundary, a version not listed or retracted, a source other
+  than pub.dev, the `Dependency-age:` record, no base, a base without a lock file), the
+  suggestions in semver order, and its exit codes and arguments on a temp git repository;
 - the Dart lexer: raw strings, triple quotes, interpolations with nested quotes, line and
   block comments;
 - the red-first tool: the list on a temp git repository, a moved test file included, and the

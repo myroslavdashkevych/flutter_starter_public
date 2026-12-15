@@ -220,11 +220,42 @@ New data that reaches crash reports or analytics updates the store data forms
   steps (third-party actions, package build hooks, code generators) cannot read it. The
   workflow never pushes, so it needs no stored token.
 - Actions are pinned to full commit SHAs, with the version in a comment
-  (`actions/checkout@<sha> # v7.0.1`): a moved tag cannot run changed code. Dependabot
-  updates the SHA and the comment together.
-- Dependencies (`pub`) and actions (`github-actions`) are updated by Dependabot: monthly
-  version update pull requests into `develop`
-  ([guide/ci.md](../guide/ci.md), Dependabot). Dependabot alerts report known
-  vulnerabilities. Automatic security update pull requests are off, because GitHub always
-  opens them against the default branch (`main`), which receives only merges from
-  `develop`; an alert is fixed by the next version update or by a change of its own.
+  (`actions/checkout@<sha> # v7.0.1`): a moved tag cannot run changed code. An action is
+  updated by hand to a release at least 14 days old, with its new SHA and version comment.
+  No check enforces this: the age check below reads only pub.dev.
+- Every direct dependency in `pubspec.yaml` has an exact version (`dio: 5.11.1`), so
+  `pub upgrade` cannot move it; a new version enters only by an edit of `pubspec.yaml` that
+  the diff shows. The exceptions are the `any` constraints that the SDK pins
+  ([tech-stack.md](tech-stack.md), Compatibility notes); the SDK constraint keeps its range.
+- `.fvmrc` names an exact Flutter version, and no other version or source, so a new
+  release enters only by an edit of `.fvmrc` that the diff shows. `tool/check_spec.dart`
+  checks that the file exists, names an exact release, the one of
+  [tech-stack.md](tech-stack.md), Verified toolchain, and has no key besides the version
+  and the FVM settings that do not touch the SDK (the `pin` rule). An update takes a stable
+  release published at least 14 days before the update, for the reason the package age
+  rule below gives. No check enforces its age, as for actions.
+- **Flutter pinned to a commit: not used.** A commit, unlike a version, would fix the
+  content of the SDK, as the SHA of an action does. But `subosito/flutter-action` takes a
+  commit only on the `master` channel, by a git clone, so a commit pin would leave stable
+  releases; a stable release it finds by version in Flutter's release list on
+  `storage.googleapis.com` and downloads without checking the archive against a hash (its
+  README and `setup.sh` on `main`, checked 2026-12-15, not those of v2.23.0, which
+  `ci.yml` pins). So an archive replaced under the same version would go unnoticed.
+  Developer machines have the same gap: FVM installs the version of `.fvmrc` by its number
+  too, and its docs do not say how it checks a release (FVM docs, Basic commands, checked
+  2026-12-15). Trigger: an installer that checks a stable release against a hash the
+  repository records; `.fvmrc` or the workflow then records the hash.
+- A package version enters `pubspec.lock` only from pub.dev, and only when it was published
+  there at least 14 days before, transitive packages included, so the publisher, pub.dev and
+  other users have time to find and retract a malicious release before it reaches the app.
+  Another registry, a git or a path source would bring code whose age and origin no check
+  sees. `tool/check_dependency_age.dart` checks both in CI. A version that must come sooner
+  or from elsewhere (a fix of a known vulnerability) is named with its reason in a
+  `Dependency-age:` trailer of a commit on the branch.
+- CI installs packages with `flutter pub get --enforce-lockfile`, so it builds exactly the
+  versions and archives that `pubspec.lock` records.
+- Dependabot alerts report known vulnerabilities. Dependabot version update pull requests
+  are not used: versions are raised by hand ([guide/ci.md](../guide/ci.md), Dependency
+  updates). Security update pull requests are off, because GitHub always opens them against
+  the default branch (`main`), which receives only merges from `develop`; an alert is fixed
+  by a manual update.

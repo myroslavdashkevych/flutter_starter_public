@@ -47,7 +47,13 @@
 // - devices: doc/spec/product.md has one Devices table (tool/src/devices.dart),
 //   and project.pbxproj, Info.plist, the main AndroidManifest.xml and the
 //   code of lib/ set the devices and orientations as doc/guide/setup.md,
-//   Devices and orientations says. It runs when product.md is in the scan.
+//   Devices and orientations says. It runs when product.md is in the scan;
+// - pin: `.fvmrc` exists, names an exact Flutter release
+//   (`<major>.<minor>.<patch>`) and has no key but those of `_fvmrcKeys`, so
+//   none chooses another Flutter version or source; when
+//   doc/spec/tech-stack.md is in the scan, the release is the version of the
+//   Flutter row of its Verified toolchain table (doc/spec/security.md,
+//   Dependencies and CI). A project scan always runs it.
 // The warnings about the project setup are in tool/check_setup.dart.
 //
 // Prefixes are read from doc/spec/behavior, so nothing here names an area.
@@ -72,6 +78,7 @@ import 'dart_source.dart';
 import 'review_diff.dart' show isNeverRead;
 import 'src/devices.dart';
 import 'src/project.dart' show Violation, lineOf;
+import 'src/toolchain.dart';
 
 const _behaviorDir = 'doc/spec/behavior/';
 const _screenPrefix = 'SCR';
@@ -106,6 +113,21 @@ const infoPlistPath = 'ios/Runner/Info.plist';
 const androidManifestPath = 'android/app/src/main/AndroidManifest.xml';
 const _iphoneKey = 'UISupportedInterfaceOrientations';
 const _ipadKey = 'UISupportedInterfaceOrientations~ipad';
+
+/// The file of the pin rule.
+const _fvmrcPath = '.fvmrc';
+const _pinDocs = '(doc/spec/security.md, Dependencies and CI)';
+
+/// The keys `.fvmrc` may have: the version, and FVM settings that change only
+/// the editor, git ignore, Melos and pub get steps, never the SDK or where it
+/// comes from (FVM docs, Configuration, checked 2026-12-15).
+const _fvmrcKeys = {
+  'flutter',
+  'updateVscodeSettings',
+  'updateGitIgnore',
+  'updateMelosSettings',
+  'runPubGetOnSdkChanges',
+};
 
 final _requirement = RegExp(r'^- \*\*([A-Z]+)-(\d+)\*\* \S');
 
@@ -159,6 +181,7 @@ final _plistArray = RegExp(
 final _plistString = RegExp(r'<string>([^<]*)</string>');
 final _screenOrientation = RegExp(r'android:screenOrientation\s*=\s*"([^"]*)"');
 final _preferredOrientations = RegExp(r'\bsetPreferredOrientations\b');
+final _exactRelease = RegExp(r'^\d+\.\d+\.\d+$');
 
 /// Separates the names in git output: NUL with `-z`, and the line breaks
 /// that `log` adds between commits.
@@ -195,10 +218,13 @@ class GitException implements Exception {
 /// hold a test name), the removed and test count rules also run.
 /// [testRecords] are the texts of the records; [testsCommitChanges] maps each
 /// file of a tests commit changed since to that commit. [platformFiles] maps
-/// each platform file of the devices rule that exists to its content.
+/// each platform file of the devices rule that exists to its content. With
+/// [readFvmrc], which gives the content of `.fvmrc` or null when it does not
+/// exist, the pin rule runs.
 List<Violation> checkFiles(
   Map<String, String> files, {
   Map<String, String> platformFiles = const {},
+  String? Function()? readFvmrc,
   bool Function(String path)? exists,
   String? Function(String path)? read,
   Map<String, String>? baseFiles,
@@ -228,6 +254,9 @@ List<Violation> checkFiles(
   _checkTestsCommit(testsCommitChanges, testRecords, violations);
   if (files[productPath] case final product?) {
     _checkDevices(product, files, platformFiles, violations);
+  }
+  if (readFvmrc != null) {
+    _checkPin(readFvmrc(), files[techStackPath], violations);
   }
 
   for (final MapEntry(key: path, value: content) in files.entries) {
@@ -269,6 +298,10 @@ List<Violation> checkProject(Directory root, {String? revision}) {
       for (final path in [xcodeProjectPath, infoPlistPath, androidManifestPath])
         if (File('$base/$path') case final file when file.existsSync())
           path: file.readAsStringSync(),
+    },
+    readFvmrc: () => switch (File('$base/$_fvmrcPath')) {
+      final file when file.existsSync() => file.readAsStringSync(),
+      _ => null,
     },
     baseFiles: history?.files,
     baseName: revision ?? 'the base',
@@ -924,6 +957,110 @@ void _checkDevices(
         'settings hold them $docs',
       );
     }
+  }
+}
+
+/// The pin rule: [fvmrc] (the content of `.fvmrc`, or null when it does not
+/// exist) names an exact Flutter release and has no key outside
+/// [_fvmrcKeys]; with [techStack] (the content of doc/spec/tech-stack.md),
+/// the release is the one of the Flutter row of its Verified toolchain table.
+void _checkPin(String? fvmrc, String? techStack, List<Violation> out) {
+  final pin = _readPin(fvmrc, out);
+  if (pin != null && techStack != null) _comparePin(pin, techStack, out);
+}
+
+/// The exact release that [fvmrc] pins, with the line of its key, or null
+/// after reporting to [out] why there is none; also reports every key outside
+/// [_fvmrcKeys].
+({String version, int line})? _readPin(String? fvmrc, List<Violation> out) {
+  void report(int line, String rule) =>
+      out.add(Violation(_fvmrcPath, line, 'pin: $rule $_pinDocs'));
+  if (fvmrc == null) {
+    report(1, 'no $_fvmrcPath; it names the Flutter version');
+    return null;
+  }
+  // The first quoted occurrence of the key: a nested key or a string value of
+  // the same name before it moves the line, never the verdict.
+  int lineOfKey(String key) {
+    final index = fvmrc.indexOf('"$key"');
+    return index == -1 ? 1 : lineOf(fvmrc, index);
+  }
+
+  final Object? json;
+  try {
+    json = jsonDecode(fvmrc);
+  } on FormatException {
+    report(1, '$_fvmrcPath is not JSON; it names the Flutter version');
+    return null;
+  }
+  if (json is Map<String, Object?>) {
+    for (final key in json.keys.where((key) => !_fvmrcKeys.contains(key))) {
+      report(
+        lineOfKey(key),
+        '$_fvmrcPath sets "$key", which is not one of '
+        '${_fvmrcKeys.join(', ')}: another key may choose another Flutter '
+        'version or source',
+      );
+    }
+  }
+  final version = switch (json) {
+    {'flutter': final String version} => version,
+    _ => null,
+  };
+  if (version == null) {
+    report(1, '$_fvmrcPath has no "flutter" version');
+    return null;
+  }
+  final line = lineOfKey('flutter');
+  if (!_exactRelease.hasMatch(version)) {
+    report(
+      line,
+      '$_fvmrcPath names Flutter "$version", not an exact release '
+      '(<major>.<minor>.<patch>)',
+    );
+    return null;
+  }
+  return (version: version, line: line);
+}
+
+/// Reports to [out] when [pin] is not the version of the Flutter row of the
+/// Verified toolchain table in [techStack].
+void _comparePin(
+  ({String version, int line}) pin,
+  String techStack,
+  List<Violation> out,
+) {
+  final (:version, :line) = pin;
+  final (:heading, :rows) = readToolchain(techStack);
+  if (heading == null) {
+    out.add(
+      const Violation(
+        techStackPath,
+        1,
+        'pin: no "$toolchainHeading" section to compare $_fvmrcPath with',
+      ),
+    );
+    return;
+  }
+  final row = rows['Flutter'];
+  if (row == null) {
+    out.add(
+      Violation(
+        techStackPath,
+        heading,
+        'pin: the $toolchainHeading table has no Flutter row',
+      ),
+    );
+  } else if (row.version != version) {
+    out.add(
+      Violation(
+        _fvmrcPath,
+        line,
+        'pin: $_fvmrcPath pins Flutter $version, the $toolchainHeading table '
+        'of $techStackPath lists ${row.version}: move both in the same change '
+        '(doc/guide/setup.md, FVM)',
+      ),
+    );
   }
 }
 

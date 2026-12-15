@@ -5,7 +5,8 @@ the toolchain the starter was last verified with, compatibility notes (why a ver
 back or what an upgrade needs), deferred and excluded packages.
 
 **Not here:** version constraints (`pubspec.yaml`) and resolved versions (`pubspec.lock`); how
-a dependency change is approved (`CLAUDE.md`, Safety); which layer may
+a dependency change is approved (`CLAUDE.md`, Safety); how a version is updated
+([guide/ci.md](../guide/ci.md), Dependency updates); which layer may
 import a package ([architecture.md](architecture.md), External packages).
 
 ## 1. Runtime dependencies
@@ -90,15 +91,12 @@ Android and iOS rows are what the repository and the developer's machine set on 
 not a build made on it. The compatibility notes below and the version-dependent values in
 [guide/setup.md](../guide/setup.md) hold for this toolchain.
 
-`.fvmrc` tracks `stable` ([guide/setup.md](../guide/setup.md), FVM), so a newer Flutter may
-already be in use; `tool/check_setup.dart` warns about it ([guide/ci.md](../guide/ci.md),
-Workflow). Update the table in the change that runs the Verification on a new
-Flutter version or changes a row. Dependabot updates none of these
-versions ([guide/ci.md](../guide/ci.md), Dependabot).
+`.fvmrc` pins the Flutter version that the table names; update the table in the change that
+moves the pin ([guide/setup.md](../guide/setup.md), FVM, holds its steps) or changes a row.
 
 | Tool | Version | Set by |
 |---|---|---|
-| Flutter | 3.50.2 | `.fvmrc` (`stable`) |
+| Flutter | 3.50.2 | `.fvmrc` |
 | Dart | 3.14.2 | Flutter |
 | FVM | 4.3.1 | the developer's machine |
 | Gradle | 9.5.0 | `android/gradle/wrapper/gradle-wrapper.properties` |
@@ -148,8 +146,8 @@ Platform levels (`minSdk`, `compileSdk`, `targetSdk`, iOS deployment target):
   them. The default Apple provider is DeviceCheck, so App Attest is passed explicitly.
 - **Kotlin Gradle Plugin warning:** the Android build warns that `firebase_analytics`,
   `firebase_auth`, `firebase_core` and `firebase_crashlytics` apply the Kotlin Gradle Plugin.
-  Flutter says future versions will fail such builds, and `.fvmrc` tracks `stable`, so this
-  can break without a repository change. These plugins are at their latest versions (checked
+  Flutter says future versions will fail such builds, so the Flutter update that brings such
+  a version has to deal with it. These plugins are at their latest versions (checked
   on 2026-11-02), so the fix has to come from them. Setting `android.builtInKotlin=true` in
   `android/gradle.properties` was tried and reverted: the warning stayed, and the app crashed
   at startup with `ClassNotFoundException` for `ShareFileProvider` from `share_plus`. The

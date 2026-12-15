@@ -28,7 +28,9 @@ and report layout apply.
   those that only `design-reviewer` checks: `doc/design/element.md`,
   `doc/design/system/tokens.json`, `doc/spec/behavior/accessibility.md`, the `.dc.html`
   sources, `doc/guide/setup.md`, Theme and Design mockups, and `doc/spec/design.md` but its
-  README images.
+  README images. It also skips `doc/guide/store-release.md`, Declare the data, which
+  `security-reviewer` checks.
+- `.claude/settings.json`, `permissions.ask`.
 - `doc/spec/architecture.md`, Testing, Repository tools, when the diff touches `tool/` or
   `test/tool/`.
 
@@ -76,16 +78,18 @@ requirement, scenario or screen ID of the base disappeared without being retired
    (`permissions.allow`) or named documents the change affects: its Bash list holds its
    Checks and only commands of `permissions.allow` in `.claude/settings.json`, and its
    Reading names documents and sections that exist. Whether an entry of the policy is
-   weakened is `security-reviewer`'s. A rule the diff adds or changes is stated once
+   weakened is `security-reviewer`'s. So is whether the store data forms
+   (`doc/guide/store-release.md`, Declare the data) follow new data that reaches crash
+   reports or analytics. A rule the diff adds or changes is stated once
    (`doc/workflow.md`, Rule placement); a rule that the diff states a second time instead
    of linking it is `should fix`, not `nit`: two statements of one rule drift apart. Every
    text the diff adds or edits meets `doc/workflow.md`, Writing: a fact that does not match
    its source, an ambiguous rule or a contradiction is `should fix`; other breaches are
    `nit`. The texts of a change plan before its approval are `plan-reviewer`'s.
 6. Strings: every new user-facing string exists in both `app_en.arb` and `app_uk.arb`.
-7. Guarded files: `pubspec.yaml`, CI, `analysis_options.yaml`, platform and build files,
-   `CLAUDE.md`, `.claude/**` and generated files changed only with an approval recorded in
-   `change-plan.md`.
+7. Guarded files: a file that matches an `Edit(...)` entry of `permissions.ask` in
+   `.claude/settings.json`, and any other file of `ios/` and `android/` except Swift and
+   Kotlin sources, changes only with an approval recorded in `change-plan.md`.
 8. Change folder: it still exists (the change's last pull request deletes it after the
    review), and the "Before review" list in `change-plan.md` is consistent with the diff.
 

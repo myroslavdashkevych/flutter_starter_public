@@ -41,6 +41,7 @@ Packages:
 | The change touches | Read |
 |---|---|
 | `pubspec.yaml`, or an import of a package that no file in `lib/` imported before | `spec/tech-stack.md` |
+| `pubspec.yaml`, `pubspec.lock` | `guide/ci.md`: Dependency updates |
 | a file that gets a new `package:` import (other than `flutter_starter`, `flutter` and `flutter_test`) | `spec/tech-stack.md`: Compatibility notes |
 
 Project setup:
@@ -48,7 +49,7 @@ Project setup:
 | The change touches | Read |
 |---|---|
 | `.fvmrc` | `setup.md`: FVM |
-| `.fvmrc`, `android/gradle/wrapper/**`, `android/settings.gradle.kts`, `android/app/build.gradle.kts`, `ios/**/Package.resolved` | `spec/tech-stack.md`: Verified toolchain |
+| `.fvmrc`, `android/gradle/wrapper/**`, `android/settings.gradle.kts`, `android/app/build.gradle.kts`, `ios/**/Package.resolved`, `tool/src/toolchain.dart` | `spec/tech-stack.md`: Verified toolchain |
 | `android/**`, `ios/**` | `setup.md`: Platforms; Flavors |
 | `ios/Runner.xcodeproj/project.pbxproj`, `ios/Runner/Info.plist`, `android/app/src/main/AndroidManifest.xml`, `tool/src/devices.dart` | `spec/product.md`: Devices |
 | `android/app/build.gradle.kts`, `ios/Runner.xcodeproj/**` | `setup.md`: Identifiers; Platforms; Flavors |
@@ -57,7 +58,7 @@ Project setup:
 | `.gitignore`, `android/key.properties` | `setup.md`: Security checklist |
 | `build.yaml` | `setup.md`: Generated code |
 | `analysis_options.yaml` | `setup.md`: Lints |
-| `.github/**`, `tool/red_first.dart` | `guide/ci.md` |
+| `.github/**`, `tool/red_first.dart`, `tool/check_dependency_age.dart` | `guide/ci.md` |
 | `flutter_native_splash.yaml`, `assets/splash/**` | `setup.md`: Native splash; `spec/behavior/splash.md` |
 | `flutter_launcher_icons-*.yaml`, `assets/icons/**` | `setup.md`: Launcher icons |
 | `lib/presentation/_shared/theme/**`, `assets/font/**` | `setup.md`: Theme; `design/system/tokens.json` |

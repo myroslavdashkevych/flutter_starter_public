@@ -1,8 +1,8 @@
 # CI
 
 **Here:** what the GitHub Actions workflow runs and how to keep its settings, how to run
-the red-first check locally, how Dependabot updates dependencies, and the repository
-settings that make a CI result valid.
+the red-first check locally, how dependencies and actions are updated by hand, and the
+repository settings that make a CI result valid.
 
 **Not here:** the checks themselves ([workflow.md](../workflow.md), Verification); the
 security rules for CI ([spec/security.md](../spec/security.md), Dependencies and CI); the
@@ -12,8 +12,13 @@ project setup ([setup.md](setup.md)).
 
 `.github/workflows/ci.yml` runs on every pull request and on pushes to `main` and
 `develop`. It installs the Flutter version from `.fvmrc` with `subosito/flutter-action`,
-which reads that file directly, generates code and localizations, and then runs the
-command checks of [doc/workflow.md](../workflow.md), Verification: the format check,
+which reads that file directly. It installs packages with
+`flutter pub get --enforce-lockfile`, which fails when `pubspec.lock` does not match
+`pubspec.yaml` or a package archive differs from its locked hash. Next it checks the source
+and release age of the package versions new since the base
+(`tool/check_dependency_age.dart`, Dependency updates). It then generates code and
+localizations and runs the command checks of [doc/workflow.md](../workflow.md),
+Verification: the format check,
 analyze, the code checks (`tool/check_architecture.dart`, `tool/check_naming.dart`,
 `tool/check_test_lint.dart`; [spec/architecture.md](../spec/architecture.md), Import rules),
 the spec conventions (`tool/check_spec.dart`, [doc/workflow.md](../workflow.md),
@@ -34,9 +39,9 @@ The spec check runs with `--base`: the target branch (`origin/<base_ref>`) on a 
 the previous tip (`github.event.before`) on a push, and no base on a branch's first push. It
 fails when a requirement, scenario or screen ID of the base disappeared without being
 retired, when a scenario is named by fewer tests than in the base, or when a file of a tests
-commit changed later, without a record ([doc/workflow.md](../workflow.md), Changes). For
-this the checkout uses `fetch-depth: 0`; a shallow clone has no base revision, and the step
-would exit 2.
+commit changed later, without a record ([doc/workflow.md](../workflow.md), Changes). The
+dependency age check takes the same base. Both read the base revision, so the checkout uses
+`fetch-depth: 0`; a shallow clone has no base revision, and their steps would exit 2.
 
 The red-first step runs on pull requests into `develop` only, after the tests and the
 coverage summary, because it replaces `lib/`. A pull request into `main` brings only tests
@@ -101,34 +106,44 @@ workflow; keep them when you change it:
 
 Builds (APK/IPA) are not part of CI yet.
 
-## Dependabot
+## Dependency updates
 
-`.github/dependabot.yml` checks `pub` packages and GitHub Actions once a month (on the first
-day) and opens version update pull requests into `develop`
-([spec/security.md](../spec/security.md), Dependencies and CI):
+Package versions, action SHAs and the Flutter version are raised by hand; the rules they
+follow (exact versions, the release age, the exception for a package):
+[spec/security.md](../spec/security.md), Dependencies and CI. Which branch and review an
+update takes: [doc/workflow.md](../workflow.md), Changes.
 
-- Minor and patch updates of one ecosystem come in one grouped pull request; each major update
-  comes in its own, because it may need code changes.
-- Commits and titles start with `chore:` (`pub`) or `ci:` (actions). Branches are named
-  `dependabot/<ecosystem>/...`, the exception to `<type>/<slug>`
-  ([doc/workflow.md](../workflow.md), Changes).
-- CI runs on them as on any pull request. A `pub` update changes `pubspec.yaml` and
-  `pubspec.lock`; check its changelog, and merge it yourself once CI passes.
-- `pub` uses `versioning-strategy: increase`: an update raises the lower bound in
-  `pubspec.yaml` to the new version (`^5.8.0` becomes `^5.9.0`), so a project made from the
-  starter resolves current versions even when its lock file is regenerated. Without the key,
-  Dependabot guesses between `increase` (apps) and `widen` (libraries).
-- `pub` has `open-pull-requests-limit: 3`: while three of its pull requests are open, no new
-  one is opened, so unreviewed major updates do not pile up. Actions keep the default of 5.
+To update packages, in your own terminal (agents never run the age check, because it reads
+pub.dev; CI runs it):
+
+1. `fvm dart run tool/check_dependency_age.dart --suggest` lists each direct dependency
+   whose newest version old enough is newer than the locked one, with its release date;
+   `fvm flutter pub outdated` shows the rest, transitive packages included.
+2. Read the changelog of each version you take, from the locked version up.
+3. Set the exact version in `pubspec.yaml` (`dio: 5.11.1`), then run `fvm flutter pub get`.
+4. Read the `pubspec.lock` diff: every version it adds or changes, transitive ones
+   included, falls under the source and age rule. When pub takes a transitive version that is too
+   new, hold it back with an exact version under `dependency_overrides`, or wait.
+5. Run `fvm dart run tool/check_dependency_age.dart --base develop`: it prints each new
+   version that is too new, not listed or retracted, or that comes from another registry, a
+   git or a path source, and exits 1. CI runs the same check
+   against the pull request's target branch.
+
+A version that must come sooner, such as the fix of a known vulnerability, is named in a
+trailer of a commit on the branch, one line per version:
+`Dependency-age: <name> <version>: <reason>`.
+
+To update an action, take a release at least as old as the age rule asks, and replace both
+its SHA and its version comment in `.github/workflows/ci.yml`
+(`actions/checkout@<sha> # v7.0.1`). No check enforces the age of an action.
+
+To update Flutter, follow [setup.md](setup.md), FVM.
 
 Repository settings (Settings → Code security), once per repository; why:
 [spec/security.md](../spec/security.md), Dependencies and CI.
 
 - **Dependabot alerts:** on.
 - **Dependabot security updates:** off.
-
-After the first run, Insights → Dependency graph → Dependabot shows both ecosystems with a
-successful last check.
 
 ## Branch protection
 
